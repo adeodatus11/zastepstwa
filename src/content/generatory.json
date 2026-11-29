@@ -1,0 +1,14 @@
+[
+  {
+    "plik": "generator-raportu.html",
+    "tytul": "Generator raportu rytmiki oceniania i frekwencji",
+    "opis": "Z eksportów dziennika Vulcan (ZestawienieFrekwencjiXls.xlsx i ZestawienieOcenXls.xlsx) liczy rytmikę oceniania i frekwencję: raport dla nauczycieli i wychowawców, wersję do druku, analizę nauczycieli bez ocen oraz zaszyfrowaną wersję na tę stronę. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "bloki": [
+      "plan-domyslny",
+      "szablon",
+      "szablon-druk",
+      "szablon-zero",
+      "szablon-szyfr"
+    ]
+  }
+]

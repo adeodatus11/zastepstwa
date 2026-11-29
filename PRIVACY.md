@@ -13,14 +13,18 @@ Kontrola przed push sprawdza wszystkie nowe commity. Budowanie i CI również od
 
 Po oczyszczeniu historii 14 września 2026 stare klony nie mogą być wypychane ani scalane z serwerem. Przenieś potrzebne lokalne zmiany do świeżego klonu, bez kopiowania starej historii Git i nieoczyszczonych eksportów.
 
-## Raporty `/raport`
+## Raporty i generatory `/raport`
 
-Ukryta sekcja `/raport` (poza menu, wyszukiwarkami i linkami serwisu) publikuje wyłącznie pliki zaszyfrowane przez generator raportów: AES-GCM, klucz z hasła przez PBKDF2-SHA256 (co najmniej 600 000 iteracji), odszyfrowanie tylko w przeglądarce użytkownika. Jawnych raportów, broszur ani analiz nie dodawać — także tymczasowo i także do `public/`. Hasło nigdy nie trafia do repozytorium, commitów, issue, logów ani rozmów z agentami; nauczyciele dostają je osobną wiadomością.
+Ukryta sekcja `/raport` (poza menu, wyszukiwarkami i linkami serwisu) publikuje dwa rodzaje plików w `public/raport/`:
+
+1. **Raporty zaszyfrowane** (rejestr `src/content/raporty.json`) — plik z generatora: AES-GCM, klucz z hasła przez PBKDF2-SHA256 (co najmniej 600 000 iteracji), odszyfrowanie tylko w przeglądarce użytkownika. Jawnych raportów, broszur ani analiz nie dodawać — także tymczasowo i także do `public/`. Jawna wersja raportu w Git zostaje w historii nawet po usunięciu pliku.
+2. **Generatory** (rejestr `src/content/generatory.json`) — pojedynczy plik HTML z programem, który liczy raport lokalnie w przeglądarce z plików wgranych przez użytkownika. Generator nie zawiera żadnych danych uczniów (tylko kod, szablony, ewentualnie plan lekcji) i ma CSP blokujące sieć, więc wgrane pliki nigdzie nie wychodzą.
+
+Hasło do raportu nigdy nie trafia do repozytorium, commitów, issue, logów ani rozmów z agentami; nauczyciele dostają je osobną wiadomością.
 
 Kontrola działa przy budowaniu strony (`src/lib/raporty.mjs`) i w `tests/privacy.test.mjs`:
 
-- każdy plik w `public/raport/` musi być wpisany w `src/content/raporty.json` i być plikiem `.html`; inny plik w tym katalogu to błąd, tak samo wpis bez pliku;
-- plik musi mieć `<html data-szyfr="v1">` i jeden blok `<script type="application/json" id="szyfr">` z polami `v`, `iter` (≥ 600 000), `salt`, `iv`, `data`;
-- plik nie może zawierać jawnych danych raportu: odrzucane są `id="dane"`, `"rows"`, `"oc":` i `"u":"`.
-
-Jawna wersja raportu (z blokiem `id="dane"`) nie może się znaleźć w Git: usunięcie pliku z bieżącej gałęzi nie usuwa go z historii.
+- każdy plik w `public/raport/` musi być wpisany w jeden z rejestrów i być plikiem `.html`; inny plik w tym katalogu to błąd, tak samo wpis bez pliku;
+- **raport** musi mieć `<html data-szyfr="v1">` i jeden blok `<script type="application/json" id="szyfr">` z polami `v`, `iter` (≥ 600 000), `salt`, `iv`, `data`;
+- **generator** musi mieć dokładnie CSP `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:`, nie może przekraczać 2 MB i może zawierać tylko bloki JSON wymienione w polu `bloki` jego wpisu;
+- żaden z plików nie może zawierać jawnych danych raportu: odrzucane są `id="dane"`, `"rows"`, `"oc":` i `"u":"`.

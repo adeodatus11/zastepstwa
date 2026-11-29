@@ -3,8 +3,9 @@ import Shell from "../layouts/Shell.astro";
 import { validateReports } from "../lib/raporty.mjs";
 // Ukryta sekcja raportów: poza menu, pulpitem, przewodnikiem i wyszukiwarkami.
 // Build przerywa się, gdy w public/raport/ jest cokolwiek poza zaszyfrowanymi
-// raportami z rejestru src/content/raporty.json (kontrola: src/lib/raporty.mjs).
-const reports = validateReports();
+// raportami (src/content/raporty.json) i generatorami bez danych
+// (src/content/generatory.json); kontrola: src/lib/raporty.mjs.
+const { reports, generators } = validateReports();
 const day = (date: string) =>
   `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
 ---
@@ -13,9 +14,31 @@ const day = (date: string) =>
   <p slot="intro">
     Raporty zawierają dane uczniów, dlatego są zabezpieczone hasłem. Hasło
     nauczyciele dostają osobną wiadomością; raport otwiera się i odszyfrowuje
-    wyłącznie w tej przeglądarce. W razie problemu skontaktuj się z Maciejem
-    Najwerem.
+    wyłącznie w tej przeglądarce. Generatory liczą raporty lokalnie z plików z
+    dziennika — te pliki nie opuszczają Twojego komputera. W razie problemu
+    skontaktuj się z Maciejem Najwerem.
   </p>
+  {
+    generators.length > 0 && (
+      <section aria-labelledby="generatory">
+        <h2 id="generatory" class="group">
+          Generatory
+        </h2>
+        <ul class="reports" data-generators>
+          {generators.map((g) => (
+            <li class="card">
+              <h3>{g.tytul}</h3>
+              {g.opis && <p>{g.opis}</p>}
+              <a class="button" href={`/raport/${g.plik}`}>
+                Otwórz generator
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  <h2 id="raporty" class="group">Raporty</h2>
   {
     reports.length ? (
       <ul class="reports" data-reports>
@@ -52,8 +75,13 @@ const day = (date: string) =>
       padding: 20px;
       min-width: 0;
     }
-    .card h2 {
+    .group {
+      margin: 24px 0 12px;
+    }
+    .card h2,
+    .card h3 {
       margin: 0 0 4px;
+      font-size: 1.15rem;
       overflow-wrap: anywhere;
     }
     .card .meta {
@@ -62,6 +90,9 @@ const day = (date: string) =>
     }
     .card p {
       overflow-wrap: anywhere;
+    }
+    .card .button {
+      margin-top: 8px;
     }
   </style>
 </Shell>

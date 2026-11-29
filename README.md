@@ -41,7 +41,7 @@ Zastępstwa i przeniesienia aktualizuje się przez stronę `/aktualizuj.html`: c
 | Specjaliści | `src/content/specialists.json` — jedyne źródło ich grafiku |
 | Kalendarz | XLSX `sources.calendar`; zakres roku w `calendarFrom`, `calendarTo`, `schoolYear` |
 | Komunikaty | Nowy lub zmieniony plik Markdown w `src/content/aktualnosci/` |
-| Raporty `/raport` | Zaszyfrowany plik z generatora w `public/raport/` i wpis w `src/content/raporty.json` — procedura „Nowy raport” niżej |
+| Raporty i generatory `/raport` | Zaszyfrowany raport lub generator w `public/raport/` i wpis w `src/content/raporty.json` albo `src/content/generatory.json` — procedury „Nowy raport” i „Generator” niżej |
 
 Pulpit pokazuje pięć najnowszych komunikatów jako zajawki: datę, tytuł i pierwszy akapit skrócony do 180 znaków. Zajawka powstaje automatycznie — pomija powitanie, nagłówki i listy, więc pierwszy pełny akapit wpisu powinien streszczać sprawę. Kliknięcie prowadzi do archiwum `/aktualnosci.html#<nazwa-pliku>`, gdzie wskazany wpis od razu się rozwija. Archiwum trzyma wszystkie komunikaty jako kafelki z zajawką (dwie kolumny od 1200 px); pełną treść rozwija odnośnik „Czytaj całość” i sam adres z kotwicą, bez JavaScriptu — strona archiwum celowo nie ładuje żadnego skryptu. Obrazy (np. kody QR) umieszczaj w `public/` i odwołuj się do nich adresem od `/`.
 
@@ -101,14 +101,21 @@ Workflow `.github/workflows/site.yml` po pushu na `przebudowa` buduje i sprawdza
 
 W razie regresji wyłączyć tę zmienną i przywrócić źródło Pages do dotychczasowego `wakacyjny` albo opublikować wcześniejszy zaakceptowany commit nowego serwisu. Nie usuwać blokad Git i nie wykonywać wymuszonego pushu. Błąd budowania lub testów nie uruchamia zadania deploy, więc poprzednie wydanie pozostaje dostępne.
 
-## Nowy raport (`/raport`)
+## Nowy raport i generator (`/raport`)
 
-Ukryta strona `/raport` (bez linków w menu, na pulpicie, w przewodniku; `noindex`) wystawia raporty z rejestru `src/content/raporty.json`, od najnowszego. Pliki raportów leżą w `public/raport/` i są serwowane bez zmian pod adresem `/raport/<plik>`; adres `/raport` działa z ukośnikiem i bez niego.
+Ukryta strona `/raport` (bez linków w menu, na pulpicie, w przewodniku; `noindex`) wystawia generatory z `src/content/generatory.json` oraz raporty z `src/content/raporty.json` (od najnowszego). Pliki leżą w `public/raport/` i są serwowane bez zmian pod adresem `/raport/<plik>`; adres `/raport` działa z ukośnikiem i bez niego. Zasady prywatności: `PRIVACY.md`, sekcja „Raporty i generatory /raport”.
 
+### Nowy raport
 1. Wygeneruj raport generatorem — plik musi być **zaszyfrowany** (`<html data-szyfr="v1">`, blok `#szyfr`). Nigdy nie dodawaj jawnej wersji i nie zmieniaj zawartości pliku: każda zmiana psuje szyfrogram.
 2. Wrzuć plik do `public/raport/` (np. `rytmika-oceniania-2026-11-29.html`).
 3. Dodaj wpis do `src/content/raporty.json`: `{ "plik": "rytmika-oceniania-2026-11-29.html", "tytul": "Rytmika oceniania i frekwencja", "stan": "2026-11-29", "opis": "…" }`. `stan` to data `RRRR-MM-DD`. Starsze raporty usuń z listy razem z plikiem.
-4. `npm run verify` (build odrzuci plik spoza rejestru, wpis bez pliku i każdy plik, który nie jest szyfrogramem), a przy zmianie strony także `npm run test:browser`.
+4. `npm run verify` (build odrzuci plik spoza rejestrów, wpis bez pliku i raport, który nie jest szyfrogramem), a przy zmianie strony także `npm run test:browser`.
 5. Opublikuj jak zwykle (push na `przebudowa`). Hasło przekaż nauczycielom osobną wiadomością — nie umieszczaj go w repozytorium.
 
-Zasady prywatności raportów: `PRIVACY.md`, sekcja „Raporty /raport”.
+### Nowy lub zaktualizowany generator
+Generator to jeden plik HTML zbudowany poza tym repozytorium (źródła i testy: osobny projekt autora). Do serwisu trafia gotowy plik, bez zmian.
+
+1. Wrzuć zbudowany plik do `public/raport/` (np. `generator-raportu.html`; ten sam plik przy aktualizacji nadpisz).
+2. Dodaj wpis do `src/content/generatory.json`: `{ "plik": "…", "tytul": "…", "opis": "…", "bloki": ["plan-domyslny", "szablon", …] }`. `bloki` to identyfikatory bloków `<script type="application/json" id="…">` zawartych w pliku (szablony, plan lekcji) — każdy inny blok JSON build uzna za błąd.
+3. Generator musi mieć CSP blokujące sieć (dokładna wartość w `PRIVACY.md`) i nie może zawierać danych uczniów; kontrola sprawdza to przy buildzie.
+4. `npm run verify`, publikacja jak zwykle.

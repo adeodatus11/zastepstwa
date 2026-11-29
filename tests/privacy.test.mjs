@@ -67,7 +67,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkEncryptedReport, validateReports, validateRegistry } from '../src/lib/raporty.mjs';
+import { checkEncryptedReport, checkGenerator, validateReports, validateRegistry, validateGeneratorRegistry, GENERATOR_CSP } from '../src/lib/raporty.mjs';
 
 // Syntetyczny szyfrogram w formacie generatora (losowe, jednorazowe hasło).
 function encryptedReport(extra = '') {
@@ -80,11 +80,12 @@ function encryptedReport(extra = '') {
 }
 const entry = (o = {}) => ({ plik: 'rytmika-oceniania-2026-11-29.html', tytul: 'Rytmika oceniania i frekwencja', stan: '2026-11-29', opis: 'Opis.', ...o });
 
-function sandbox(registry, files = {}) {
+function sandbox(registry, files = {}, generators = []) {
  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'raport-test-'));
  fs.mkdirSync(path.join(root, 'src/content'), { recursive: true });
  fs.mkdirSync(path.join(root, 'public/raport'), { recursive: true });
  fs.writeFileSync(path.join(root, 'src/content/raporty.json'), JSON.stringify(registry));
+ fs.writeFileSync(path.join(root, 'src/content/generatory.json'), JSON.stringify(generators));
  for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(root, 'public/raport', name), body);
  return root;
 }
@@ -95,7 +96,7 @@ test('Report registry and public/raport of this repository pass the privacy chec
 
 test('Encrypted report is accepted, with a registry sorted newest first', () => {
  const root = sandbox([entry({ plik: 'a.html', stan: '2026-10-01' }), entry({ plik: 'b.html' })], { 'a.html': encryptedReport(), 'b.html': encryptedReport() });
- assert.deepEqual(validateReports(root).map((r) => r.plik), ['b.html', 'a.html']);
+ assert.deepEqual(validateReports(root).reports.map((r) => r.plik), ['b.html', 'a.html']);
 });
 
 test('Plaintext report data is rejected', () => {
@@ -118,12 +119,12 @@ test('Malformed cipher block is rejected', () => {
  assert.throws(() => checkEncryptedReport(''), /pusty/);
 });
 
-test('Files outside the registry and missing files are errors', () => {
+test('Files outside the registries and missing files are errors', () => {
  const files = { 'a.html': encryptedReport() };
- assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'b.html': encryptedReport() })), /spoza rejestru/);
- assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'notatki.txt': 'x' })), /spoza rejestru/);
+ assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'b.html': encryptedReport() })), /spoza rejestrów/);
+ assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'notatki.txt': 'x' })), /spoza rejestrów/);
  assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' }), entry({ plik: 'b.html' })], files)), /brakujący plik/);
- assert.throws(() => validateReports(sandbox([], files)), /spoza rejestru/);
+ assert.throws(() => validateReports(sandbox([], files)), /spoza rejestrów/);
 });
 
 test('Registry entries need a file name, a title and a valid date', () => {
@@ -135,4 +136,46 @@ test('Registry entries need a file name, a title and a valid date', () => {
  assert.throws(() => validateRegistry([entry({ stan: '2026-13-40' })]), /stan/);
  assert.throws(() => validateRegistry([entry({ stan: '29.11.2026' })]), /stan/);
  assert.throws(() => validateRegistry([entry(), entry()]), /powtórzony/);
+});
+
+// Generator: program bez danych, z CSP blokującym sieć.
+const generatorHtml = (extra = '', csp = GENERATOR_CSP) => `<!DOCTYPE html><html lang="pl"><head><meta http-equiv="Content-Security-Policy" content="${csp}"><title>Generator</title></head><body><script type="application/json" id="szablon">"x"</script><script>1</script>${extra}</body></html>`;
+const gEntry = (o = {}) => ({ plik: 'g.html', tytul: 'Generator', bloki: ['szablon'], ...o });
+
+test('Generator without data and with a network-blocking CSP is accepted', () => {
+ assert.equal(checkGenerator(generatorHtml(), 'g.html', ['szablon']), true);
+ const root = sandbox([entry({ plik: 'a.html' })], { 'a.html': encryptedReport(), 'g.html': generatorHtml() }, [gEntry()]);
+ const { reports, generators } = validateReports(root);
+ assert.deepEqual([reports.length, generators.map((g) => g.plik)], [1, ['g.html']]);
+});
+
+test('Generator is rejected when it carries data or can reach the network', () => {
+ for (const marker of ['<script type="application/json" id="dane">{}</script>', '<i>"rows"</i>', '<i>"oc":[1]</i>', '<i>{"u":"x"}</i>'])
+  assert.throws(() => checkGenerator(generatorHtml(marker), 'g.html', ['szablon']), /jawne dane|niedozwolony blok/, marker);
+ // Nieznany blok JSON (np. dane wstrzyknięte jako osobny blok).
+ assert.throws(() => checkGenerator(generatorHtml('<script type="application/json" id="uczniowie">[]</script>'), 'g.html', ['szablon']), /niedozwolony blok JSON #uczniowie/);
+ assert.throws(() => checkGenerator(generatorHtml('<script type="application/json">[]</script>'), 'g.html', ['szablon']), /bez id/);
+ // CSP pozwalający na sieć albo brak CSP.
+ assert.throws(() => checkGenerator(generatorHtml('', "default-src *"), 'g.html', ['szablon']), /CSP/);
+ assert.throws(() => checkGenerator(generatorHtml('', GENERATOR_CSP + '; connect-src https:'), 'g.html', ['szablon']), /CSP/);
+ assert.throws(() => checkGenerator('<!DOCTYPE html><html><body></body></html>', 'g.html'), /CSP/);
+ // Gotowy raport pod nazwą generatora nie przejdzie.
+ assert.throws(() => checkGenerator(encryptedReport(), 'g.html'), /CSP/);
+ // Limit rozmiaru.
+ assert.throws(() => checkGenerator(generatorHtml('x'.repeat(2 * 1024 * 1024)), 'g.html', ['szablon']), /większy niż/);
+});
+
+test('Generator registry needs unique html names, titles and a list of blocks', () => {
+ assert.doesNotThrow(() => validateGeneratorRegistry([]));
+ assert.throws(() => validateGeneratorRegistry([gEntry({ plik: '../g.html' })]), /plik/);
+ assert.throws(() => validateGeneratorRegistry([gEntry({ tytul: '' })]), /tytul/);
+ assert.throws(() => validateGeneratorRegistry([gEntry({ bloki: 'szablon' })]), /bloki/);
+ assert.throws(() => validateGeneratorRegistry([gEntry(), gEntry()]), /powtórzony/);
+ const dup = sandbox([entry({ plik: 'g.html' })], { 'g.html': generatorHtml() }, [gEntry()]);
+ assert.throws(() => validateReports(dup), /jednocześnie raportem i generatorem/);
+});
+
+test('A generator file missing from the registry is an error', () => {
+ assert.throws(() => validateReports(sandbox([], { 'g.html': generatorHtml() })), /spoza rejestrów/);
+ assert.throws(() => validateReports(sandbox([], {}, [gEntry()])), /brakujący plik/);
 });

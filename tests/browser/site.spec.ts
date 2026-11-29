@@ -562,6 +562,36 @@ test("Hidden /raport lists the registry, is noindex and nothing links to it", as
     );
   }
   await page.goto("/raport");
+  // Generatory: karta z linkiem; sam generator działa lokalnie, bez sieci.
+  const generators: { plik: string; tytul: string; opis?: string }[] =
+    JSON.parse(fs.readFileSync("src/content/generatory.json", "utf8"));
+  const generatorItems = page.locator("[data-generators] > li");
+  await expect(generatorItems).toHaveCount(generators.length);
+  for (const [i, g] of generators.entries()) {
+    await expect(generatorItems.nth(i)).toContainText(g.tytul);
+    await expect(
+      generatorItems.nth(i).getByRole("link", { name: "Otwórz generator" }),
+    ).toHaveAttribute("href", `/raport/${g.plik}`);
+  }
+  if (generators.length) {
+    const errors: string[] = [];
+    const generatorPage = await page.context().newPage();
+    generatorPage.on("pageerror", (e) => errors.push(e.message));
+    const response = await generatorPage.goto(`/raport/${generators[0].plik}`);
+    expect(response?.status()).toBe(200);
+    await expect(generatorPage.locator("h1")).toContainText("Generator");
+    await expect(generatorPage.locator('input[type="file"]')).toHaveCount(1);
+    // CSP generatora (default-src 'none') blokuje każde połączenie z siecią.
+    const blocked = await generatorPage.evaluate(() =>
+      fetch("/data/manifest.json").then(
+        () => false,
+        () => true,
+      ),
+    );
+    expect(blocked).toBe(true);
+    expect(errors).toEqual([]);
+    await generatorPage.close();
+  }
   if (!registry.length) {
     await expect(page.locator("[data-reports-empty]")).toBeVisible();
   } else {
