@@ -1,0 +1,67 @@
+---
+import Shell from "../layouts/Shell.astro";
+import { validateReports } from "../lib/raporty.mjs";
+// Ukryta sekcja raportów: poza menu, pulpitem, przewodnikiem i wyszukiwarkami.
+// Build przerywa się, gdy w public/raport/ jest cokolwiek poza zaszyfrowanymi
+// raportami z rejestru src/content/raporty.json (kontrola: src/lib/raporty.mjs).
+const reports = validateReports();
+const day = (date: string) =>
+  `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
+---
+
+<Shell title="Raporty" section="Raporty" noindex>
+  <p slot="intro">
+    Raporty zawierają dane uczniów, dlatego są zabezpieczone hasłem. Hasło
+    nauczyciele dostają osobną wiadomością; raport otwiera się i odszyfrowuje
+    wyłącznie w tej przeglądarce. W razie problemu skontaktuj się z Maciejem
+    Najwerem.
+  </p>
+  {
+    reports.length ? (
+      <ul class="reports" data-reports>
+        {reports.map((r) => (
+          <li class="card">
+            <h2>{r.tytul}</h2>
+            <p class="meta">stan na {day(r.stan)}</p>
+            {r.opis && <p>{r.opis}</p>}
+            <a class="button" href={`/raport/${r.plik}`}>
+              Otwórz
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="notice" data-reports-empty>
+        Nie ma jeszcze żadnych raportów.
+      </p>
+    )
+  }
+  <style>
+    .reports {
+      display: grid;
+      gap: 16px;
+      max-width: 900px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-width: 0;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      overflow-wrap: anywhere;
+    }
+    .card .meta {
+      margin: 0 0 12px;
+      color: var(--muted, inherit);
+    }
+    .card p {
+      overflow-wrap: anywhere;
+    }
+  </style>
+</Shell>

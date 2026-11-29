@@ -541,3 +541,57 @@ test("Plan links open class, room and teacher plans; print heading names the pla
   await expect(page.locator("#selection-title")).toHaveText(teacher);
   await expect(page.locator("#entity-type")).toHaveValue("teacher");
 });
+
+test("Hidden /raport lists the registry, is noindex and nothing links to it", async ({
+  page,
+}) => {
+  const registry: {
+    plik: string;
+    tytul: string;
+    stan: string;
+    opis?: string;
+  }[] = JSON.parse(fs.readFileSync("src/content/raporty.json", "utf8"));
+  // Adres z ukośnikiem i bez niego oraz plik strony dają ten sam widok.
+  for (const url of ["/raport", "/raport/", "/raport.html"]) {
+    const response = await page.goto(url);
+    expect(response?.status(), url).toBe(200);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+  }
+  await page.goto("/raport");
+  if (!registry.length) {
+    await expect(page.locator("[data-reports-empty]")).toBeVisible();
+  } else {
+    const newest = [...registry].sort(
+      (a, b) => b.stan.localeCompare(a.stan) || a.tytul.localeCompare(b.tytul),
+    );
+    const items = page.locator("[data-reports] > li");
+    await expect(items).toHaveCount(newest.length);
+    for (const [i, report] of newest.entries()) {
+      const item = items.nth(i);
+      await expect(item).toContainText(report.tytul);
+      const [y, m, d] = report.stan.split("-");
+      await expect(item).toContainText(`stan na ${d}.${m}.${y}`);
+      if (report.opis) await expect(item).toContainText(report.opis);
+      await expect(item.getByRole("link", { name: "Otwórz" })).toHaveAttribute(
+        "href",
+        `/raport/${report.plik}`,
+      );
+    }
+    // Plik raportu pokazuje formularz hasła — hasła nie wpisujemy.
+    await items.first().getByRole("link", { name: "Otwórz" }).click();
+    await expect(page).toHaveURL(new RegExp(`/raport/${newest[0].plik}$`));
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+  }
+  // Raport nie jest nigdzie podlinkowany: menu, pulpit, przewodnik, mapy stron.
+  for (const name of [...pages, "tv", "rozliczanie-godzin", "aktualnosci"]) {
+    await page.goto(`/${name}.html`);
+    await expect(
+      page.locator('a[href*="raport"]'),
+      `${name} linkuje do /raport`,
+    ).toHaveCount(0);
+  }
+});

@@ -60,3 +60,79 @@ assert diary_column(marked)[0]==INDIVIDUAL_MARKER
 assert 'Nazwisko' not in b''.join(zipfile.ZipFile(io.BytesIO(marked)).read(x) for x in zipfile.ZipFile(io.BytesIO(marked)).namelist()).decode('utf8','ignore')
 `]);
 });
+
+// --- Raporty /raport: tylko zaszyfrowane pliki z generatora ---------------
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { checkEncryptedReport, validateReports, validateRegistry } from '../src/lib/raporty.mjs';
+
+// Syntetyczny szyfrogram w formacie generatora (losowe, jednorazowe hasło).
+function encryptedReport(extra = '') {
+ const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+ const key = crypto.pbkdf2Sync(crypto.randomBytes(12).toString('hex'), salt, 600000, 32, 'sha256');
+ const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+ const data = Buffer.concat([c.update('syntetyczna zawartość'), c.final(), c.getAuthTag()]);
+ const blob = JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: 600000, salt: salt.toString('base64'), iv: iv.toString('base64'), data: data.toString('base64') });
+ return `<!DOCTYPE html><html lang="pl" data-szyfr="v1"><head><meta charset="utf-8"><title>Raport</title></head><body><form><input type="password"></form><script type="application/json" id="szyfr">${blob}</script>${extra}</body></html>`;
+}
+const entry = (o = {}) => ({ plik: 'rytmika-oceniania-2026-11-29.html', tytul: 'Rytmika oceniania i frekwencja', stan: '2026-11-29', opis: 'Opis.', ...o });
+
+function sandbox(registry, files = {}) {
+ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'raport-test-'));
+ fs.mkdirSync(path.join(root, 'src/content'), { recursive: true });
+ fs.mkdirSync(path.join(root, 'public/raport'), { recursive: true });
+ fs.writeFileSync(path.join(root, 'src/content/raporty.json'), JSON.stringify(registry));
+ for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(root, 'public/raport', name), body);
+ return root;
+}
+
+test('Report registry and public/raport of this repository pass the privacy check', () => {
+ validateReports('.');
+});
+
+test('Encrypted report is accepted, with a registry sorted newest first', () => {
+ const root = sandbox([entry({ plik: 'a.html', stan: '2026-10-01' }), entry({ plik: 'b.html' })], { 'a.html': encryptedReport(), 'b.html': encryptedReport() });
+ assert.deepEqual(validateReports(root).map((r) => r.plik), ['b.html', 'a.html']);
+});
+
+test('Plaintext report data is rejected', () => {
+ for (const marker of ['<script type="application/json" id="dane">{}</script>', '<i>"rows"</i>', '<i>"oc":[1]</i>', '<i>{"u":"x"}</i>']) {
+  assert.throws(() => checkEncryptedReport(encryptedReport(marker), 'x.html'), /jawne dane raportu/, marker);
+ }
+ // Jawny raport bez szyfrogramu (bez znacznika data-szyfr).
+ assert.throws(() => checkEncryptedReport('<!DOCTYPE html><html lang="pl"><body><script type="application/json" id="dane">{"rows":[]}</script></body></html>'), /data-szyfr/);
+});
+
+test('Malformed cipher block is rejected', () => {
+ const ok = encryptedReport();
+ const swap = (from, to) => ok.replace(from, to);
+ assert.throws(() => checkEncryptedReport(swap('data-szyfr="v1"', 'data-szyfr="v2"')), /data-szyfr/);
+ assert.throws(() => checkEncryptedReport(swap('"iter":600000', '"iter":1000')), /iter/);
+ assert.throws(() => checkEncryptedReport(swap('"v":1', '"v":2')), /pole v/);
+ assert.throws(() => checkEncryptedReport(swap(/"iv":"[^"]*"/.exec(ok)[0], '"iv":""')), /iv/);
+ assert.throws(() => checkEncryptedReport(swap('id="szyfr"', 'id="inne"')), /id="szyfr"/);
+ assert.throws(() => checkEncryptedReport(swap('{"v"', '{v')), /JSON/);
+ assert.throws(() => checkEncryptedReport(''), /pusty/);
+});
+
+test('Files outside the registry and missing files are errors', () => {
+ const files = { 'a.html': encryptedReport() };
+ assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'b.html': encryptedReport() })), /spoza rejestru/);
+ assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' })], { ...files, 'notatki.txt': 'x' })), /spoza rejestru/);
+ assert.throws(() => validateReports(sandbox([entry({ plik: 'a.html' }), entry({ plik: 'b.html' })], files)), /brakujący plik/);
+ assert.throws(() => validateReports(sandbox([], files)), /spoza rejestru/);
+});
+
+test('Registry entries need a file name, a title and a valid date', () => {
+ assert.doesNotThrow(() => validateRegistry([]));
+ assert.throws(() => validateRegistry({}), /listą/);
+ assert.throws(() => validateRegistry([entry({ plik: '../x.html' })]), /plik/);
+ assert.throws(() => validateRegistry([entry({ plik: 'raport.pdf' })]), /plik/);
+ assert.throws(() => validateRegistry([entry({ tytul: '  ' })]), /tytul/);
+ assert.throws(() => validateRegistry([entry({ stan: '2026-13-40' })]), /stan/);
+ assert.throws(() => validateRegistry([entry({ stan: '29.11.2026' })]), /stan/);
+ assert.throws(() => validateRegistry([entry(), entry()]), /powtórzony/);
+});
