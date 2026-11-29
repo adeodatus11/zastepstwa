@@ -625,3 +625,11 @@ test("Hidden /raport lists the registry, is noindex and nothing links to it", as
     ).toHaveCount(0);
   }
 });
+test("Short link /dyzur leads to the supervision page", async ({ page }) => {
+  for (const url of ["/dyzur/", "/dyzur.html"]) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/dyzury-nadzoru\.html$/);
+  }
+  await page.goto("/dyzur/?x=1#kontakt");
+  await expect(page).toHaveURL(/\/dyzury-nadzoru\.html\?x=1#kontakt$/);
+});
