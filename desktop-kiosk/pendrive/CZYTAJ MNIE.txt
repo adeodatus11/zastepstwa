@@ -1,0 +1,34 @@
+﻿PULPIT NAUCZYCIELA — PACZKA NA PENDRIVE
+=======================================
+
+Aplikacja na komputer w pokoju nauczycielskim (Windows 11, x64):
+serwis nauczyciela na ekranie komputera i zastępstwa dla uczniów
+na telewizorze podłączonym przez HDMI.
+
+INSTALACJA (ok. 2 minuty, bez uprawnień administratora)
+1. Skopiuj CAŁĄ zawartość paczki na pendrive (folder „Pulpit nauczyciela”,
+   folder „narzedzia” i pliki .bat).
+2. Na komputerze w pokoju nauczycielskim otwórz pendrive i kliknij dwukrotnie
+   ZAINSTALUJ.bat.
+   Jeśli Windows pokaże „System Windows ochronił ten komputer”, kliknij
+   „Więcej informacji” → „Uruchom mimo to” (paczka nie jest podpisana).
+3. Instalator kopiuje aplikację na dysk, tworzy skróty na pulpicie i w menu
+   Start, a potem ją uruchamia. Pendrive można wyjąć.
+
+PIERWSZE URUCHOMIENIE
+- Podłącz telewizor przez HDMI, naciśnij Win+P → „Rozszerz”.
+- Telewizor wiszący pionowo: Ustawienia → System → Ekran → (wybierz telewizor)
+  → Orientacja ekranu → Pionowa.
+- Komputer musi mieć Internet przy pierwszym uruchomieniu (pobranie danych).
+  Potem aplikacja działa także bez Internetu, na ostatniej kopii.
+- Przy dwóch ekranach pojawi się okno ustawień: wybierz ekran kiosku i ekran
+  telewizora, kliknij „Zapisz i uruchom”.
+
+SKRÓTY
+- Ctrl+Shift+S — ustawienia (ekrany, margines TV, czas powrotu, autostart)
+- Ctrl+Shift+Q — zamknięcie aplikacji
+
+AKTUALIZACJA: uruchom ZAINSTALUJ.bat z nowej paczki — ustawienia zostają.
+ODINSTALOWANIE: ODINSTALUJ.bat.
+
+Pełna instrukcja i lista kontrolna odbioru: Instrukcja.txt

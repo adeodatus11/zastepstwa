@@ -1,6 +1,8 @@
 Aplikacja dla Windows 11 (Intel/AMD, x64) na komputer w pokoju nauczycielskim: serwis nauczyciela do klikania na ekranie komputera i zastępstwa dla uczniów (`tv.html`) na telewizorze HDMI.
 
-Pobierz **Pulpit-nauczyciela-1.3.0-win.zip**, rozpakuj cały folder i uruchom **Pulpit nauczyciela.exe**. Paczki „Source code” zawierają kod, a nie gotowy program. Przy aktualizacji z 1.2.0 zamknij aplikację (Ctrl+Shift+Q) i zastąp zawartość folderu — ustawienia i kopia offline zostają; usuń ewentualny skrót z `shell:startup` (autostart jest teraz w ustawieniach).
+**Najprościej — z pendrive:** pobierz **Pulpit-nauczyciela-1.3.0-pendrive.zip**, rozpakuj na pendrive, na komputerze w pokoju nauczycielskim kliknij dwukrotnie **ZAINSTALUJ.bat** (bez uprawnień administratora; instalator tworzy skróty i uruchamia aplikację). Szczegóły w „CZYTAJ MNIE.txt”.
+
+Ręcznie: pobierz **Pulpit-nauczyciela-1.3.0-win.zip**, rozpakuj cały folder i uruchom **Pulpit nauczyciela.exe**. Paczki „Source code” zawierają kod, a nie gotowy program. Przy aktualizacji z 1.2.0 zamknij aplikację (Ctrl+Shift+Q) i zastąp zawartość folderu — ustawienia i kopia offline zostają; usuń ewentualny skrót z `shell:startup` (autostart jest teraz w ustawieniach).
 
 Zmiany względem 1.2.0:
 - Aktualizacje warunkowe: co 30 s jedno małe zapytanie zamiast pobierania całego serwisu (wcześniej ok. 8 MB co 30 s, ok. 20 GB na dobę).

@@ -4,6 +4,10 @@ Aplikacja na komputer w pokoju nauczycielskim. Na ekranie komputera pokazuje ser
 
 ## Uruchomienie na komputerze szkolnym
 
+**Z pendrive (najprościej):** rozpakuj `Pulpit-nauczyciela-<wersja>-pendrive.zip` na pendrive i na komputerze szkolnym kliknij dwukrotnie `ZAINSTALUJ.bat`. Instalator (bez uprawnień administratora) kopiuje aplikację do `%LOCALAPPDATA%\Programs\Pulpit nauczyciela`, tworzy skróty na pulpicie i w menu Start, usuwa stary skrót autostartu z wersji 1.2.0 i uruchamia aplikację. Aktualizacja: `ZAINSTALUJ.bat` z nowej paczki (ustawienia zostają). Usunięcie: `ODINSTALUJ.bat`. Skrypty są w `pendrive/`.
+
+**Ręcznie:**
+
 1. Pobierz `Pulpit-nauczyciela-<wersja>-win.zip` (wydanie na GitHubie albo artefakt workflow „Pulpit nauczyciela — paczka Windows”) na Windows 11 (Intel/AMD, x64).
 2. Rozpakuj **cały** ZIP np. do `C:\KioskNauczyciela`. Nie przenoś samego pliku EXE bez pozostałych plików. Przy aktualizacji zamknij aplikację (Ctrl+Shift+Q) i zastąp zawartość folderu — ustawienia i kopia offline zostają.
 3. Podłącz telewizor przez HDMI. Naciśnij Win+P i wybierz **Rozszerz** (nie Duplikuj). Laptop ustaw jako ekran główny.
@@ -65,7 +69,7 @@ ZIP dla Windows x64 powstaje w `release/`. Instalator: `npm run installer:win`. 
 2. Wpisz opis wydania do `WYDANIE.md` (pojawi się na stronie wydania).
 3. Zatwierdź zmiany i utwórz tag `kiosk-v<wersja>` na tym commicie, np. `git tag kiosk-v1.3.1 && git push origin kiosk-v1.3.1`.
 
-Workflow sprawdza, czy tag zgadza się z wersją, uruchamia testy, buduje paczkę na Windows i publikuje wydanie z plikami `Pulpit-nauczyciela-<wersja>-win.zip`, `Instrukcja-<wersja>.txt` i `SHA256-<wersja>.txt`. Link do pobrania: `https://github.com/adeodatus11/zastepstwa/releases/download/kiosk-v<wersja>/Pulpit-nauczyciela-<wersja>-win.zip`.
+Workflow sprawdza, czy tag zgadza się z wersją, uruchamia testy, buduje paczkę na Windows i publikuje wydanie z plikami `Pulpit-nauczyciela-<wersja>-win.zip`, `Pulpit-nauczyciela-<wersja>-pendrive.zip`, `Instrukcja-<wersja>.txt` i `SHA256-<wersja>.txt`. Link do pobrania: `https://github.com/adeodatus11/zastepstwa/releases/download/kiosk-v<wersja>/Pulpit-nauczyciela-<wersja>-win.zip`.
 
 Testy integracyjne na zbudowanej stronie Astro (najpierw `npm run build` w głównym katalogu; wymagają zależności Playwright głównego projektu), z głównego katalogu repozytorium:
 

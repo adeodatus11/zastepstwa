@@ -57,12 +57,23 @@ jobs:
           $zip = "release/Pulpit-nauczyciela-$version-win.zip"
           Move-Item "release/Pulpit nauczyciela-$version-win.zip" $zip
           Copy-Item README.md "release/Instrukcja-$version.txt"
-          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  Pulpit-nauczyciela-$version-win.zip" | Out-File -Encoding ascii "release/SHA256-$version.txt"
+          # Paczka na pendrive: aplikacja + ZAINSTALUJ.bat / ODINSTALUJ.bat.
+          $stage = "release/pendrive"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Recurse "release/win-unpacked" "$stage/Pulpit nauczyciela"
+          Copy-Item -Recurse pendrive/* $stage
+          Remove-Item "$stage/.gitattributes" -ErrorAction SilentlyContinue
+          Copy-Item README.md "$stage/Instrukcja.txt"
+          $usb = "release/Pulpit-nauczyciela-$version-pendrive.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $usb
+          $lines = foreach ($file in @($zip, $usb)) { "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLower())  $(Split-Path -Leaf $file)" }
+          $lines | Out-File -Encoding ascii "release/SHA256-$version.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: pulpit-nauczyciela-windows
           path: |
             desktop-kiosk/release/Pulpit-nauczyciela-*-win.zip
+            desktop-kiosk/release/Pulpit-nauczyciela-*-pendrive.zip
             desktop-kiosk/release/Instrukcja-*.txt
             desktop-kiosk/release/SHA256-*.txt
   release:
@@ -85,4 +96,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Pulpit nauczyciela $version — Windows, kiosk i TV" \
             --notes-file desktop-kiosk/WYDANIE.md \
-            paczka/Pulpit-nauczyciela-$version-win.zip paczka/Instrukcja-$version.txt paczka/SHA256-$version.txt
+            paczka/Pulpit-nauczyciela-$version-win.zip paczka/Pulpit-nauczyciela-$version-pendrive.zip paczka/Instrukcja-$version.txt paczka/SHA256-$version.txt
