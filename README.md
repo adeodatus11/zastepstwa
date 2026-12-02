@@ -120,3 +120,16 @@ Generator to jeden plik HTML zbudowany poza tym repozytorium (źródła i testy:
 2. Dodaj wpis do `src/content/generatory.json`: `{ "plik": "…", "tytul": "…", "opis": "…", "bloki": ["plan-domyslny", "szablon", …] }`. `bloki` to identyfikatory bloków `<script type="application/json" id="…">` zawartych w pliku (szablony, plan lekcji) — każdy inny blok JSON build uzna za błąd.
 3. Generator musi mieć CSP blokujące sieć (dokładna wartość w `PRIVACY.md`) i nie może zawierać danych uczniów; kontrola sprawdza to przy buildzie.
 4. `npm run verify`, publikacja jak zwykle.
+
+### Generator raportu godzin (`generator-godzin.html`)
+Wyjątek od reguły „gotowy plik spoza repozytorium”: źródła są tutaj (`src/lib/godziny/`), a plik składa `npm run generator` (`scripts/build/generator-godzin.mjs`) — także przy każdym `npm run build` i `npm run dev`, więc po zmianie planu (`publication.json` → `sources.xml`, `validFrom`, `validTo`) albo kalendarza generator aktualizuje się sam. Po zmianie źródeł albo planu uruchom `npm run generator` i dodaj zbudowany plik do commita (test `tests/godziny.test.mjs` sprawdza, że jest aktualny).
+
+Matryca: wiersze — nauczyciele, kolumny — dni robocze okresu z sumami tygodni. Widoki: **Plan** (godziny z planu), **Do zliczenia** (odbyte + płatne mimo nieodbycia + godziny do zliczenia), **Doraźne** („Dodatkowo płatne”), **Razem**. Zasady (`src/lib/godziny/silnik.mjs`):
+- przeniesienia zmieniają plan dnia, gdy lekcja źródłowa jest w planie nauczyciela;
+- nieobecność nauczyciela: wycieczka (opiekun), delegacja, inne obowiązki w szkole — liczy się (art. 35 ust. 3e KN); konferencja, szkolenie — osobno jako doskonalenie; pozostałe powody — nie liczy się;
+- oddział nieobecny (wycieczka) — lekcja liczy się; zastępstwo w tym czasie to „Godzina do zliczenia” (godzina liczy się raz); „Godzin do zliczenia” może być tyle, ile lekcji odwołanych tego dnia, nadmiar to uwaga;
+- praktyki zawodowe (`src/lib/godziny/praktyki.mjs`, decyzja z 02.12.2026: 3TFA, 3TFB 16.11–11.12.2026) — lekcje z tymi klasami nie liczą się, zastępstwo w tym czasie to „Dodatkowo płatne”; kolejne praktyki dopisz tam z listą klas (i w kontroli strony aktualizacji);
+- zastępca z własną odbywającą się lekcją — złączenie grup, „Bezpłatne”;
+- forma płatności różna od tej, która wynika z zasad, jest liczona według zasad i trafia do uwag.
+
+Dni wolne dla części oddziałów (np. tylko technikum) generator tylko sygnalizuje. Zajęć indywidualnych nie ma w planie aSc, więc nie są w matrycy planu.

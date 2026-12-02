@@ -573,14 +573,16 @@ test("Hidden /raport lists the registry, is noindex and nothing links to it", as
       generatorItems.nth(i).getByRole("link", { name: "Otwórz generator" }),
     ).toHaveAttribute("href", `/raport/${g.plik}`);
   }
-  if (generators.length) {
+  for (const g of generators) {
     const errors: string[] = [];
     const generatorPage = await page.context().newPage();
     generatorPage.on("pageerror", (e) => errors.push(e.message));
-    const response = await generatorPage.goto(`/raport/${generators[0].plik}`);
+    const response = await generatorPage.goto(`/raport/${g.plik}`);
     expect(response?.status()).toBe(200);
     await expect(generatorPage.locator("h1")).toContainText("Generator");
-    await expect(generatorPage.locator('input[type="file"]')).toHaveCount(1);
+    expect(
+      await generatorPage.locator('input[type="file"]').count(),
+    ).toBeGreaterThan(0);
     // CSP generatora (default-src 'none') blokuje każde połączenie z siecią.
     const blocked = await generatorPage.evaluate(() =>
       fetch("/data/manifest.json").then(
@@ -632,4 +634,40 @@ test("Short link /dyzur leads to the supervision page", async ({ page }) => {
   }
   await page.goto("/dyzur/?x=1#kontakt");
   await expect(page).toHaveURL(/\/dyzury-nadzoru\.html\?x=1#kontakt$/);
+});
+
+test("Hours generator builds the matrix locally from diary exports", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  await expect(page.locator("#plan-info")).toContainText("Plan lekcji od");
+  await page.setInputFiles("#inp", [
+    "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    "tests/fixtures/InformacjeOPrzeniesieniach.xlsx",
+  ]);
+  await expect(page.locator("#files li")).toHaveCount(2);
+  await expect(page.locator("#wynik")).toBeVisible();
+  await expect(page.locator("#od")).toHaveValue("2026-09-28");
+  await expect(page.locator("#do")).toHaveValue("2026-10-04");
+  // Tydzień pn–pt: 5 dni + suma tygodnia + Razem + Plan.
+  await expect(page.locator("#matryca thead th")).toHaveCount(1 + 5 + 1 + 2);
+  expect(await page.locator("#matryca tbody tr").count()).toBeGreaterThan(30);
+  await expect(page.locator("#ostrzezenia")).toContainText(
+    "nie ma zbiorczego zestawienia",
+  );
+  await page.locator("#matryca td.c").first().click();
+  await expect(page.locator("#dlg")).toBeVisible();
+  await page.locator("#dlg-x").click();
+  await page.getByRole("button", { name: "Doraźne" }).click();
+  await expect(page.locator("#widok-opis")).toContainText("Doraźne");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#dl-xlsx").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    "godziny-nauczycieli-2026-09-28-2026-10-04.xlsx",
+  );
+  expect(errors).toEqual([]);
 });

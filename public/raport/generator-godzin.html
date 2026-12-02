@@ -1,0 +1,3188 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Generator raportu godzin</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1b2130;--mute:#677085;--line:#dbe0e7;--acc:#2456d3;--ok:#1d7a44;--uw:#c62828;--nk:#c75d00;--less:#fff1db;--more:#e3ecff;--off:#eceef2;--abs:#fde9e9}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1500px;margin:0 auto;padding:26px 20px 60px}
+.narrow{max-width:900px}
+h1{font-size:22px;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 18px}
+.lock{display:inline-block;background:#e6f4ec;color:var(--ok);border-radius:6px;padding:1px 8px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;min-width:0}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h2 .n{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;text-align:center;font-size:13px;line-height:24px;margin-right:6px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--acc);background:#eef3ff}
+ul.files{list-style:none;padding:0;margin:10px 0 0}
+ul.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--bg);border-radius:6px;margin-bottom:4px;font-size:14px}
+ul.files li span{min-width:0;overflow-wrap:anywhere}
+ul.files button{border:0;background:none;cursor:pointer;color:var(--mute);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.f label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+input[type=date],input[type=text],input[type=search],select{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:7px;width:100%;background:#fff;color:var(--ink)}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
+.btn.pri{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hidden{display:none!important}
+.hint{font-size:13px;color:var(--mute)}
+.err{background:#fde9e9;color:var(--uw);padding:8px 12px;border-radius:6px;margin-top:10px}
+.warn{background:#fff6e6;padding:8px 12px;border-radius:6px;margin-top:8px;font-size:14px}
+.warn ul{margin:4px 0 0;padding-left:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 14px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;border-left:4px solid var(--acc)}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12.5px;color:var(--mute)}
+.tw{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:8px}
+table.m{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+table.m th,table.m td{border-bottom:1px solid #eef0f3;border-right:1px solid #eef0f3;padding:3px 6px;text-align:center;white-space:nowrap}
+table.m thead th{position:sticky;top:0;background:#eef1f6;z-index:2;font-weight:600;font-size:12px}
+table.m th.nm,table.m td.nm{position:sticky;left:0;background:#fff;text-align:left;z-index:1;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+table.m thead th.nm{z-index:3;background:#eef1f6}
+table.m td.c{cursor:pointer;min-width:30px}
+table.m td.c:hover{outline:2px solid var(--acc);outline-offset:-2px}
+table.m td.less{background:var(--less)}
+table.m td.more{background:var(--more)}
+table.m td.off{background:var(--off);color:var(--mute)}
+table.m td.abs{background:var(--abs)}
+table.m td.flag{box-shadow:inset 0 3px 0 var(--nk)}
+table.m .wk{background:#f6f7fa;font-weight:600}
+table.m thead th.wk{background:#e4e8f0}
+table.m .tot{font-weight:700;background:#f0f3f9}
+table.m tfoot td{position:sticky;bottom:0;background:#eef1f6;font-weight:700}
+table.m tfoot td.nm{z-index:2}
+table.m td.lp{color:var(--mute);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin:8px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(860px,calc(100vw - 32px));width:100%}
+dialog::backdrop{background:rgba(20,25,35,.35)}
+dialog .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+dialog .bd{padding:12px 16px 16px}
+dialog h3{margin:0;font-size:16px}
+dialog h4{margin:12px 0 4px;font-size:14px}
+table.d{border-collapse:collapse;width:100%;font-size:13px}
+table.d th{text-align:left;background:#eef1f6;padding:4px 6px}
+table.d td{padding:4px 6px;border-top:1px solid #eef0f3;vertical-align:top}
+table.d td.no{color:var(--uw)}
+table.d td.yes{color:var(--ok)}
+.tag{display:inline-block;border-radius:5px;padding:0 6px;font-size:12px;background:var(--bg)}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
+.sum-grid div{background:var(--bg);border-radius:6px;padding:4px 8px;font-size:12.5px}
+.sum-grid b{display:block;font-size:16px}
+@media print{
+  body{background:#fff;font-size:10px}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin:0 0 8px}
+  .noprint,#k1,#k2,#k3,dialog{display:none!important}
+  .tw{overflow:visible;max-height:none;border:0}
+  table.m{font-size:8.5px}
+  table.m th,table.m td{padding:1px 3px}
+  table.m thead th,table.m th.nm,table.m td.nm,table.m tfoot td{position:static}
+  @page{size:A4 landscape;margin:8mm}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="narrow">
+  <h1>Generator raportu godzin nauczycieli</h1>
+  <p class="sub"><span class="lock">🔒 działa offline</span> Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zmianach i ile ma doraźnych zastępstw. Pliki z dziennika są przetwarzane tylko na tym komputerze — program nie ma dostępu do internetu i niczego nie wysyła.</p>
+
+  <div class="card" id="k1">
+    <h2><span class="n">1</span>Eksporty z dziennika</h2>
+    <p class="hint" style="margin-top:0">Przeciągnij oryginalne pliki z Vulcana: <b>ZbiorczeZestawienieZmian</b> (powody nieobecności, wycieczki oddziałów, formy płatności), <b>InformacjeOZastepstwach</b> i <b>InformacjeOPrzeniesieniach</b>. Rodzaj pliku rozpoznaje się sam; kilka okresów można wgrać naraz. Plik wgrany później zastępuje wcześniejszy za wspólne dni.</p>
+    <div class="drop" id="drop"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
+    <input type="file" id="inp" multiple accept=".xlsx,.xml" class="hidden">
+    <ul class="files" id="files"></ul>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card" id="k2">
+    <h2><span class="n">2</span>Plan lekcji i kalendarz</h2>
+    <p class="hint" style="margin-top:0" id="plan-info"></p>
+    <details>
+      <summary class="hint" style="cursor:pointer;color:var(--acc)">Inny plan lekcji (XML z aSc)</summary>
+      <p class="hint">Plan XML wgrany razem z eksportami albo tutaj obowiązuje od wskazanej daty (do następnego planu). Do matrycy trafia tylko nauczyciel, dzień, lekcja, oddział i przedmiot.</p>
+      <div class="row"><input type="file" id="inp-plan" accept=".xml"><span class="f" style="max-width:200px"><label for="plan-od">obowiązuje od</label><input type="date" id="plan-od"></span></div>
+    </details>
+  </div>
+
+  <div class="card" id="k3">
+    <h2><span class="n">3</span>Okres raportu</h2>
+    <div class="grid">
+      <div class="f"><label for="od">Od</label><input type="date" id="od"></div>
+      <div class="f"><label for="do">Do</label><input type="date" id="do"></div>
+    </div>
+    <div class="row" id="presety" style="margin-top:8px"></div>
+  </div>
+  </div>
+
+  <div class="card hidden" id="wynik">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" id="tytul">Matryca godzin</h2>
+      <div class="row noprint"><button class="btn pri" id="dl-xlsx">Pobierz XLSX</button><button class="btn" id="druk">Drukuj</button></div>
+    </div>
+    <div id="ostrzezenia"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="row noprint" id="widoki"></div>
+    <p class="hint" id="widok-opis"></p>
+    <div class="row noprint" style="margin:6px 0"><span class="f" style="max-width:280px;flex:1"><input type="search" id="szukaj" placeholder="Szukaj nauczyciela"></span><label class="hint"><input type="checkbox" id="tylko-uwagi"> tylko z uwagami</label></div>
+    <div class="legend"><span><i style="background:var(--less)"></i>mniej niż w planie</span><span><i style="background:var(--more)"></i>więcej niż w planie</span><span><i style="background:var(--abs)"></i>nieobecny cały dzień</span><span><i style="background:var(--off)"></i>dzień wolny</span><span><i style="box-shadow:inset 0 3px 0 var(--nk)"></i>uwaga do sprawdzenia</span><span>kliknij komórkę lub nazwisko — szczegóły</span></div>
+    <div class="tw"><table class="m" id="matryca"></table></div>
+  </div>
+</main>
+
+<dialog id="dlg"><div class="hd"><h3 id="dlg-t"></h3><button class="btn" id="dlg-x">Zamknij</button></div><div class="bd" id="dlg-b"></div></dialog>
+
+<script type="application/json" id="plany">[{"od":"2026-09-07","do":"2026-12-11","zrodlo":"od 07.09.2026 (dyzury-2026-09-07-korekta.xml)","godziny":[[1,"08:00","08:45"],[2,"08:50","09:35"],[3,"09:40","10:25"],[4,"10:35","11:20"],[5,"11:25","12:10"],[6,"12:25","13:10"],[7,"13:15","14:00"],[8,"14:05","14:50"],[9,"14:55","15:40"],[10,"15:45","16:30"],[11,"16:35","17:20"],[12,"17:25","18:10"],[13,"18:15","19:00"],[14,"19:05","19:50"]],"n":{"Aleksandra Karczmarz":[[1,1,"2FC","Język angielski"],[1,2,"2K|gr1","Język angielski"],[1,3,"2FA","Język angielski"],[1,4,"2CA","Język angielski"],[1,5,"2S","Język angielski"],[1,6,"1TFH|gr1","Język angielski"],[2,1,"3FC","Język angielski"],[2,2,"2TFA","Zajęcia z wychowawcą"],[2,4,"2TH","Język angielski"],[2,5,"2FB","Język angielski"],[3,1,"1TFH|gr1","Język angielski"],[3,2,"2CA","Język angielski"],[3,3,"2K|gr1","Język angielski"],[3,4,"2TFA","Język angielski"],[3,5,"5TFB","Język angielski"],[4,2,"2FA","Język angielski"],[4,3,"2TH","Język angielski"],[4,5,"2TFA","Język angielski"],[5,3,"2FB","Język angielski"],[5,4,"2FC","Język angielski"],[5,5,"2S","Język angielski"]],"Beata Krzemińska":[[1,1,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,2,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,3,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,4,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,5,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,6,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,7,"4TFA","Projektowanie fryzur"],[1,8,"4TFA","Projektowanie fryzur"],[2,2,"3FB","Zajęcia z wychowawcą"],[2,3,"5TFB","Projektowanie fryzur"],[2,4,"5TFB","Projektowanie fryzur"],[2,5,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,6,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,7,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,8,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,1,"5TFB","Projektowanie fryzur"],[3,2,"5TFB","Projektowanie fryzur"],[3,3,"5TFB","Projektowanie fryzur"],[3,4,"5TFB","Projektowanie fryzur"],[3,5,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,6,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,7,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[4,1,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,2,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,3,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,4,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,5,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,6,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,7,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,1,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[5,2,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[5,3,"3FB","Techniki fryzjerskie"],[5,4,"3FB","Techniki fryzjerskie"],[5,5,"1FB","rozwój kompetencji zawodowych - barber"],[5,6,"4TFA","Projektowanie fryzur"],[5,7,"4TFA","Projektowanie fryzur"]],"Iwona Leńczowska":[[1,1,"3FA","Techniki fryzjerskie"],[1,2,"2FC","Techniki fryzjerskie"],[1,3,"2FC","Techniki fryzjerskie"],[1,4,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,5,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,6,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,7,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,8,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,9,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,10,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,1,"3FA","Techniki fryzjerskie"],[2,4,"3TFA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[3,1,"2FC","Techniki fryzjerskie"],[3,2,"2FC","Techniki fryzjerskie"],[3,3,"2FC","Zajęcia z wychowawcą"],[3,4,"2FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[3,5,"2FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,3,"2FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,4,"2FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,5,"1FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,6,"1FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,7,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,8,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,9,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,10,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,11,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,12,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"]],"Agnieszka Jastrzębska- Majtyka":[[1,1,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,2,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,3,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,4,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,5,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,6,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,7,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,8,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,9,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,10,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,3,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,4,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,5,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,6,"4TFB","Projektowanie fryzur"],[2,7,"4TFB","Projektowanie fryzur"],[2,8,"2FB","rozwój kompetencji zawodowych - fryzjerstwo wellness"],[4,7,"1FA","Techniki fryzjerskie"],[4,8,"1FA","Techniki fryzjerskie"],[4,9,"4TFB","Projektowanie fryzur"],[4,10,"4TFB","Projektowanie fryzur"],[5,1,"2FB","rozwój kompetencji zawodowych - fryzjerstwo wellness"],[5,3,"4TFB","Zajęcia z wychowawcą"],[5,5,"2FB","Techniki fryzjerskie"],[5,6,"2FB","Techniki fryzjerskie"],[5,7,"2FB","Techniki fryzjerskie"],[5,8,"2FB","Techniki fryzjerskie"],[5,9,"1FA","Techniki fryzjerskie"],[5,10,"1FA","Techniki fryzjerskie"]],"Krystyna Stępień":[[1,1,"2CA","Technika w produkcji cukierniczej"],[1,2,"2CA","Technika w produkcji cukierniczej"],[1,3,"3CA","Technika w produkcji cukierniczej"],[1,4,"3CA","Technologie produkcji cukierniczej"],[1,5,"1CA","Technika w produkcji cukierniczej"],[1,6,"1CA","Technika w produkcji cukierniczej"],[4,1,"2CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,2,"2CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,3,"2CA","Technologie produkcji cukierniczej"],[4,4,"2CA","Technologie produkcji cukierniczej"],[4,5,"2CA","Technologie produkcji cukierniczej"],[4,6,"2CA","Technologie produkcji cukierniczej"],[5,1,"1CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[5,2,"1CA","Technologie produkcji cukierniczej"],[5,3,"1CA","Technologie produkcji cukierniczej"],[5,4,"1CA","Technologie produkcji cukierniczej"],[5,5,"1CA","Technologie produkcji cukierniczej"],[5,6,"1CA","Zajęcia z wychowawcą"]],"Marcin Cieśla":[[1,1,"2S","Zajęcia z wychowawcą"],[1,3,"1WA|WF1","Wychowanie fizyczne"],[1,4,"1WA|WF1","Wychowanie fizyczne"],[1,5,"1WA|WF1","Wychowanie fizyczne"],[1,6,"2S|dz","Wychowanie fizyczne"],[1,7,"2S|dz","Wychowanie fizyczne"],[1,8,"2S|dz","Wychowanie fizyczne"],[2,3,"1TFH|gr1","Wychowanie fizyczne"],[2,4,"1TFH|gr1","Wychowanie fizyczne"],[2,5,"1TFH|gr1","Wychowanie fizyczne"],[2,6,"3CA|ch","Wychowanie fizyczne"],[2,7,"3CA|ch","Wychowanie fizyczne"],[2,8,"3CA|ch","Wychowanie fizyczne"],[3,2,"1TFB|ch","Wychowanie fizyczne"],[3,3,"1TFB|ch","Wychowanie fizyczne"],[3,4,"1TFB|ch","Wychowanie fizyczne"],[3,6,"2WA|ch2","Wychowanie fizyczne"],[3,7,"2WA|ch2","Wychowanie fizyczne"],[3,8,"2WA|ch2","Wychowanie fizyczne"],[4,1,"1WB|gr2","Wychowanie fizyczne"],[4,2,"1WB|gr2","Wychowanie fizyczne"],[4,3,"1WB|gr2","Wychowanie fizyczne"],[4,4,"1S|ch","Wychowanie fizyczne"],[4,5,"1S|ch","Wychowanie fizyczne"],[4,6,"1S|ch","Wychowanie fizyczne"]],"Arkadiusz Mocarski":[[1,1,"3K|kucharz","technologia gastronomiczna z towaroznawstwem"],[1,2,"3K|kucharz","technologia gastronomiczna z towaroznawstwem"],[1,4,"2K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"],[1,5,"2K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"],[2,5,"3K|kucharz","technika w produkcji gastronomicznej"]],"Ewa Ostrowska":[[1,1,"1FB","Matematyka"],[1,2,"1WA","Matematyka"],[1,3,"1CA","Matematyka"],[1,10,"2FA","Matematyka"],[2,7,"2FB","Matematyka"],[2,8,"3FC","Matematyka"],[2,9,"2CB","Matematyka"],[2,10,"1CA","Matematyka"],[2,11,"1FB","Matematyka"],[3,1,"1CB","Matematyka"],[3,2,"2FB","Matematyka"],[3,10,"1WB","Matematyka"],[4,1,"2FA","Matematyka"],[4,10,"2CB","Matematyka"],[4,11,"1K","Matematyka"],[5,7,"1WA","Matematyka"],[5,8,"1CB","Matematyka"],[5,9,"1WB","Matematyka"],[5,10,"1K","Matematyka"]],"Agnieszka Skarupa":[[1,1,"3K|sprzedawca","Organizacja sprzedaży"],[1,2,"3K|sprzedawca","Obsługa klienta"],[1,3,"5TH","Przedsiębiorca w handlu"],[1,4,"5TH","Przedsiębiorca w handlu"],[1,5,"5TH","Symulacyjna firma handlowa"],[1,6,"5TH","Symulacyjna firma handlowa"],[1,7,"5TH","Symulacyjna firma handlowa"],[1,8,"5TH","Symulacyjna firma handlowa"],[1,9,"2TH","Organizacja sprzedaży"],[1,10,"2TH","Organizacja sprzedaży"],[2,1,"1TH|gr1","Pracownia sprzedaży"],[2,2,"1TH|gr1","Pracownia sprzedaży"],[2,3,"1TH|gr1","Pracownia sprzedaży"],[2,4,"1TH|gr1","Pracownia sprzedaży"],[2,5,"1TH|gr1","Pracownia sprzedaży"],[2,6,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[2,7,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[2,8,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[3,1,"5TH","Symulacyjna firma handlowa"],[3,2,"5TH","Symulacyjna firma handlowa"],[3,3,"5TH","Symulacyjna firma handlowa"],[3,4,"5TH","Symulacyjna firma handlowa"],[3,5,"2TH","Obsługa klientów"],[3,6,"2TH","Obsługa klientów"],[3,7,"4TH","Przedsiębiorca w handlu"],[3,8,"4TH","Przedsiębiorca w handlu"],[3,9,"4TH","Przedsiębiorca w handlu"],[4,1,"5TH","Zajęcia z wychowawcą"],[4,3,"1TFH|tech.hand.","Organizacja sprzedaży"],[4,4,"1TFH|tech.hand.","Organizacja sprzedaży"],[4,5,"1TH","Organizacja sprzedaży"],[4,6,"1TH","Organizacja sprzedaży"],[4,7,"4TH|gr1","Symulacyjna firma handlowa"],[4,8,"4TH|gr1","Symulacyjna firma handlowa"],[4,9,"4TH|gr1","Symulacyjna firma handlowa"],[4,10,"4TH|gr1","Symulacyjna firma handlowa"],[4,11,"4TH|gr1","Symulacyjna firma handlowa"]],"Eleonora Smirnow-Zechman":[[1,1,"1TFA","Biznes i Zarządzanie"],[1,2,"1FB","Biznes i Zarządzanie"],[1,4,"1CA","Biznes i Zarządzanie"],[1,5,"1TH","Biznes i Zarządzanie"],[1,6,"1WA","Biznes i Zarządzanie"],[3,1,"1TFB","Biznes i Zarządzanie"],[3,2,"2TFB","Biznes i Zarządzanie"],[3,4,"1CB","Biznes i Zarządzanie"],[3,5,"1FC","Biznes i Zarządzanie"],[3,6,"1S","Biznes i Zarządzanie"],[3,7,"1K","Biznes i Zarządzanie"],[3,8,"1FA","Biznes i Zarządzanie"],[3,9,"2TFA","Biznes i Zarządzanie"],[4,1,"1S","Biznes i Zarządzanie"],[4,2,"1FA","Biznes i Zarządzanie"],[4,3,"1WA","Biznes i Zarządzanie"],[4,4,"2TH","Biznes i Zarządzanie"],[4,5,"1K","Biznes i Zarządzanie"],[4,6,"1WB","Biznes i Zarządzanie"],[4,7,"1WB","Biznes i Zarządzanie"],[5,5,"1FC","Biznes i Zarządzanie"],[5,6,"1FB","Biznes i Zarządzanie"],[5,7,"1CA","Biznes i Zarządzanie"],[5,8,"1TFH","Biznes i Zarządzanie"],[5,9,"1CB","Biznes i Zarządzanie"]],"Magdalena Ulanowska":[[1,1,"2K","Język polski"],[1,2,"4TH","Język polski"],[1,3,"4TH","Język polski"],[1,4,"2S","Język polski"],[1,5,"1TFH","Język polski"],[1,6,"3TFB","Język polski"],[1,7,"3TFB","Język polski"],[2,1,"2WA","Język polski"],[2,2,"1TFH","Język polski"],[2,3,"3TFB","Język polski"],[2,4,"2FB","Język polski"],[2,5,"5TH","Język polski"],[2,6,"5TH","Język polski"],[2,7,"2TFA","Język polski"],[2,8,"2TFA","Język polski"],[2,9,"3TFB","Zajęcia z wychowawcą"],[3,1,"2FB","Język polski"],[3,2,"2S","Język polski"],[3,3,"2TFA","Język polski"],[3,4,"1TFH","Język polski"],[3,6,"4TH","Język polski"],[3,7,"1FC","Język polski"],[3,8,"1FC","Język polski"],[3,9,"2K","Język polski"],[4,2,"2WA","Język polski"]],"Krystyna Dalach":[[1,2,"2TFB|dz","Wychowanie fizyczne"],[1,3,"2TFB|dz","Wychowanie fizyczne"],[1,4,"2TFB|dz","Wychowanie fizyczne"],[1,5,"4TFB|dz","Wychowanie fizyczne"],[1,6,"4TFB|dz","Wychowanie fizyczne"],[1,7,"4TFB|dz","Wychowanie fizyczne"],[1,9,"2FA","Zajęcia z wychowawcą"],[2,3,"3FA","Wychowanie fizyczne"],[2,4,"3FA","Wychowanie fizyczne"],[2,5,"3FA","Wychowanie fizyczne"],[2,7,"1TFA|gr2","Wychowanie fizyczne"],[2,8,"1TFA|gr2","Wychowanie fizyczne"],[2,9,"1TFA|gr2","Wychowanie fizyczne"],[3,6,"2FA","Wychowanie fizyczne"],[3,7,"2FA","Wychowanie fizyczne"],[3,8,"2FA","Wychowanie fizyczne"],[4,3,"1FC|gr2","Wychowanie fizyczne"],[4,4,"1FC|gr2","Wychowanie fizyczne"],[4,5,"1FC|gr2","Wychowanie fizyczne"],[4,6,"4TFA","Wychowanie fizyczne"],[4,7,"4TFA","Wychowanie fizyczne"],[4,8,"4TFA","Wychowanie fizyczne"],[5,4,"5TH|dz","Wychowanie fizyczne"],[5,5,"5TH|dz","Wychowanie fizyczne"],[5,6,"5TH|dz","Wychowanie fizyczne"]],"Ewelina Krycia":[[1,2,"1TFA","Język polski"],[1,3,"1TFA","Język polski"],[1,4,"3WA","Język polski"],[1,5,"1FB","Język polski"],[1,6,"2TFB","Język polski"],[1,7,"1CA","Język polski"],[2,3,"1TFA","Język polski"],[2,4,"2TFB","Język polski"],[2,5,"2TFB","Język polski"],[2,6,"3WA","Język polski"],[2,7,"1CA","Język polski"],[3,1,"4TFB","Język polski"],[3,2,"4TFB","Język polski"],[3,3,"1CB","Język polski"],[3,4,"1S","Język polski"],[4,2,"5TFB","Język polski"],[4,3,"5TFB","Język polski"],[4,4,"1FA","Język polski"],[5,2,"4TFB","Język polski"],[5,3,"1S","Język polski"],[5,4,"1FB","Język polski"],[5,5,"1TFA","Zajęcia z wychowawcą"],[5,6,"1CB","Język polski"],[5,7,"1FA","Język polski"]],"Anna Kosin":[[1,2,"2S","Towar jako przedmiot handlu"],[1,3,"2S","Towar jako przedmiot handlu"],[1,4,"3K|sprzedawca","Towaroznawstwo"],[1,5,"2TH","Towar jako przedmiot handlu"],[1,6,"2TH","Towar jako przedmiot handlu"],[1,8,"1TH","Towar jako przedmiot handlu"],[1,9,"1TH","Towar jako przedmiot handlu"],[2,1,"1TH|gr2","Pracownia sprzedaży"],[2,2,"1TH|gr2","Pracownia sprzedaży"],[2,3,"1TH|gr2","Pracownia sprzedaży"],[2,4,"1TH|gr2","Pracownia sprzedaży"],[2,5,"1TH|gr2","Pracownia sprzedaży"],[3,1,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,2,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,3,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,4,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,5,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,6,"2S","Organizacja sprzedaży"],[3,7,"2S","Organizacja sprzedaży"],[4,1,"1TFH|tech.hand.","Towar jako przedmiot handlu"],[4,2,"1TFH|tech.hand.","Towar jako przedmiot handlu"],[4,3,"1S","Towar jako przedmiot handlu"],[4,5,"3TFB|tech.hand.","Organizacja i technika sprzedaży"],[5,1,"4TH","Zajęcia z wychowawcą"],[5,2,"4TH","Marketing w działalności handlowej"],[5,3,"4TH","Marketing w działalności handlowej"],[5,4,"4TH","Marketing w działalności handlowej"],[5,5,"1S","Organizacja sprzedaży"],[5,6,"1S","Organizacja sprzedaży"]],"Barbara Małecka":[[1,2,"3TFA","Edukacja zdrowotna"],[1,3,"3TFB|tech.fryz.","Biologia"],[1,4,"3TFA","Biologia"],[1,5,"3K","Edukacja zdrowotna"],[1,6,"3K","Zajęcia z wychowawcą"],[1,7,"3WA","Edukacja zdrowotna"],[1,8,"3K","Biologia"],[2,2,"3TFB","Edukacja zdrowotna"],[2,3,"4TFA","Biologia"],[2,4,"4TFA","Biologia"],[2,5,"3FB","Edukacja zdrowotna"],[2,6,"3TFB|tech.fryz.","Biologia"],[2,7,"3TFB|tech.fryz.","Biologia"],[2,8,"3TFA","Biologia"],[3,2,"2TFA","Edukacja zdrowotna"],[3,3,"2FB","Edukacja zdrowotna"],[3,4,"3TFA","Biologia"],[3,5,"3TFA","Biologia"],[3,6,"2CA","Edukacja zdrowotna"],[3,7,"2CA","Biologia"],[3,8,"2TFA","Biologia"],[5,2,"2FB","Biologia"],[5,4,"4TFA","Biologia"],[5,5,"4TFA","Biologia"],[5,7,"3TFB","Biologia"],[5,8,"2TFA","Biologia"]],"Mariola Granatowska":[[1,2,"2K|gr2","Język angielski"],[1,3,"3TFA","Język angielski"],[1,4,"1TFB|gr2","Język angielski"],[2,6,"2CB","Język angielski"],[2,7,"2CB","Zajęcia z wychowawcą"],[2,8,"4TH|gr2","Język angielski"],[2,9,"3B","Język angielski"],[2,10,"3B","Język angielski"],[3,3,"2K|gr2","Język angielski"],[3,4,"4TH|gr2","Język angielski"],[3,5,"4TH|gr2","Język angielski"],[3,6,"3TFA","Język angielski"],[3,7,"2CB","Język angielski"],[4,7,"1TH|gr2","Język angielski"],[4,8,"3TFB|gr2","Język angielski"],[4,10,"1B|gr1","Język angielski"],[5,5,"1TFB|gr2","Język angielski"],[5,6,"3TFB|gr2","Język angielski"],[5,8,"1TH|gr2","Język angielski"],[5,9,"1B|gr1","Język angielski"],[5,10,"1B|gr1","Język angielski"]],"Małgorzata Pietrycha":[[1,2,"2TH|dz","Wychowanie fizyczne"],[1,3,"2TH|dz","Wychowanie fizyczne"],[1,4,"2TH|dz","Wychowanie fizyczne"],[1,5,"4TH|dz","Wychowanie fizyczne"],[1,6,"4TH|dz","Wychowanie fizyczne"],[1,7,"4TH|dz","Wychowanie fizyczne"],[2,5,"3FC","Wychowanie fizyczne"],[2,6,"3FC","Wychowanie fizyczne"],[2,7,"3FC","Wychowanie fizyczne"],[2,8,"3FB|dz","Wychowanie fizyczne"],[2,9,"3FB|dz","Wychowanie fizyczne"],[2,10,"3FB|dz","Wychowanie fizyczne"],[3,1,"1TH|dz","Wychowanie fizyczne"],[3,2,"1TH|dz","Wychowanie fizyczne"],[3,3,"1TH|dz","Wychowanie fizyczne"],[3,4,"2FB|dz","Wychowanie fizyczne"],[3,5,"2FB|dz","Wychowanie fizyczne"],[3,6,"2FB|dz","Wychowanie fizyczne"],[3,7,"2FC","Wychowanie fizyczne"],[3,8,"2FC","Wychowanie fizyczne"],[3,9,"2FC","Wychowanie fizyczne"],[4,2,"3FC","Zajęcia z wychowawcą"],[4,5,"1CB|gr1","Wychowanie fizyczne"],[4,6,"1CB|gr1","Wychowanie fizyczne"],[4,7,"1CB|gr1","Wychowanie fizyczne"]],"Wojciech Biczysko":[[1,2,"3WA","Fizyka"],[1,4,"4TFB","Fizyka"],[1,5,"4TFA","Fizyka"],[1,6,"1TFB","Fizyka"],[1,7,"1TH","Fizyka"],[2,5,"3TFB","Fizyka"],[2,6,"2TH","Fizyka"],[2,7,"3TFA","Fizyka"],[2,8,"2TFB","Fizyka"],[4,7,"2WA","Fizyka"],[4,8,"1WB","Fizyka"],[5,5,"4TH","Fizyka"],[5,7,"2TFA","Fizyka"],[5,8,"1WA","Fizyka"],[5,9,"1TFA","Fizyka"],[5,10,"1TFH","Fizyka"]],"Kamil Wójcik":[[1,2,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,3,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,4,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,5,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[1,6,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[1,7,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[2,1,"3K|ch","Wychowanie fizyczne"],[2,2,"3K|ch","Wychowanie fizyczne"],[2,3,"3K|ch","Wychowanie fizyczne"],[2,5,"2WA|ch1","Wychowanie fizyczne"],[2,6,"2WA|ch1","Wychowanie fizyczne"],[2,7,"2WA|ch1","Wychowanie fizyczne"],[3,1,"1TH|ch","Wychowanie fizyczne"],[3,2,"1TH|ch","Wychowanie fizyczne"],[3,3,"1TH|ch","Wychowanie fizyczne"],[3,4,"2K|ch","Wychowanie fizyczne"],[3,5,"2K|ch","Wychowanie fizyczne"],[3,6,"2K|ch","Wychowanie fizyczne"],[4,2,"1WB|gr1","Wychowanie fizyczne"],[4,3,"1WB|gr1","Wychowanie fizyczne"],[4,4,"1WB|gr1","Wychowanie fizyczne"],[4,6,"2WA","Zajęcia z wychowawcą"],[5,1,"3TFB|ch","Wychowanie fizyczne"],[5,2,"3TFB|ch","Wychowanie fizyczne"],[5,3,"3TFB|ch","Wychowanie fizyczne"]],"Magdalena Zaleska":[[1,2,"3FA","Historia"],[1,3,"3FA","Zajęcia z wychowawcą"],[1,4,"4TH","Historia"],[1,5,"2FC","Historia"],[1,6,"2FA","Historia"],[1,7,"1TFH","Historia"],[1,8,"2TH","Historia"],[2,2,"3FC","Historia"],[2,3,"3FB","Historia"],[2,4,"1TFA","Historia"],[2,5,"3TFA","Historia"],[2,6,"2FB","Historia"],[2,7,"3K","Historia"],[3,2,"1CB","Historia"],[3,4,"2CA","Historia"],[3,5,"1FA","Historia"],[3,6,"4TFB","Historia"],[3,8,"2TFB","Historia"],[4,3,"5TH","Historia"],[4,4,"5TH","Historia"],[4,5,"5TFB","Historia"],[4,6,"5TFB","Historia"],[4,7,"3TFB","Historia"]],"Agnieszka Hudziec":[[1,3,"2CA","Chemia"],[1,4,"4TFA","Chemia"],[1,5,"3TFA","Chemia"],[1,6,"2K","Chemia"],[1,7,"2TFB","Chemia"],[1,8,"3TFB","Chemia"],[1,9,"1TFB","Chemia"],[2,2,"1TFA","Chemia"],[2,3,"3CB","Chemia"],[2,4,"3K","Chemia"],[2,5,"2TH","Chemia"],[2,6,"3FA","Chemia"],[2,7,"4TH","Chemia"],[2,8,"2CB","Chemia"],[2,9,"3CA","Chemia"],[3,4,"1FA","Chemia"],[3,5,"2CA","Zajęcia z wychowawcą"],[4,4,"4TFB","Chemia"],[4,6,"3FC","Chemia"],[4,7,"1FC","Chemia"],[4,8,"2TFA","Chemia"],[5,2,"1S","Chemia"],[5,3,"1K","Chemia"],[5,5,"1TH","Chemia"],[5,6,"3FB","Chemia"],[5,7,"1TFH","Chemia"]],"Małgorzata Biezmienow":[[1,3,"1FB|gr2","Język angielski"],[1,5,"3FA","Język angielski"],[1,6,"3CA","Język angielski"],[1,7,"3K|gr2","Język angielski"],[2,3,"2TFB","Język angielski"],[2,4,"3CB","Język angielski"],[2,5,"3CA","Zajęcia z wychowawcą"],[2,6,"3FB","Język angielski"],[3,2,"1TFH|gr2","Język angielski"],[3,3,"2TFB","Język angielski"],[3,5,"1CB|gr2","Język angielski"],[3,6,"1K|gr2","Język angielski"],[3,7,"1TH|gr1","Język angielski"],[4,4,"1K|gr2","Język angielski"],[4,5,"1TFA|gr1","Język angielski"],[4,6,"4TFB","Język angielski"],[4,7,"1CB|gr2","Język angielski"],[5,2,"1FB|gr2","Język angielski"],[5,3,"1TFH|gr2","Język angielski"],[5,4,"4TFB","Język angielski"],[5,5,"4TFB","Język angielski"],[5,6,"1TH|gr1","Język angielski"],[5,7,"1TFA|gr1","Język angielski"]],"Anna Galert":[[1,3,"1FB|gr1","Język angielski"],[1,4,"1TFB|gr1","Język angielski"],[1,5,"1TFA|gr2","Język angielski"],[1,8,"1CA|gr1","Język angielski"],[1,9,"3TFB|gr1","Język angielski"],[1,10,"4TFA","Język angielski"],[2,7,"1FB","Zajęcia z wychowawcą"],[2,8,"1CA|gr1","Język angielski"],[3,5,"1CB|gr1","Język angielski"],[3,6,"1FA|gr2","Język angielski"],[4,3,"1FA|gr2","Język angielski"],[4,4,"1K|gr1","Język angielski"],[4,5,"1FC|gr1","Język angielski"],[4,6,"1TFA|gr2","Język angielski"],[4,7,"1S|gr2","Język angielski"],[5,2,"4TFA","Język angielski"],[5,3,"4TFA","Język angielski"],[5,4,"1S|gr2","Język angielski"],[5,5,"1TFB|gr1","Język angielski"],[5,6,"3TFB|gr1","Język angielski"],[5,7,"1CB|gr1","Język angielski"],[5,8,"1K|gr1","Język angielski"],[5,9,"1FC|gr1","Język angielski"],[5,10,"1FB|gr1","Język angielski"]],"Krzysztof Płatek":[[1,3,"1WA|WF2","Wychowanie fizyczne"],[1,4,"1WA|WF2","Wychowanie fizyczne"],[1,5,"1WA|WF2","Wychowanie fizyczne"],[1,6,"2CA|ch;2S|ch","Wychowanie fizyczne"],[1,7,"2CA|ch;2S|ch","Wychowanie fizyczne"],[1,8,"2CA|ch;2S|ch","Wychowanie fizyczne"],[2,6,"1TFA","Edukacja dla bezpieczeństwa"],[2,9,"1CA","Edukacja dla bezpieczeństwa"],[3,4,"2FB|ch","Wychowanie fizyczne"],[3,5,"2FB|ch","Wychowanie fizyczne"],[3,6,"2FB|ch","Wychowanie fizyczne"],[3,7,"1S","Edukacja dla bezpieczeństwa"],[3,8,"1WB","Edukacja dla bezpieczeństwa"],[4,6,"1K|ch","Wychowanie fizyczne"],[4,7,"1K|ch","Wychowanie fizyczne"],[4,8,"1K|ch","Wychowanie fizyczne"],[5,3,"1FC","Edukacja dla bezpieczeństwa"],[5,4,"1K","Edukacja dla bezpieczeństwa"],[5,5,"1TFH","Edukacja dla bezpieczeństwa"],[5,6,"1FA","Edukacja dla bezpieczeństwa"],[5,7,"1FB|ch","Wychowanie fizyczne"],[5,8,"1FB|ch","Wychowanie fizyczne"],[5,9,"1FB|ch","Wychowanie fizyczne"],[5,10,"1CB","Edukacja dla bezpieczeństwa"]],"Waldemar Kaczorowski":[[1,3,"3WA","Historia"],[1,4,"1FB","Historia"],[1,6,"4TFA","Historia"],[1,7,"1TFB","Historia"],[1,8,"3CA","Historia"],[2,2,"3CB","Historia"],[2,3,"2WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[2,4,"2WA","Historia"],[2,5,"2CB","Historia"],[2,6,"1CA","Historia"],[3,5,"1TH","Historia"],[3,6,"1WB","Rozwój zainteresowań i kreatywności - obsługa klienta"],[3,7,"2TFA","Historia"],[3,8,"2K","Historia"],[4,2,"1TH","Zajęcia z wychowawcą"],[4,3,"2WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[4,5,"1WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[5,5,"1K","Historia"],[5,6,"1FC","Historia"],[5,7,"1S","Historia"],[5,8,"2S","Historia"],[5,9,"1WA","Historia"],[5,10,"1WB","Historia"]],"Magdalena Nowak":[[1,3,"3K","Matematyka"],[1,4,"1TFA","Matematyka"],[1,5,"2CA","Matematyka"],[1,7,"2FC","Matematyka"],[1,8,"3TFA","Matematyka"],[1,9,"3TFA","Matematyka"],[1,10,"1TH","Matematyka"],[2,3,"3TFA","Matematyka"],[2,4,"3CA","Matematyka"],[2,5,"5TFB","Matematyka"],[2,6,"5TFB","Matematyka"],[2,7,"1TFH","Matematyka"],[3,5,"2S","Matematyka"],[3,6,"1FC","Matematyka"],[3,7,"1FA","Matematyka"],[3,8,"2CA","Matematyka"],[4,4,"1TH","Matematyka"],[4,5,"3CB","Matematyka"],[4,6,"2TFA","Matematyka"],[4,7,"2TFA","Matematyka"],[5,3,"2S","Matematyka"],[5,4,"1TFH","Matematyka"],[5,6,"2FC","Matematyka"],[5,7,"1FC","Matematyka"],[5,8,"1FA","Matematyka"],[5,9,"2TFA","Matematyka"],[5,10,"1TFA","Matematyka"]],"Karolina Sałdyka-Rusek":[[1,3,"2K","Zajęcia z wychowawcą"],[1,4,"3FA","Edukacja zdrowotna"],[1,5,"2TFB","Edukacja zdrowotna"],[1,6,"1TH","Biologia"],[1,7,"2K","Edukacja zdrowotna"],[1,8,"2TFB","Biologia"],[1,9,"2S","Edukacja zdrowotna"],[2,1,"1TFA","Biologia"],[2,2,"5TFB","Biologia"],[2,3,"2CB","Edukacja zdrowotna"],[2,4,"2CB","Biologia"],[2,5,"3CB","Edukacja zdrowotna"],[3,2,"2K","Biologia"],[3,3,"4TFB","Biologia"],[3,4,"4TFB","Biologia"],[4,2,"4TFB","Biologia"],[4,3,"4TFB","Biologia"],[4,4,"3FC","Edukacja zdrowotna"],[4,5,"3FC","Biologia"],[4,6,"3CB","Biologia"],[4,7,"2TFB","Biologia"],[5,4,"2S","Biologia"],[5,6,"1TFA","Biologia"],[5,8,"1S","Biologia"],[5,9,"1K","Biologia"],[5,10,"1FC","Biologia"]],"Łukasz Wojciechowski":[[1,3,"3TFB|tech.hand.","Język angielski zawodowy"],[1,4,"3K|kucharz","Język angielski zawodowy"],[1,5,"3CA","Język angielski zawodowy"],[1,6,"3FA","Język angielski zawodowy"],[1,7,"3K|gr1","Język angielski"],[1,8,"1CA|gr2","Język angielski"],[2,2,"4TFA","Język angielski zawodowy"],[2,3,"3FC","Język angielski zawodowy"],[2,5,"3K|sprzedawca","Język angielski zawodowy"],[2,6,"4TH","Język angielski zawodowy"],[3,3,"4TH","Język angielski zawodowy"],[3,5,"4TFB","Język angielski zawodowy"],[4,2,"1FC|gr2","Język angielski"],[4,3,"4TFA","Język angielski zawodowy"],[4,4,"3CB","Język angielski zawodowy"],[4,5,"4TFB","Język angielski zawodowy"],[4,6,"3TFB|tech.hand.","Język angielski zawodowy"],[4,7,"1S|gr1","Język angielski"],[5,5,"3FB","Język angielski zawodowy"],[5,6,"2S","Język angielski zawodowy"],[5,7,"1B","Język angielski zawodowy"],[5,8,"1FC|gr2","Język angielski"],[5,9,"1CA|gr2","Język angielski"],[5,10,"1S|gr1","Język angielski"]],"Anna Mucha":[[1,4,"2FC","Edukacja zdrowotna"],[1,5,"1TFB","Biologia"],[1,6,"2FC","Chemia"],[1,7,"3CA","Edukacja zdrowotna"],[1,8,"4TH","Biologia"],[1,9,"3CA","Biologia"],[2,3,"2TH","Edukacja zdrowotna"],[2,4,"3FB","Biologia"],[2,5,"1FB","Chemia"],[2,6,"1FB","Biologia"],[2,7,"3FA","Biologia"],[2,8,"1TFH|tech.fryz.","Biologia"],[3,2,"2FA","Biologia"],[3,3,"2FA","Edukacja zdrowotna"],[3,5,"2FA","Chemia"],[3,7,"2TH","Biologia"],[4,5,"2WA","Edukacja zdrowotna"],[4,6,"1FA","Biologia"],[4,7,"1TFB","Biologia"],[4,8,"1CB","Chemia"],[4,9,"1CB","Zajęcia z wychowawcą"],[5,5,"1CB","Biologia"],[5,6,"1TFH","Biologia"],[5,7,"2FC","Biologia"],[5,8,"1CA","Chemia"],[5,9,"2S","Chemia"],[5,10,"1CA","Biologia"]],"Iwona Bujanowska":[[1,4,"3TFB","Matematyka"],[1,5,"3TFB","Matematyka"],[1,6,"3WA","Matematyka"],[1,7,"3FA","Matematyka"],[1,8,"2K","Matematyka"],[1,9,"4TH","Matematyka"],[1,10,"4TH","Matematyka"],[1,11,"1TFB","Matematyka"],[3,2,"2WA","Matematyka"],[3,3,"1S","Matematyka"],[3,4,"2TFB","Matematyka"],[3,5,"2TFB","Matematyka"],[3,6,"3TFB","Matematyka"],[3,7,"2K","Matematyka"],[3,8,"2TH","Matematyka"],[3,9,"2TH","Matematyka"],[4,1,"2TFB","Matematyka"],[4,2,"1S","Matematyka"],[4,3,"1TFB","Matematyka"],[4,4,"2WA","Matematyka"],[4,5,"2TH","Matematyka"],[4,6,"4TH","Matematyka"],[5,7,"5TH","Matematyka"],[5,8,"5TH","Matematyka"],[5,9,"1S","Zajęcia z wychowawcą"],[5,10,"3FB","Matematyka"]],"Małgorzata Fiodorów":[[1,4,"1TFH|gr2","Język niemiecki"],[1,5,"3WA|gr2","Język niemiecki"],[1,6,"1TFA|gr2","Język niemiecki"],[1,7,"1WA|gr1","Język niemiecki"],[1,8,"1TFB|gr2","Język niemiecki"],[1,9,"3TFB|gr2","Język niemiecki"],[2,2,"2WA|gr2","Język niemiecki"],[2,3,"1TFH|gr2","Język niemiecki"],[2,4,"3TFB|gr2","Język niemiecki"],[2,5,"1TFA|gr2","Język niemiecki"],[2,7,"2TFB","Język niemiecki"],[2,8,"4TH|gr1","Język niemiecki"],[2,9,"2TFB","Zajęcia z wychowawcą"],[3,3,"2WA|gr2","Język niemiecki"],[3,4,"1TH|gr2","Język niemiecki"],[3,5,"1WB|gr1","Język niemiecki"],[3,6,"1TFB|gr2","Język niemiecki"],[3,7,"2TFB","Język niemiecki"],[3,9,"1WB|gr2","Język niemiecki"],[4,1,"1WB|gr1","Język niemiecki"],[4,2,"1WA|gr1","Język niemiecki"],[4,3,"1TH|gr2","Język niemiecki"],[4,4,"1WB|gr2","Język niemiecki"],[4,5,"5TH","Język niemiecki"]],"Anna Misiąg":[[1,4,"1TFH|gr1","Język niemiecki"],[1,5,"3WA|gr1","Język niemiecki"],[1,6,"1TFA|gr1","Język niemiecki"],[1,7,"2TH","Język niemiecki"],[2,2,"2WA|gr1","Język niemiecki"],[2,3,"2TFA","Język niemiecki"],[2,4,"3TFB|gr1","Język niemiecki"],[2,5,"1TFA|gr1","Język niemiecki"],[2,6,"1TFH|gr1","Język niemiecki"],[2,7,"2TH","Język niemiecki"],[3,2,"3TFA","Język niemiecki"],[3,3,"2WA|gr1","Język niemiecki"],[3,5,"1TFB|gr1","Język niemiecki"],[3,6,"2TFA","Język niemiecki"],[3,7,"3TFB|gr1","Język niemiecki"],[4,2,"1WA|gr2","Język niemiecki"],[4,3,"1TH|gr1","Język niemiecki"],[4,4,"5TFB","Zajęcia z wychowawcą"],[4,5,"4TFA","Język niemiecki"],[4,6,"1TFB|gr1","Język niemiecki"],[4,7,"4TH|gr2","Język niemiecki"],[5,3,"5TFB","Język niemiecki"],[5,4,"3TFA","Język niemiecki"],[5,5,"1WA|gr2","Język niemiecki"],[5,6,"4TFB","Język niemiecki"],[5,8,"1TH|gr1","Język niemiecki"]],"Anna Sobczak":[[1,4,"2FA","Techniki fryzjerskie"],[1,5,"2FA","Techniki fryzjerskie"],[1,6,"1FB","Techniki fryzjerskie"],[1,7,"1FB","Techniki fryzjerskie"],[2,1,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,3,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,4,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,5,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,6,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,7,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,8,"1FB","Techniki fryzjerskie"],[2,9,"1FB","Techniki fryzjerskie"],[2,10,"2TFB","Techniki fryzjerskie"],[4,1,"1CB|fryzjer","Techniki fryzjerskie"],[4,2,"1CB|fryzjer","Techniki fryzjerskie"],[4,3,"2TFB","Techniki fryzjerskie"],[4,4,"2TFB","Techniki fryzjerskie"],[4,5,"2FA","Techniki fryzjerskie"],[4,6,"2FA","Techniki fryzjerskie"],[4,8,"1TFB","Techniki fryzjerskie"],[4,9,"2TFA","Techniki fryzjerskie"],[5,3,"1CB|fryzjer","Techniki fryzjerskie"],[5,4,"1CB|fryzjer","Techniki fryzjerskie"],[5,5,"2TFA","Techniki fryzjerskie"],[5,6,"2TFA","Techniki fryzjerskie"],[5,7,"1TFB","Techniki fryzjerskie"],[5,8,"1TFB","Techniki fryzjerskie"],[5,9,"1TFB","Zajęcia z wychowawcą"]],"Maciej Najwer":[[1,5,"1TFA|gr1","Informatyka"],[1,6,"1TFH|gr2","Informatyka"],[1,8,"1TFB|gr1","Informatyka"],[3,1,"1TFH|gr2","Informatyka"],[3,5,"2TFA","Informatyka"],[3,6,"1TFB|gr1","Informatyka"],[3,7,"3TFB|gr2","Informatyka"],[4,6,"1TFA|gr1","Informatyka"]],"Paweł Danielewski":[[1,6,"3TFA","Techniki fryzjerskie"],[1,7,"3TFA","Techniki fryzjerskie"],[1,8,"1TFH|tech.fryz.","Techniki fryzjerskie"],[1,9,"1TFH|tech.fryz.","Techniki fryzjerskie"],[1,10,"3TFB|tech.fryz.","Techniki fryzjerskie"],[1,11,"3TFB|tech.fryz.","Techniki fryzjerskie"],[3,1,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,2,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,3,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,4,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,5,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,6,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,7,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,8,"3TFB|tech.fryz.","Techniki fryzjerskie"],[3,9,"3TFB|tech.fryz.","Techniki fryzjerskie"],[4,1,"1TFA","Techniki fryzjerskie"],[4,2,"1TFA","Techniki fryzjerskie"],[4,3,"1TFA","Techniki fryzjerskie"],[4,4,"4TFA","Geografia"],[4,5,"3TFA","Techniki fryzjerskie"],[4,6,"3TFA","Techniki fryzjerskie"],[4,9,"3TFB|tech.fryz.","Projektowanie fryzur"],[5,1,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,2,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,3,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,4,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,5,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,6,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,7,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,8,"4TFA","Zajęcia z wychowawcą"],[5,9,"1TFH|tech.fryz.","Techniki fryzjerskie"],[5,10,"3TFA","Projektowanie fryzur"]],"Marcin Kruk":[[1,7,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,8,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,9,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,10,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,11,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,12,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,7,"3B","rozwój kompetencji zawodowych - życie jako rozwój osobisty"],[2,8,"3B","rozwój kompetencji zawodowych - życie jako rozwój osobisty"],[2,9,"2FB","Zajęcia z wychowawcą"],[2,10,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,11,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,12,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,13,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,14,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[3,1,"1FC","Techniki fryzjerskie"],[3,2,"1FC","Techniki fryzjerskie"],[3,3,"1FC","Techniki fryzjerskie"],[3,4,"1FC","Techniki fryzjerskie"],[3,7,"2FB","Chemia"],[4,7,"3B","Projektowanie fryzur"],[4,8,"3B","Projektowanie fryzur"],[4,9,"3B","Projektowanie fryzur"],[4,10,"3B","Projektowanie fryzur"],[4,11,"3B","Projektowanie fryzur"],[4,12,"1B","Projektowanie fryzur"],[4,13,"1B","Projektowanie fryzur"],[4,14,"1B","Bezpieczeństwo i Higiena Pracy"]],"Sylwia Mikołajczak":[[1,7,"2FA","Podstawy fryzjerstwa"],[1,8,"2FA","Podstawy fryzjerstwa"],[1,9,"3FA","Podstawy fryzjerstwa"],[1,10,"1TFH|tech.fryz.","Podstawy fryzjerstwa"],[2,7,"3FB","Podstawy fryzjerstwa"],[2,8,"3TFB|tech.fryz.","Podstawy fryzjerstwa"],[2,9,"3TFA","Podstawy fryzjerstwa"],[2,10,"2FB","Podstawy fryzjerstwa"],[2,11,"2FB","Podstawy fryzjerstwa"],[4,1,"3FC","Podstawy fryzjerstwa"],[4,2,"1TFB","Podstawy fryzjerstwa"],[4,3,"1CB|fryzjer","Podstawy fryzjerstwa"],[4,4,"1TFA","Podstawy fryzjerstwa"],[4,5,"2TFB","Podstawy fryzjerstwa"],[4,6,"2TFB","Podstawy fryzjerstwa"],[4,7,"3FC","Techniki fryzjerskie"],[4,8,"3FC","Techniki fryzjerskie"],[4,9,"1FA","Podstawy fryzjerstwa"],[4,10,"2TFA","Podstawy fryzjerstwa"],[4,11,"2TFA","Podstawy fryzjerstwa"],[5,1,"2FC","Podstawy fryzjerstwa"],[5,2,"2FC","Podstawy fryzjerstwa"],[5,3,"1FB","Podstawy fryzjerstwa"],[5,4,"1FC","Podstawy fryzjerstwa"],[5,5,"1FA","Zajęcia z wychowawcą"]],"Paweł Młynarczyk":[[1,7,"1WA|gr2","Informatyka"],[1,8,"1WA","Edukacja dla bezpieczeństwa"],[1,9,"1WA","Zajęcia z wychowawcą"],[1,10,"1TFB","Edukacja dla bezpieczeństwa"],[1,11,"1TH","Edukacja dla bezpieczeństwa"],[2,8,"1CA|gr2","Informatyka"],[2,10,"1FB","Edukacja dla bezpieczeństwa"],[5,7,"1CB|gr2","Informatyka"],[5,8,"1K|gr2","Informatyka"],[5,9,"1FC|gr2","Informatyka"],[5,10,"1S|gr2","Informatyka"],[5,11,"1WB|gr2","Informatyka"],[5,12,"3B","Informatyka"]],"Anna Filipek":[[1,8,"3FA","Język polski"],[1,9,"3K","Język polski"],[1,10,"3CA","Język polski"],[2,6,"3K","Język polski"],[2,7,"3CB","Język polski"],[2,8,"3FA","Język polski"],[2,9,"3FC","Język polski"],[2,10,"3CA","Język polski"],[3,6,"2FC","Język polski"],[3,8,"2CB","Język polski"],[3,9,"2CA","Język polski"],[4,1,"1TH","Język polski"],[4,2,"2CB","Język polski"],[4,3,"3FC","Język polski"],[4,4,"1WA","Język polski"],[4,5,"1WB","Język polski"],[4,7,"2CA","Język polski"],[4,8,"3CB","Język polski"],[5,5,"2FC","Język polski"],[5,6,"1WA","Język polski"],[5,7,"1WB","Język polski"],[5,8,"1WB","Zajęcia z wychowawcą"],[5,9,"1TH","Język polski"],[5,10,"1TH","Język polski"]],"Katarzyna Derezińska":[[1,8,"1B","Język polski"],[1,9,"1B","Język polski"],[1,10,"1B","Język polski"],[5,8,"1B","Język polski"],[5,9,"3B","Język polski"],[5,10,"3B","Język polski"],[5,11,"3B","Język polski"]],"Marzena Filusz":[[1,8,"4TFB","rozwój kompetencji zawodowych - matematyka w działalności gospodarczej"],[1,9,"4TFA","rozwój kompetencji zawodowych - matematyka w działalności gospodarczej"],[3,7,"4TFB","Matematyka"],[3,8,"4TFA","Matematyka"],[3,9,"4TFA","Matematyka"],[4,7,"4TFB","Matematyka"],[4,8,"4TFB","Matematyka"],[4,9,"4TFA","Matematyka"]],"Julita Rejno":[[1,9,"1CA|dz","Wychowanie fizyczne"],[1,10,"1CA|dz","Wychowanie fizyczne"],[1,11,"1CA|dz","Wychowanie fizyczne"],[2,1,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,2,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,3,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,4,"2TFA","Wychowanie fizyczne"],[2,5,"2TFA","Wychowanie fizyczne"],[2,6,"2TFA","Wychowanie fizyczne"],[3,1,"1FA|gr2","Wychowanie fizyczne"],[3,2,"1FA|gr2","Wychowanie fizyczne"],[3,3,"1FA|gr2","Wychowanie fizyczne"],[4,1,"3CB","Wychowanie fizyczne"],[4,2,"3CB","Wychowanie fizyczne"],[4,3,"3CB","Wychowanie fizyczne"],[4,4,"1S|dz","Wychowanie fizyczne"],[4,5,"1S|dz","Wychowanie fizyczne"],[4,6,"1S|dz","Wychowanie fizyczne"],[4,7,"3CB","Zajęcia z wychowawcą"],[4,8,"2WA|dz;2CA|dz","Wychowanie fizyczne"],[4,9,"2WA|dz;2CA|dz","Wychowanie fizyczne"],[4,10,"2WA|dz;2CA|dz","Wychowanie fizyczne"]],"Sławomir Dalach":[[1,9,"1CA|ch","Wychowanie fizyczne"],[1,10,"1CA|ch","Wychowanie fizyczne"],[1,11,"1CA|ch","Wychowanie fizyczne"],[2,8,"3FB|ch","Wychowanie fizyczne"],[2,9,"3FB|ch","Wychowanie fizyczne"],[2,10,"3FB|ch","Wychowanie fizyczne"],[4,4,"1CB|gr2","Wychowanie fizyczne"],[4,5,"1CB|gr2","Wychowanie fizyczne"],[4,6,"1CB|gr2","Wychowanie fizyczne"]],"Krzysztof Krystek":[[1,11,"1B","Matematyka"],[1,12,"1B","Matematyka"],[1,13,"1B","Matematyka"],[4,11,"1B","Matematyka"],[4,12,"3B","Matematyka"],[4,13,"3B","Matematyka"]],"Joanna Antoszewska":[[2,1,"3WA|ch1","Wychowanie fizyczne"],[2,2,"3WA|ch1","Wychowanie fizyczne"],[2,3,"3WA|ch1","Wychowanie fizyczne"],[2,4,"3WA","Zajęcia z wychowawcą"],[2,6,"3CA|dz","Wychowanie fizyczne"],[2,7,"3CA|dz","Wychowanie fizyczne"],[2,8,"3CA|dz","Wychowanie fizyczne"],[3,1,"1FA|gr1","Wychowanie fizyczne"],[3,2,"1FA|gr1","Wychowanie fizyczne"],[3,3,"1FA|gr1","Wychowanie fizyczne"],[3,4,"2K|dz","Wychowanie fizyczne"],[3,5,"2K|dz","Wychowanie fizyczne"],[3,6,"2K|dz","Wychowanie fizyczne"],[4,7,"2CB","Wychowanie fizyczne"],[4,8,"2CB","Wychowanie fizyczne"],[4,9,"2CB","Wychowanie fizyczne"],[5,1,"3TFB|dz","Wychowanie fizyczne"],[5,2,"3TFB|dz","Wychowanie fizyczne"],[5,3,"3TFB|dz","Wychowanie fizyczne"],[5,4,"5TFB|dz","Wychowanie fizyczne"],[5,5,"5TFB|dz","Wychowanie fizyczne"],[5,6,"5TFB|dz","Wychowanie fizyczne"],[5,7,"1FB|dz","Wychowanie fizyczne"],[5,8,"1FB|dz","Wychowanie fizyczne"],[5,9,"1FB|dz","Wychowanie fizyczne"]],"Dariusz Socha":[[2,1,"5TH","Marketing w działalności handlowej"],[2,2,"5TH","Marketing w działalności handlowej"],[2,3,"5TH","Marketing w działalności handlowej"],[2,4,"5TH","Marketing w działalności handlowej"],[2,5,"4TH","rozwój kompetencji zawodowych - kompetencje zawodowe"],[2,6,"1TH","Obsługa klientów"],[2,7,"1TH","Obsługa klientów"],[2,8,"1TFH|tech.hand.","Obsługa klientów"],[2,9,"1TFH|tech.hand.","Obsługa klientów"],[2,10,"3TFB|tech.hand.","Obsługa klientów"],[3,1,"1S","Obsługa klientów"],[3,2,"1S","Obsługa klientów"],[3,3,"2S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,4,"2S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,5,"1S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,8,"2S","Obsługa klientów"],[3,9,"2S","Obsługa klientów"]],"Edyta Jaworska":[[2,1,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,3,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,4,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,5,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,6,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,7,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,1,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,2,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,3,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,4,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,5,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,6,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,7,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,1,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,2,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,3,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,4,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,5,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,6,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,1,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,2,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,3,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,4,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,5,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,6,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,7,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"]],"Marcin Kopij":[[2,1,"3CB","Edukacja obywatelska"],[2,2,"3FA","Edukacja obywatelska"],[2,3,"3CA","Edukacja obywatelska"],[2,4,"3FC","Edukacja obywatelska"],[2,5,"3WA","Edukacja obywatelska"],[2,6,"3TFA","Edukacja obywatelska"],[2,8,"3K","Edukacja obywatelska"],[3,2,"2CB","Edukacja obywatelska"],[3,3,"2CA","Edukacja obywatelska"],[3,4,"2FA","Edukacja obywatelska"],[3,5,"2WA","Edukacja obywatelska"],[3,6,"2TFB","Edukacja obywatelska"],[5,2,"2TH","Edukacja obywatelska"],[5,3,"2FC","Edukacja obywatelska"],[5,4,"2FB","Edukacja obywatelska"],[5,5,"3TFB","Edukacja obywatelska"],[5,6,"2K","Edukacja obywatelska"],[5,7,"2S","Edukacja obywatelska"],[5,9,"3FB","Edukacja obywatelska"],[5,10,"2TFA","Edukacja obywatelska"]],"ks. Paweł Stypa":[[2,1,"3FB|relu;4TFB|relu;3TFB|relu;5TFB|relu;4TFA|relu","Religia"],[3,1,"2CB|relu;2FA|relu;2WA|relu;2CA|relu;2TFA|relu;2TFB|relu;2S|relu;2TH|relu","Religia"],[5,11,"1TFA|relu;1TFH|relu;1WA|relu;1FB|relu;1TH|relu;1FC|relu;1CB|relu;1TFB|relu;1FA|relu;1K|relu;1CA|relu;1S|relu","Religia"]],"Lidia Nestoruk":[[2,1,"3WA|ch2","Wychowanie fizyczne"],[2,2,"3WA|ch2","Wychowanie fizyczne"],[2,3,"3WA|ch2","Wychowanie fizyczne"],[2,4,"1TFH|gr2","Wychowanie fizyczne"],[2,5,"1TFH|gr2","Wychowanie fizyczne"],[2,6,"1TFH|gr2","Wychowanie fizyczne"],[2,7,"1TFA|gr1","Wychowanie fizyczne"],[2,8,"1TFA|gr1","Wychowanie fizyczne"],[2,9,"1TFA|gr1","Wychowanie fizyczne"],[3,2,"1TFB|dz","Wychowanie fizyczne"],[3,3,"1TFB|dz","Wychowanie fizyczne"],[3,4,"1TFB|dz","Wychowanie fizyczne"],[4,2,"1FC|gr1","Wychowanie fizyczne"],[4,3,"1FC|gr1","Wychowanie fizyczne"],[4,4,"1FC|gr1","Wychowanie fizyczne"],[4,6,"1K|dz","Wychowanie fizyczne"],[4,7,"1K|dz","Wychowanie fizyczne"],[4,8,"1K|dz","Wychowanie fizyczne"],[5,2,"1FC","Zajęcia z wychowawcą"],[5,4,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,5,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,6,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,7,"3TFA","Wychowanie fizyczne"],[5,8,"3TFA","Wychowanie fizyczne"],[5,9,"3TFA","Wychowanie fizyczne"]],"Alicja Smereka":[[2,6,"2TFB","Geografia"],[2,7,"3WA","Geografia"],[2,8,"2TH","Geografia"],[2,9,"4TH","Geografia"],[2,10,"4TH","Geografia"],[2,11,"3TFB|tech.hand.","Geografia"],[3,1,"4TH","Geografia"],[3,2,"4TH","Geografia"],[3,3,"1TFH","Geografia"],[3,4,"2WA","Geografia"],[3,5,"5TH","Geografia"],[3,6,"1TH","Geografia"],[3,7,"1WB","Geografia"],[3,8,"3TFB|tech.hand.","Geografia"],[3,9,"3TFB|tech.hand.","Geografia"],[5,1,"4TFB","Geografia"],[5,2,"1TFH","Zajęcia z wychowawcą"],[5,3,"3TFA","Geografia"],[5,4,"3TFB","Geografia"],[5,5,"2TH","Geografia"],[5,6,"1TFB","Geografia"],[5,7,"1TH","Geografia"],[5,8,"1TFA","Geografia"],[5,9,"1TFH|tech.hand.","Geografia"],[5,10,"1WA","Geografia"],[5,11,"2TFA","Geografia"]],"Małgorzata Kończyńska":[[2,6,"3CB","Technologie produkcji cukierniczej"],[2,8,"3CB","Technika w produkcji cukierniczej"],[3,6,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,7,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,8,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,9,"1CB|cukiernik","Technologie produkcji cukierniczej"],[4,3,"1CB|cukiernik","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"]],"Renata Marzec":[[3,1,"2K","technika w produkcji gastronomicznej"],[3,3,"2CB","Technika w produkcji cukierniczej"],[3,4,"2CB","Technika w produkcji cukierniczej"],[3,5,"2CB","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[3,6,"2CB","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,1,"1CB|cukiernik","Technika w produkcji cukierniczej"],[4,2,"1CB|cukiernik","Technika w produkcji cukierniczej"],[4,3,"2CB","Technologie produkcji cukierniczej"],[4,4,"2CB","Technologie produkcji cukierniczej"],[4,5,"2CB","Technologie produkcji cukierniczej"],[4,6,"2CB","Technologie produkcji cukierniczej"]],"Katarzyna Świerzewicz":[[3,1,"1K","technologia gastronomiczna z towaroznawstwem"],[3,2,"1K","technologia gastronomiczna z towaroznawstwem"],[3,3,"1K","technologia gastronomiczna z towaroznawstwem"],[3,4,"1K","technologia gastronomiczna z towaroznawstwem"],[3,5,"1K","technika w produkcji gastronomicznej"],[5,1,"2K","technologia gastronomiczna z towaroznawstwem"],[5,2,"2K","technologia gastronomiczna z towaroznawstwem"],[5,3,"2K","technologia gastronomiczna z towaroznawstwem"],[5,4,"2K","technologia gastronomiczna z towaroznawstwem"],[5,5,"2K","technologia gastronomiczna z towaroznawstwem"],[5,6,"1K","Zajęcia z wychowawcą"],[5,7,"1K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"]],"Bożena Czukiewska":[[3,2,"2TH","Pracownia sprzedaży"],[3,3,"2TH","Pracownia sprzedaży"],[3,4,"2TH","Pracownia sprzedaży"],[3,5,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,6,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,7,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,8,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,9,"1TFH|tech.hand.","Pracownia sprzedaży"],[4,1,"4TH|gr2","Symulacyjna firma handlowa"],[4,2,"4TH|gr2","Symulacyjna firma handlowa"],[4,3,"4TH|gr2","Symulacyjna firma handlowa"],[4,4,"4TH|gr2","Symulacyjna firma handlowa"],[4,5,"4TH|gr2","Symulacyjna firma handlowa"],[4,7,"2TH","Pracownia sprzedaży"],[4,8,"2TH","Pracownia sprzedaży"],[4,9,"2TH","Pracownia sprzedaży"],[4,10,"2TH","Zajęcia z wychowawcą"]],"Magdalena Taszycka":[[3,2,"1TFH|gr1","Informatyka"],[3,3,"3TFA","Informatyka"],[3,4,"1TH|gr1","Informatyka"],[3,5,"1TFB|gr2","Informatyka"],[3,6,"1K|gr1","Informatyka"],[3,7,"1TH|gr2","Informatyka"],[3,8,"3TFA","Zajęcia z wychowawcą"],[3,9,"1WB|gr1","Informatyka"],[4,1,"1FA|gr2","Informatyka"],[4,2,"2TFB","Informatyka"],[4,3,"1FA|gr1","Informatyka"],[4,4,"1CB|gr1","Informatyka"],[4,5,"1TFA|gr2","Informatyka"],[4,6,"1TFB|gr2","Informatyka"],[4,7,"1TH|gr1","Informatyka"],[4,8,"3TFB|gr1","Informatyka"],[5,1,"2TH","Informatyka"],[5,2,"1FB|gr1","Informatyka"],[5,3,"1TFH|gr1","Informatyka"],[5,4,"1S|gr1","Informatyka"],[5,5,"1WA|gr1","Informatyka"],[5,6,"1TH|gr2","Informatyka"],[5,7,"1TFA|gr2","Informatyka"],[5,8,"1FC|gr1","Informatyka"],[5,9,"1CA|gr1","Informatyka"],[5,10,"1FB|gr2","Informatyka"]],"Bożena Piątek-Pawłowska":[[3,3,"4TFA","Język polski"],[3,4,"4TFA","Język polski"],[3,7,"3TFA","Język polski"],[4,4,"1TFB","Język polski"],[4,5,"1TFB","Język polski"],[4,6,"2TH","Język polski"],[4,7,"2FA","Język polski"],[4,8,"2FA","Język polski"],[4,9,"1K","Język polski"],[4,10,"1K","Język polski"],[5,3,"2TH","Język polski"],[5,4,"2TH","Język polski"],[5,5,"3TFA","Język polski"],[5,6,"3TFA","Język polski"],[5,7,"3FB","Język polski"],[5,8,"3FB","Język polski"],[5,9,"4TFA","Język polski"],[5,10,"1TFB","Język polski"]],"Donata Staliś":[[3,4,"4TH|gr1","Język angielski"],[3,5,"4TH|gr1","Język angielski"],[3,6,"1FA|gr1","Język angielski"],[4,1,"1FA|gr1","Język angielski"],[4,2,"5TH","Język angielski"],[4,5,"4TH|gr1","Język angielski"],[5,9,"1B|gr2","Język angielski"],[5,10,"1B|gr2","Język angielski"],[5,11,"1B|gr2","Język angielski"]]}}]</script>
+<script type="application/json" id="kalendarz">{"rok":"2026/2027","wolne":{"2026-09-01":"dzień wolny od zajęć dydaktyczno-wychowawczych","2026-10-14":"Dzień Edukacji Narodowej – dzień wolny od zajęć dydaktyczno-wychowawczych (KLASY 1-3...","2026-11-11":"Narodowe Święto Niepodległości - dzień wolny","2026-12-23":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-24":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-25":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-28":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-29":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-30":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-31":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2027-01-01":"Nowy Rok - dzień ustawowo wolny","2027-01-06":"Trzech Króli - dzień wolny","2027-01-18":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-19":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-20":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-21":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-22":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-25":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-26":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-27":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-28":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-29":"Ferie zimowe – 18.01.2027–31.01.2027","2027-03-25":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-26":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-29":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-30":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-05-03":"Święto Konstytucji 3 Maja","2027-05-27":"Boże Ciało","2027-05-28":"dzień wolny do odpracowania: SOBOTA 22 maja 2027 r.","2027-06-03":"dzień wolny od zajęć dydaktycznych","2027-06-04":"dzień wolny od zajęć dydaktycznych","2027-06-25":"dzień wolny od zajęć dydaktyczno-wychowawczych"},"czesciowo":{"2027-01-08":"KLASY 1-5 TECHNIKUM, KLASY 1-3 BS I st.: dzień wolny od zajęć dydaktycznych","2027-05-04":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych","2027-05-05":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych","2027-05-06":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych"}}</script>
+<script>
+// src/lib/update/zip.mjs
+const __m0 = (() => {
+
+// Minimalny odczyt i zapis ZIP (format XLSX) na wbudowanych strumieniach
+// przeglądarki. Bez bibliotek: strona aktualizacji nie może ciągnąć parsera
+// XLSX do wspólnych skryptów serwisu (test budżetu w model.test.mjs).
+
+const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+const u32 = (b, o) =>
+  (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+
+async function pipe(bytes, stream) {
+  const out = await new Response(
+    new Blob([bytes]).stream().pipeThrough(stream),
+  ).arrayBuffer();
+  return new Uint8Array(out);
+}
+
+let crcTable;
+function crc32(bytes) {
+  crcTable ??= Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  let c = 0xffffffff;
+  for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** Zwraca listę plików archiwum w oryginalnej kolejności: [{name, bytes, time, date}]. */
+async function readZip(input) {
+  const b = new Uint8Array(input);
+  let eocd = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 0xffff); i--)
+    if (u32(b, i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  if (eocd < 0) throw Error("To nie jest plik XLSX (brak katalogu ZIP).");
+  const count = u16(b, eocd + 10);
+  let p = u32(b, eocd + 16);
+  const files = [];
+  for (let n = 0; n < count; n++) {
+    if (u32(b, p) !== 0x02014b50) throw Error("Uszkodzony katalog ZIP.");
+    const method = u16(b, p + 10),
+      time = u16(b, p + 12),
+      date = u16(b, p + 14);
+    const size = u32(b, p + 20),
+      nameLen = u16(b, p + 28);
+    const extraLen = u16(b, p + 30),
+      commentLen = u16(b, p + 32),
+      offset = u32(b, p + 42);
+    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nameLen));
+    if (u32(b, offset) !== 0x04034b50)
+      throw Error(`Uszkodzony wpis ZIP: ${name}`);
+    const start = offset + 30 + u16(b, offset + 26) + u16(b, offset + 28);
+    const raw = b.subarray(start, start + size);
+    let bytes;
+    if (method === 0) bytes = raw.slice();
+    else if (method === 8)
+      bytes = await pipe(raw, new DecompressionStream("deflate-raw"));
+    else throw Error(`Nieobsługiwana kompresja ZIP (${method}) w ${name}`);
+    files.push({ name, bytes, time, date });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+/** Składa archiwum z listy [{name, bytes, time?, date?}]. */
+async function writeZip(files) {
+  const parts = [],
+    central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name);
+    const data = await pipe(f.bytes, new CompressionStream("deflate-raw"));
+    const crc = crc32(f.bytes),
+      time = f.time ?? 0,
+      date = f.date ?? 0x21;
+    const local = new Uint8Array(30 + name.length);
+    const dv = new DataView(local.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0, true);
+    dv.setUint16(8, 8, true);
+    dv.setUint16(10, time, true);
+    dv.setUint16(12, date, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, f.bytes.length, true);
+    dv.setUint16(26, name.length, true);
+    dv.setUint16(28, 0, true);
+    local.set(name, 30);
+    const entry = new Uint8Array(46 + name.length);
+    const cv = new DataView(entry.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true);
+    cv.setUint16(10, 8, true);
+    cv.setUint16(12, time, true);
+    cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, f.bytes.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint32(42, offset, true);
+    entry.set(name, 46);
+    parts.push(local, data);
+    central.push(entry);
+    offset += local.length + data.length;
+  }
+  const cdSize = central.reduce((s, e) => s + e.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  const out = new Uint8Array(offset + cdSize + 22);
+  let p = 0;
+  for (const part of [...parts, ...central, end]) {
+    out.set(part, p);
+    p += part.length;
+  }
+  return out;
+}
+
+return { readZip, writeZip };
+})();
+// src/lib/update/xlsx.mjs
+const __m1 = (() => {
+const { readZip } = __m0;
+// Odczyt arkuszy XLSX do tablic tekstów. Parser XML jest wstrzykiwany:
+// w przeglądarce natywny DOMParser, w testach @xmldom/xmldom.
+
+
+const text = (bytes) => new TextDecoder().decode(bytes);
+// Po nazwie lokalnej: część programów zapisuje znaczniki z przedrostkiem
+// (np. <s:si> po openpyxl), co getElementsByTagName("si") by pominęło.
+const byTag = (node, tag) =>
+  Array.from(node.getElementsByTagNameNS("*", tag));
+const REL =
+  "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+/** Tekst komórki jak w openpyxl: runy <t>, bez wymowy fonetycznej <rPh>. */
+function stringItem(node) {
+  return byTag(node, "t")
+    .filter((t) => t.parentNode.localName !== "rPh")
+    .map((t) => t.textContent)
+    .join("");
+}
+
+function column(ref) {
+  let n = 0;
+  for (const ch of ref.replace(/\d+$/, "")) n = n * 26 + ch.charCodeAt(0) - 64;
+  return n - 1;
+}
+
+/** {files, sheets: {nazwa: string[][]}} — files zostają do zapisu po oczyszczeniu. */
+async function readWorkbook(input, DOMParser) {
+  const files = await readZip(input);
+  const get = (name) => files.find((f) => f.name === name);
+  const parse = (name) =>
+    new DOMParser().parseFromString(text(get(name).bytes), "application/xml");
+  if (!get("xl/workbook.xml"))
+    throw Error("To nie jest skoroszyt Excela (brak xl/workbook.xml).");
+  const rels = {};
+  for (const r of byTag(parse("xl/_rels/workbook.xml.rels"), "Relationship"))
+    rels[r.getAttribute("Id")] = r
+      .getAttribute("Target")
+      .replace(/^\/?(xl\/)?/, "xl/");
+  const shared = get("xl/sharedStrings.xml")
+    ? byTag(parse("xl/sharedStrings.xml"), "si").map(stringItem)
+    : [];
+  const sheets = {};
+  for (const s of byTag(parse("xl/workbook.xml"), "sheet")) {
+    const rows = [];
+    const id = s.getAttributeNS(REL, "id") || s.getAttribute("r:id");
+    for (const row of byTag(parse(rels[id]), "row")) {
+      const r = Number(row.getAttribute("r")) - 1;
+      const cells = (rows[r] = []);
+      for (const c of byTag(row, "c")) {
+        const t = c.getAttribute("t"),
+          v = byTag(c, "v")[0]?.textContent ?? "";
+        cells[column(c.getAttribute("r"))] =
+          t === "s"
+            ? (shared[Number(v)] ?? "")
+            : t === "inlineStr"
+              ? stringItem(c)
+              : v;
+      }
+    }
+    sheets[s.getAttribute("name")] = Array.from(rows, (r) =>
+      Array.from(r ?? [], (v) => v ?? ""),
+    );
+  }
+  return { files, sheets };
+}
+
+return { byTag, readWorkbook };
+})();
+// src/lib/godziny/plan.mjs
+const __m2 = (() => {
+
+// Plan lekcji aSc (XML) → zwarta matryca planu nauczycieli dla generatora godzin.
+// Parser XML jest wstrzykiwany: w przeglądarce natywny DOMParser, w Node
+// @xmldom/xmldom. Do matrycy trafiają tylko: nauczyciel, dzień, numer lekcji,
+// oddział (skrót) z grupą i przedmiot. Zajęcia indywidualne (IND) dostają sam
+// znacznik „IND”, bez nazwy oddziału, która w aSc bywa nazwiskiem ucznia.
+
+const csv = (s) =>
+  String(s ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+const pad = (t) =>
+  String(t)
+    .split(":")
+    .map((x) => x.padStart(2, "0"))
+    .join(":");
+const IND_GROUP = /indywidual/i;
+
+/** Tekst pliku XML w kodowaniu z deklaracji (aSc zapisuje windows-1250). */
+function xmlText(bytes) {
+  const b = new Uint8Array(bytes);
+  const head = new TextDecoder("latin1").decode(b.subarray(0, 200));
+  const enc = /encoding="([^"]+)"/i.exec(head)?.[1] ?? "utf-8";
+  return new TextDecoder(enc).decode(b);
+}
+
+/**
+ * {godziny: [[nr, "08:00", "08:45"]], n: {"Imię Nazwisko": [[dzień 1–5, nr,
+ * "3TFA|gr1;3TFB", "Przedmiot"]]}}
+ */
+function planZXml(text, DOMParser) {
+  const xml = new DOMParser().parseFromString(text, "text/xml");
+  const nodes = (tag) => Array.from(xml.getElementsByTagName(tag));
+  const a = (n, k) => n.getAttribute(k) || "";
+  if (!nodes("timetable").length || !nodes("card").length)
+    throw Error("To nie jest plan lekcji aSc (brak <timetable> albo <card>).");
+  const byId = (tag, fn) =>
+    Object.fromEntries(nodes(tag).map((n) => [a(n, "id"), fn(n)]));
+  const teachers = byId("teacher", (n) =>
+    `${a(n, "firstname")} ${a(n, "lastname") || a(n, "name")}`
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  // Oddział, którego pełna nazwa wygląda na imię i nazwisko (aSc tak zapisuje
+  // nauczanie indywidualne), nie trafia do matrycy z nazwy.
+  const classes = byId("class", (n) => {
+    const name = a(n, "name").trim();
+    const short = a(n, "short").trim() || name;
+    return /\s/.test(name) && name !== short ? "IND" : short;
+  });
+  const groups = byId("group", (n) => ({
+    name: a(n, "name").trim(),
+    classId: a(n, "classid"),
+    whole: a(n, "entireclass") === "1",
+  }));
+  const subjects = byId("subject", (n) => a(n, "name").trim());
+  const godziny = nodes("period")
+    .map((n) => [+a(n, "period"), pad(a(n, "starttime")), pad(a(n, "endtime"))])
+    .filter((p) => p[0])
+    .sort((x, y) => x[0] - y[0]);
+  const lessons = byId("lesson", (n) => {
+    const gs = csv(a(n, "groupids"))
+      .map((id) => groups[id])
+      .filter(Boolean);
+    const ind = gs.some((g) => IND_GROUP.test(g.name));
+    const units = csv(a(n, "classids")).map((cid) => {
+      const code = classes[cid] ?? "?";
+      if (ind || code === "IND") return "IND";
+      const own = gs.filter((g) => g.classId === cid && !g.whole);
+      return own.length ? own.map((g) => `${code}|${g.name}`).join(";") : code;
+    });
+    return {
+      teachers: csv(a(n, "teacherids"))
+        .map((id) => teachers[id])
+        .filter(Boolean),
+      units: [...new Set(units.join(";").split(";").filter(Boolean))].join(";"),
+      subject: subjects[a(n, "subjectid")] ?? "",
+    };
+  });
+  const n = {};
+  for (const card of nodes("card")) {
+    const l = lessons[a(card, "lessonid")];
+    const nr = +a(card, "period");
+    if (!l || !nr) continue;
+    [...a(card, "days")].forEach((bit, i) => {
+      if (bit !== "1" || i > 4) return;
+      for (const t of l.teachers)
+        (n[t] ??= []).push([i + 1, nr, l.units, l.subject]);
+    });
+  }
+  for (const list of Object.values(n))
+    list.sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]));
+  return { godziny, n };
+}
+
+return { xmlText, planZXml };
+})();
+// src/lib/update/sanitize.mjs
+const __m3 = (() => {
+const { byTag, readWorkbook } = __m1;
+const { writeZip } = __m0;
+// Czyszczenie eksportu z danych uczniów — odpowiednik scripts/privacy_xlsx.py.
+// Nazwa dziennika zajęć innych bywa imieniem, nazwiskiem i klasą ucznia; znika,
+// a nauczaniu indywidualnemu zostaje sam znacznik IND, żeby generatory mogły
+// je pominąć. Surowy plik nigdy nie opuszcza przeglądarki.
+
+
+
+const DIARY = "Dziennik zajęć innych";
+const INDIVIDUAL_MARKER = "IND";
+const isIndividual = (v) => /^\s*IND?\b/i.test(String(v ?? ""));
+
+/** Wartości kolumny dziennika, które wciąż identyfikują ucznia. */
+function sensitiveValues(sheets) {
+  const found = new Set();
+  for (const rows of Object.values(sheets)) {
+    const [head = [], ...body] = rows;
+    const cols = head.flatMap((h, i) =>
+      String(h).trim() === DIARY ? [i] : [],
+    );
+    for (const r of body)
+      for (const i of cols) {
+        const v = r[i];
+        if (v && String(v).trim() !== INDIVIDUAL_MARKER) found.add(String(v));
+      }
+  }
+  return found;
+}
+
+const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+/** Zwraca {bytes, sheets, removed} oczyszczonego pliku; rzuca, gdy się nie uda. */
+async function sanitize(input, { DOMParser, XMLSerializer }) {
+  const { files, sheets } = await readWorkbook(input, DOMParser);
+  const values = sensitiveValues(sheets);
+  const replacement = new Map(
+    [...values].map((v) => [v, isIndividual(v) ? INDIVIDUAL_MARKER : ""]),
+  );
+  const out = [];
+  for (const f of files) {
+    const xmlPart =
+      f.name === "xl/sharedStrings.xml" ||
+      /^xl\/worksheets\/[^/]+\.xml$/.test(f.name);
+    if (!xmlPart || !replacement.size) {
+      out.push(f);
+      continue;
+    }
+    const doc = new DOMParser().parseFromString(
+      new TextDecoder().decode(f.bytes),
+      "application/xml",
+    );
+    let changed = false;
+    for (const tag of ["si", "is"])
+      for (const item of byTag(doc, tag)) {
+        const t = item.textContent;
+        if (!replacement.has(t)) continue;
+        while (item.firstChild) item.removeChild(item.firstChild);
+        const node = doc.createElementNS(NS, "t");
+        node.appendChild(doc.createTextNode(replacement.get(t)));
+        item.appendChild(node);
+        changed = true;
+      }
+    out.push(
+      changed
+        ? {
+            ...f,
+            bytes: new TextEncoder().encode(
+              new XMLSerializer().serializeToString(doc),
+            ),
+          }
+        : f,
+    );
+  }
+  const bytes = await writeZip(out);
+  const check = await readWorkbook(bytes, DOMParser);
+  if (sensitiveValues(check.sheets).size)
+    throw Error(
+      "Nie udało się oczyścić nazw dzienników — plik nie zostanie wysłany.",
+    );
+  return { bytes, sheets: check.sheets, removed: values.size };
+}
+
+return { DIARY, INDIVIDUAL_MARKER, isIndividual, sensitiveValues, sanitize };
+})();
+// src/lib/update/checks.mjs
+const __m4 = (() => {
+const { isIndividual } = __m3;
+// Kontrole paczki przed publikacją — to, co dotąd sprawdzał człowiek:
+// struktura plików, okres, co znika i co się zmienia względem opublikowanej
+// paczki, oraz reguły szkoły dla złączeń grup i zajęć bibliotecznych.
+// Zbiorcze zestawienie zmian (opcjonalne) dokłada nieobecności oddziałów
+// (wycieczki) i złączenia grup zapisane wprost w dzienniku. Zawiera powody
+// nieobecności nauczycieli, więc służy tylko do kontroli i nie jest wysyłane.
+
+
+const SUBS = [
+  "Dzień",
+  "Lekcja",
+  "Nauczyciel/wakat",
+  "Oddział",
+  "Przedmiot",
+  "Sala",
+  "Zastępca",
+  "Uwagi",
+  "Forma płatności",
+];
+const MOVES = [
+  "Przeniesiono z",
+  "Przeniesiono na",
+  "Nauczyciel/wakat",
+  "Oddział",
+  "Przedmiot",
+];
+const clean = (v) => String(v ?? "").trim();
+const lower = (v) => clean(v).toLocaleLowerCase("pl");
+
+/** Wiersze arkusza jako obiekty {nagłówek: wartość}. */
+function table(sheets, name) {
+  const [head = [], ...body] = sheets?.[name] ?? [];
+  const keys = head.map(clean);
+  return body
+    .filter((r) => r.some((v) => clean(v)))
+    .map((r) => Object.fromEntries(keys.map((k, i) => [k, clean(r[i])])));
+}
+
+/**
+ * Pusty eksport: dziennik pomija wtedy arkusz „Oddziały” i pisze w „Opisie
+ * parametrów” „Brak informacji o przeniesieniach” (albo „…o zastępstwach”).
+ * Zwraca rodzaj pliku albo null.
+ */
+function emptyExport(sheets) {
+  if (sheets["Oddziały"]) return null;
+  const all = lower((sheets["Opis parametrów"] ?? []).flat().join(" "));
+  if (all.includes("brak informacji o przeniesieniach")) return "transfers";
+  if (all.includes("brak informacji o zastępstwach")) return "substitutions";
+  return null;
+}
+
+/** Który to plik: po zawartości, nie po nazwie. */
+function identify(sheets) {
+  const head = (sheets["Oddziały"]?.[0] ?? []).map(clean);
+  if (head.includes("Przeniesiono z")) return "transfers";
+  if (head.includes("Zastępca")) return "substitutions";
+  const empty = emptyExport(sheets);
+  if (empty) return empty;
+  if (sheets[ABSENT] || sheets["Dane zastępstwa"]) return "overview";
+  return null;
+}
+
+const iso = (d) => d.split(".").reverse().join("-");
+/** Okres z arkusza „Opis parametrów”: {from, to} w ISO albo null. */
+function periodOf(sheets) {
+  const all = (sheets["Opis parametrów"] ?? []).flat().map(clean).join(" ");
+  const dates = all.match(/\d{2}\.\d{2}\.\d{4}/g);
+  return dates?.length === 2
+    ? { from: iso(dates[0]), to: iso(dates[1]) }
+    : null;
+}
+
+const ABSENT = "Dane nieobecności oddziałów";
+const ABSENT_COLS = [
+  "Data",
+  "Numer lekcji",
+  "Oddział/dziennik/grupa z podziałem",
+  "Nazwa zajęć",
+];
+const plDate = (isoDate) => isoDate.split("-").reverse().join(".");
+const period = (lekcja) => Number(/^\d+/.exec(clean(lekcja))?.[0]);
+const rowDate = (dzien) =>
+  /^\d{2}\.\d{2}\.\d{4}$/.test(clean(dzien)) ? iso(clean(dzien)) : "";
+/** Data z komórki zestawienia: liczba seryjna Excela albo dd.mm.rrrr. */
+const cellDate = (v) => {
+  const t = clean(v);
+  if (/^\d+(\.\d+)?$/.test(t))
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 864e5)
+      .toISOString()
+      .slice(0, 10);
+  return (
+    rowDate(t.slice(0, 10)) ||
+    (/^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "")
+  );
+};
+const moveDate = (v) =>
+  /^(\d{2}\.\d{2}\.\d{4}),\s*(\d+).*?sala:\s*(\S+)/.exec(clean(v));
+
+/** Klucz osoby jak w generatorach: bez kolejności słów, znaków diakrytycznych i tytułów. */
+const TITLES = new Set(["ks", "ksiadz", "dr", "mgr", "inz", "prof", "hab"]);
+function personKey(v) {
+  const t = clean(v)
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/ł/g, "l");
+  return (t.match(/[a-z0-9]+/g) ?? [])
+    .filter((x) => !TITLES.has(x))
+    .sort()
+    .join(" ");
+}
+
+/**
+ * Dopasowanie przybliżone nazwiska z eksportu do osoby z planu — ta sama reguła
+ * co guessPerson w schedule-changes.js: podwójne nazwisko (wystarczy jeden
+ * człon) albo literówka. Plan podaje „Imię Nazwisko”, samo imię nie wystarcza.
+ */
+const tokens = (v) =>
+  personKey(clean(v).replace(/\[[^\]]*\]/g, ""))
+    ? clean(v)
+        .replace(/\[[^\]]*\]/g, "")
+        .normalize("NFKD")
+        .replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .replace(/ł/g, "l")
+        .match(/[a-z0-9]+/g)
+        .filter((x) => !TITLES.has(x))
+    : [];
+function editDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j];
+      row[j] = Math.min(
+        row[j] + 1,
+        row[j - 1] + 1,
+        prev + (a[i - 1] !== b[j - 1]),
+      );
+      prev = cur;
+    }
+  }
+  return row[b.length];
+}
+const close = (a, b) => {
+  const n = Math.min(a.length, b.length),
+    d = editDistance(a, b);
+  return a === b || (n >= 4 && d <= 1) || (n >= 7 && d <= 2);
+};
+const NOT_A_PERSON = /^(uczniowie|zastępstwo|okienko|bez |zajęcia|-)/i;
+function guessPerson(raw, names) {
+  if (!clean(raw) || NOT_A_PERSON.test(clean(raw))) return null;
+  const query = tokens(raw);
+  let best = null,
+    bestScore = 0;
+  for (const name of names) {
+    const [first = "", ...rest] = tokens(name);
+    const last = rest.length ? rest : [first];
+    let score = 0;
+    for (const t of query)
+      score += last.includes(t)
+        ? 1
+        : last.some((p) => close(t, p))
+          ? 0.7
+          : rest.length && close(t, first)
+            ? 0.5
+            : -0.5;
+    if (score >= 1 && score > bestScore) [best, bestScore] = [name, score];
+  }
+  return best;
+}
+
+const isMessage = (v) => {
+  const s = lower(v);
+  return (
+    !s ||
+    s === "-" ||
+    s === "zastępstwo" ||
+    s.startsWith("uczniowie ") ||
+    s.startsWith("okienko") ||
+    s.startsWith("bez konsekwencji") ||
+    s.includes("złączenie grup")
+  );
+};
+/** Zastępca jeszcze nieprzypisany: „Zastępstwo” bez nazwiska albo pusto. Nie publikujemy. */
+const unassigned = (r) =>
+  !clean(r["Zastępca"]) || lower(r["Zastępca"]) === "zastępstwo";
+const isPE = (v) => lower(v).includes("wychowanie fizyczne");
+/** Zawsze zajęcia biblioteczne i zawsze „Bezpłatne” (jak w planie: „Imię Nazwisko”). */
+const LIBRARIANS = ["Barbara Wrzeszcz", "Ewa Zając"];
+const where = (r) =>
+  `${r["Dzień"]}, lekcja ${period(r["Lekcja"])}, ${r["Oddział"]} (${r["Przedmiot"]})`;
+
+function structure(kind, sheets) {
+  const out = [];
+  const need = kind === "substitutions" ? SUBS : MOVES;
+  const head = (sheets["Oddziały"]?.[0] ?? []).map(clean);
+  const missing =
+    emptyExport(sheets) === kind ? [] : need.filter((c) => !head.includes(c));
+  if (missing.length)
+    out.push({
+      level: "error",
+      group: "Plik",
+      text: `Brak kolumn w arkuszu „Oddziały”: ${missing.join(", ")}.`,
+    });
+  if (!periodOf(sheets))
+    out.push({
+      level: "error",
+      group: "Plik",
+      text: "Nie da się odczytać okresu z arkusza „Opis parametrów”.",
+    });
+  if (missing.length) return out;
+  table(sheets, "Oddziały").forEach((r, i) => {
+    const line = `wiersz ${i + 2}`;
+    if (kind === "substitutions") {
+      if (!rowDate(r["Dzień"]) || !period(r["Lekcja"]) || !r["Oddział"])
+        out.push({
+          level: "error",
+          group: "Plik",
+          text: `Niekompletne zastępstwo (${line}): brak daty, lekcji albo oddziału.`,
+        });
+    } else if (
+      !moveDate(r["Przeniesiono z"]) ||
+      !moveDate(r["Przeniesiono na"]) ||
+      !r["Oddział"]
+    )
+      out.push({
+        level: "error",
+        group: "Plik",
+        text: `Nieczytelne przeniesienie (${line}).`,
+      });
+  });
+  return out;
+}
+
+/** Liczby do podsumowania. */
+function summarize(subs, moves, overview) {
+  const rows = table(subs, "Oddziały");
+  const other = table(subs, "Dzienniki zajeć innych");
+  const ind = (r) => r["Oddział"].split("|").some(isIndividual);
+  const absent = overview ? absentLessons(overview) : new Map();
+  const taken = moves ? movedInLessons(moves) : new Map();
+  const open = rows.filter((r) => !ind(r) && unassigned(r));
+  // Bez zastępcy, ale nie ma czego zastępować: oddział jest wtedy nieobecny
+  // (wycieczka) albo na tę godzinę przeniesiono do niego inną lekcję.
+  const away = open.filter((r) => classAwayRow(absent, r));
+  const moved = open.filter(
+    (r) => !classAwayRow(absent, r) && takenByTransfer(taken, r),
+  );
+  return {
+    period: periodOf(subs),
+    substitutions: rows.filter((r) => !ind(r) && !unassigned(r)).length,
+    unassigned: open.length - away.length - moved.length,
+    unassignedAway: away.length,
+    unassignedMoved: moved.length,
+    transfers: moves
+      ? table(moves, "Oddziały").filter((r) => !ind(r)).length
+      : null,
+    classAbsences: overview ? table(overview, ABSENT).length : null,
+    duties: table(subs, "Dyżury").length,
+    other: other.filter((r) => !isIndividual(r["Dziennik zajęć innych"]))
+      .length,
+    individual:
+      rows.filter(ind).length +
+      other.filter((r) => isIndividual(r["Dziennik zajęć innych"])).length,
+  };
+}
+
+const lessonKey = (r) =>
+  [
+    r["Dzień"],
+    period(r["Lekcja"]),
+    personKey(r["Nauczyciel/wakat"]),
+    r["Oddział"],
+  ].join("|");
+const moveKey = (r) =>
+  [r["Przeniesiono z"], personKey(r["Nauczyciel/wakat"]), r["Oddział"]].join(
+    "|",
+  );
+
+/** Różnice względem opublikowanej paczki. */
+function compare(subs, moves, published) {
+  const out = [];
+  const now = periodOf(subs),
+    before = periodOf(published.subs);
+  if (now && before && now.to < before.to)
+    out.push({
+      level: "warn",
+      group: "Okres",
+      text: `Nowa paczka kończy się ${plDate(now.to)}, a opublikowana ${plDate(before.to)}. Zastępstwa z dni po ${plDate(now.to)} znikną ze stron.`,
+    });
+  const inWindow = (r) =>
+    now && rowDate(r["Dzień"]) >= now.from && rowDate(r["Dzień"]) <= now.to;
+  // Nieprzypisane zastępstwa nie są publikowane, więc nie biorą udziału w porównaniu.
+  const fresh = new Map(
+    table(subs, "Oddziały")
+      .filter((r) => !unassigned(r))
+      .map((r) => [lessonKey(r), r]),
+  );
+  for (const r of table(published.subs, "Oddziały").filter(
+    (r) => !unassigned(r),
+  )) {
+    const n = fresh.get(lessonKey(r));
+    if (!n) {
+      if (inWindow(r))
+        out.push({
+          level: "warn",
+          group: "Zmiany",
+          text: `Znika zastępstwo: ${where(r)}, było: ${r["Zastępca"]}.`,
+        });
+      continue;
+    }
+    const changed = ["Przedmiot", "Sala", "Zastępca", "Uwagi"].filter(
+      (k) => r[k] !== n[k],
+    );
+    if (changed.length && lower(r["Uwagi"]).includes("złączenie grup"))
+      out.push({
+        level: "warn",
+        group: "Ręczne poprawki",
+        text: `${where(r)} — dziennik zapisał tę lekcję inaczej niż opublikowana poprawka: ${changed.map((k) => `${k.toLowerCase()} „${r[k]}” → „${n[k]}”`).join(", ")}.`,
+      });
+  }
+  if (!moves) return out;
+  const freshMoves = new Set(table(moves, "Oddziały").map(moveKey));
+  for (const r of table(published.moves, "Oddziały")) {
+    const target = moveDate(r["Przeniesiono na"]);
+    if (
+      !freshMoves.has(moveKey(r)) &&
+      target &&
+      iso(target[1]) >= (now?.from ?? "")
+    )
+      out.push({
+        level: "warn",
+        group: "Zmiany",
+        text: `Znika przeniesienie ${r["Oddział"]} (${r["Przedmiot"]}): ${target[1]}, lekcja ${target[2]}. Sprawdź, czy zostało odwołane, czy wypadło z okresu eksportu.`,
+      });
+  }
+  return out;
+}
+
+const MIXED = "Różne powody nieobecności";
+const teacherName = (v) => clean(v).replace(/\s*\[[^\]]*\]\s*$/, "");
+
+/**
+ * Dni, w których nauczyciel ma nieobecności z różnymi powodami (lekcje i dyżury
+ * z „Dane nieobecności” i „Dane zastępstwa”). Zwraca tylko datę i osobę —
+ * same powody są porównywane tutaj i nigdzie nie zostają.
+ */
+function mixedReasons(sheets) {
+  const seen = new Map();
+  for (const name of ["Dane nieobecności", "Dane zastępstwa"]) {
+    const [head = [], ...body] = sheets[name] ?? [];
+    const col = (c) => head.map(clean).indexOf(c);
+    const [d, t, why] = ["Data", "Prowadzący", "Powód nieobecności"].map(col);
+    if (d < 0 || t < 0 || why < 0) continue;
+    for (const r of body) {
+      const date = cellDate(r[d]),
+        who = teacherName(r[t]);
+      if (!date || !who) continue;
+      const k = `${date}|${who}`;
+      seen.set(k, (seen.get(k) ?? new Set()).add(lower(r[why])));
+    }
+  }
+  return [
+    ["Data", "Nauczyciel"],
+    ...[...seen]
+      .filter(([, reasons]) => reasons.size > 1)
+      .map(([k]) => k.split("|")),
+  ];
+}
+
+/** Kolumny zestawienia, których potrzebuje kontrola; reszta jest odrzucana. */
+const OVERVIEW_KEEP = {
+  "Opis parametrów": null,
+  [ABSENT]: ABSENT_COLS,
+  "Dane zastępstwa": [
+    "Data",
+    "Numer lekcji",
+    "Oddział/dziennik/grupa/miejsce dyżuru z podziałem",
+    "Zastępstwo",
+    "Skutek nieobecności",
+  ],
+};
+
+/**
+ * Zestawienie okrojone zaraz po odczycie: bez powodów nieobecności nauczycieli,
+ * bez arkusza „Dane nieobecności” (tam bywają też nazwy dzienników uczniów)
+ * i bez raportów. Z powodów zostaje jedynie informacja, że danego dnia
+ * nauczyciel ma ich kilka różnych. Nic poza tym wynikiem nie jest przechowywane.
+ */
+function reduceOverview(sheets) {
+  const out = {};
+  for (const [name, cols] of Object.entries(OVERVIEW_KEEP)) {
+    const rows = sheets[name];
+    if (!rows) continue;
+    if (!cols) {
+      out[name] = rows.map((r) =>
+        r.map((v) => (/\d{2}\.\d{2}\.\d{4}/.test(v) ? v : "")),
+      );
+      continue;
+    }
+    const head = (rows[0] ?? []).map(clean);
+    const idx = cols.map((c) => head.indexOf(c));
+    out[name] = rows.map((r, y) =>
+      idx.map((i, x) => (y === 0 ? cols[x] : i < 0 ? "" : clean(r[i]))),
+    );
+  }
+  out[MIXED] = mixedReasons(sheets);
+  return out;
+}
+
+/** Lekcje nieobecnych oddziałów (wycieczki): data|lekcja|oddział → grupy i zajęcia. */
+function absentLessons(overview) {
+  const absent = new Map();
+  for (const r of table(overview, ABSENT)) {
+    const [code, group = ""] = clean(
+      r["Oddział/dziennik/grupa z podziałem"],
+    ).split("|");
+    const k = [cellDate(r["Data"]), period(r["Numer lekcji"]), code].join("|");
+    absent.set(k, [
+      ...(absent.get(k) ?? []),
+      { group: lower(group), subject: lower(r["Nazwa zajęć"]) },
+    ]);
+  }
+  return absent;
+}
+
+/**
+ * Wiersz eksportu zastępstw dotyczy lekcji, której oddział (albo jego grupa)
+ * jest wtedy nieobecny według zestawienia — np. wycieczka. Nie ma tam czego
+ * zastępować, więc nieobecny nauczyciel bez zastępcy to nie jest usterka.
+ */
+function classAwayRow(absent, r) {
+  const [code, group = ""] = clean(r["Oddział"]).split("|");
+  const date = rowDate(r["Dzień"]);
+  if (!date || !code) return false;
+  return (absent.get([date, period(r["Lekcja"]), code].join("|")) ?? []).some(
+    (a) =>
+      !a.group ||
+      (group ? a.group === lower(group) : a.subject === lower(r["Przedmiot"])),
+  );
+}
+
+/**
+ * Lekcje oddziałów zajęte przeniesieniem: data|lekcja|oddział → grupy, których
+ * dotyczy przeniesienie na tę godzinę (pusta = cały oddział).
+ */
+function movedInLessons(moves) {
+  const taken = new Map();
+  for (const r of table(moves, "Oddziały")) {
+    const to = moveDate(r["Przeniesiono na"]);
+    if (!to) continue;
+    const [code, group = ""] = clean(r["Oddział"]).split("|");
+    if (isIndividual(code) || isIndividual(group)) continue;
+    const k = [iso(to[1]), Number(to[2]), code].join("|");
+    taken.set(k, [...(taken.get(k) ?? []), lower(group)]);
+  }
+  return taken;
+}
+
+/**
+ * Na tę godzinę przeniesiono do tego oddziału (i grupy) inną lekcję, więc
+ * lekcja z wiersza się nie odbywa — dziennik zostawia przy niej puste
+ * „Zastępstwo”, ale nie ma czego zastępować.
+ */
+function takenByTransfer(taken, r) {
+  const [code, group = ""] = clean(r["Oddział"]).split("|");
+  const date = rowDate(r["Dzień"]);
+  if (!date || !code) return false;
+  return (taken.get([date, period(r["Lekcja"]), code].join("|")) ?? []).some(
+    (g) => !g || g === lower(group),
+  );
+}
+
+/** Z zestawienia: lekcje nieobecnych oddziałów i złączenia grup z dziennika. */
+function overviewFacts(overview, who = personKey) {
+  const absent = absentLessons(overview);
+  const merges = new Set(
+    table(overview, "Dane zastępstwa")
+      .filter((r) => lower(r["Skutek nieobecności"]) === "złączenie grup")
+      .map((r) =>
+        [
+          cellDate(r["Data"]),
+          period(r["Numer lekcji"]),
+          r["Oddział/dziennik/grupa/miejsce dyżuru z podziałem"],
+          who(r["Zastępstwo"].replace(/\[[^\]]*\]/g, "")),
+        ].join("|"),
+      ),
+  );
+  return { absent, merges };
+}
+
+/** Reguły szkoły: złączenie grup (sala i płatność) i zajęcia biblioteczne. */
+function schoolRules(subs, moves, plan, overview) {
+  const out = [];
+  // Klucz osoby: dokładny, a gdy nikogo takiego nie ma w planie — zgadnięty.
+  const planNames = [...new Set(plan.lessons.flatMap((l) => l.teacherNames))];
+  const planKeys = new Set(planNames.map(personKey));
+  const known = new Map();
+  const who = (name) => {
+    const k = personKey(name);
+    if (planKeys.has(k)) return k;
+    if (!known.has(k)) {
+      const guess = guessPerson(name, planNames);
+      known.set(k, guess ? personKey(guess) : k);
+    }
+    return known.get(k);
+  };
+  const facts = overview
+    ? overviewFacts(overview, who)
+    : { absent: new Map(), merges: new Set() };
+  const rows = table(subs, "Oddziały");
+  const shortOf = (dict, id) => clean(plan.shorts?.[dict]?.[id]);
+  const roomCodes = (l) =>
+    new Set(
+      l.roomIds
+        .flatMap((id, i) => [
+          lower(shortOf("rooms", id)),
+          lower(l.roomNames[i]),
+          lower(l.roomNames[i]).split(/[\s(]/)[0],
+        ])
+        .filter(Boolean),
+    );
+  // Kody oddziału w eksporcie dla klasy z planu: nazwa i skrót.
+  const codesOf = new Map(
+    Object.entries(plan.classes).map(([id, name]) => [
+      name,
+      [name, shortOf("classes", id)].filter(Boolean),
+    ]),
+  );
+  // Lekcja z planu odwołana, bo oddział jest nieobecny (np. wycieczka).
+  const classAway = (l, date, p) =>
+    l.classNames.length > 0 &&
+    l.classNames.every((c) =>
+      (codesOf.get(c) ?? [c]).some((code) =>
+        (facts.absent.get([date, p, code].join("|")) ?? []).some(
+          (a) => !a.group || a.subject === lower(l.subject),
+        ),
+      ),
+    );
+  const classNames = (code) =>
+    new Set(
+      Object.entries(plan.classes)
+        .filter(
+          ([id, name]) => name === code || shortOf("classes", id) === code,
+        )
+        .map(([, name]) => name),
+    );
+  const slots = new Map();
+  for (const l of plan.lessons)
+    for (const name of l.teacherNames) {
+      const k = [personKey(name), l.day, l.period].join("|");
+      slots.set(k, [...(slots.get(k) ?? []), l]);
+    }
+  // Zastępca jest wolny, jeśli jego własna lekcja tego dnia też jest w eksporcie.
+  const freed = new Set(
+    rows.map((r) =>
+      [who(r["Nauczyciel/wakat"]), r["Dzień"], period(r["Lekcja"])].join("|"),
+    ),
+  );
+  const moved = new Map();
+  for (const r of table(moves, "Oddziały")) {
+    const a = moveDate(r["Przeniesiono z"]),
+      b = moveDate(r["Przeniesiono na"]);
+    if (a && b && a[1] === b[1] && a[2] === b[2])
+      moved.set(
+        [who(r["Nauczyciel/wakat"]), a[1], Number(a[2])].join("|"),
+        lower(b[3]),
+      );
+  }
+  // Przeniesienie na inny termin: lekcja z planu znika ze swojego miejsca
+  // (nauczyciel jest wtedy wolny) i odbywa się w nowym (wtedy jest zajęty).
+  const movedOut = new Map(),
+    movedIn = new Map();
+  const add = (map, k, v) => map.set(k, [...(map.get(k) ?? []), v]);
+  for (const r of table(moves, "Oddziały")) {
+    const a = moveDate(r["Przeniesiono z"]),
+      b = moveDate(r["Przeniesiono na"]);
+    if (!a || !b || (a[1] === b[1] && a[2] === b[2])) continue;
+    const t = who(r["Nauczyciel/wakat"]),
+      [code, group = ""] = r["Oddział"].split("|"),
+      names = classNames(code);
+    add(movedOut, [t, a[1], Number(a[2])].join("|"), names);
+    add(movedIn, [t, b[1], Number(b[2])].join("|"), {
+      movedIn: true,
+      teacherNames: [],
+      classNames: names.size ? [...names] : [code],
+      groupNames: [group || "Cała klasa"],
+      roomIds: [""],
+      roomNames: [b[3]],
+      subject: r["Przedmiot"],
+    });
+  }
+  const scheduled = (slot, k) => [
+    ...(slots.get(k) ?? []).filter(
+      (l) =>
+        !(movedOut.get(slot) ?? []).some((names) =>
+          l.classNames.some((c) => names.has(c)),
+        ),
+    ),
+    ...(movedIn.get(slot) ?? []),
+  ];
+
+  /**
+   * Sala zajęta przez dwóch różnych nauczycieli na tej samej lekcji — dziennik
+   * tego nie pilnuje. Plan dnia po przeniesieniach, zastępstwach i nieobecnych
+   * oddziałach; sprawdzane są tylko lekcje, których dotyczy jakaś zmiana.
+   * Jeden nauczyciel z kilkoma grupami (złączenie) w jednej sali jest w porządku.
+   */
+  function roomClashes() {
+    const index = new Map(),
+      ambiguous = new Set();
+    for (const l of plan.lessons)
+      l.roomIds.forEach((id, i) => {
+        const name = lower(l.roomNames[i]);
+        for (const c of [
+          lower(shortOf("rooms", id)),
+          name,
+          name.split(/[\s(]/)[0],
+        ])
+          if (c && index.has(c) && index.get(c) !== id) ambiguous.add(c);
+          else if (c) index.set(c, id);
+      });
+    const roomOf = (code) => {
+      const c = lower(code);
+      return !ambiguous.has(c) && index.get(c) ? index.get(c) : `?${c}`;
+    };
+    const roomLabel = (key) =>
+      key.startsWith("?") ? key.slice(1) : shortOf("rooms", key) || key;
+    const isInd = (r) => r["Oddział"].split("|").some(isIndividual);
+    const transfers = table(moves, "Oddziały")
+      .filter((r) => !isInd(r))
+      .map((r) => ({
+        r,
+        a: moveDate(r["Przeniesiono z"]),
+        b: moveDate(r["Przeniesiono na"]),
+      }))
+      .filter((m) => m.a && m.b);
+    const subRows = rows.filter((r) => !isInd(r) && rowDate(r["Dzień"]));
+    const touched = new Set([
+      ...subRows.map((r) => `${rowDate(r["Dzień"])}|${period(r["Lekcja"])}`),
+      ...transfers.flatMap(({ a, b }) => [
+        `${iso(a[1])}|${Number(a[2])}`,
+        `${iso(b[1])}|${Number(b[2])}`,
+      ]),
+    ]);
+    // Lekcje nauczyciela t z danej klasy (albo w danej sali) w tym czasie.
+    const mine = (occ, t, code, room) => {
+      const names = classNames(code.split("|")[0]);
+      const own = occ.filter((o) => o.teachers.has(t));
+      const hit = own.filter(
+        (o) => o.classNames.some((c) => names.has(c)) || o.room === room,
+      );
+      return hit.length ? hit : own.length === 1 ? own : [];
+    };
+    const out = [];
+    // Poza okresem pliku zastępstw nie wiadomo, kto jest nieobecny.
+    const span = periodOf(subs);
+    for (const slot of [...touched].sort()) {
+      const [date, ps] = slot.split("|"),
+        p = Number(ps),
+        pl = plDate(date);
+      if (!span || date < span.from || date > span.to) continue;
+      const day = new Date(date + "T12:00:00Z").getUTCDay();
+      let occ = plan.lessons
+        .filter(
+          (l) => l.day === day && l.period === p && !classAway(l, date, p),
+        )
+        .flatMap((l) =>
+          l.roomIds.map((id) => ({
+            teachers: new Set(l.teacherNames.map(personKey)),
+            who: l.teacherNames.join(", "),
+            what: `${l.classNames.join("/")}${l.groupNames.join("/") === "Cała klasa" ? "" : ` ${l.groupNames.join("/")}`}, ${l.subject}`,
+            classNames: l.classNames,
+            room: id,
+            changed: false,
+          })),
+        );
+      for (const { r, a, b } of transfers) {
+        const t = who(r["Nauczyciel/wakat"]);
+        const from = a[1] === pl && Number(a[2]) === p,
+          to = b[1] === pl && Number(b[2]) === p;
+        if (from) {
+          const gone = new Set(mine(occ, t, r["Oddział"], roomOf(a[3])));
+          occ = occ.filter((o) => !gone.has(o));
+        }
+        if (to)
+          occ.push({
+            teachers: new Set([t]),
+            who: r["Nauczyciel/wakat"],
+            what: `${r["Oddział"]}, ${r["Przedmiot"]}, ${from ? "zmiana sali" : `przeniesienie z ${a[1]}, lekcja ${a[2]}`}`,
+            classNames: [...classNames(r["Oddział"].split("|")[0])],
+            room: roomOf(b[3]),
+            changed: true,
+          });
+      }
+      for (const r of subRows) {
+        if (rowDate(r["Dzień"]) !== date || period(r["Lekcja"]) !== p) continue;
+        const gone = new Set(
+          mine(
+            occ,
+            who(r["Nauczyciel/wakat"]),
+            r["Oddział"],
+            roomOf(r["Sala"]),
+          ),
+        );
+        occ = occ.filter((o) => !gone.has(o));
+        // Odwołana albo jeszcze bez zastępcy (tej nie publikujemy) — sala wolna.
+        const sub = r["Zastępca"];
+        if (!clean(r["Sala"]) || isMessage(sub) || /^przeniesion/i.test(sub))
+          continue;
+        occ.push({
+          teachers: new Set([who(sub)]),
+          who: sub,
+          what: `${r["Oddział"]}, ${r["Przedmiot"]}, zastępstwo`,
+          classNames: [...classNames(r["Oddział"].split("|")[0])],
+          room: roomOf(r["Sala"]),
+          changed: true,
+        });
+      }
+      const byRoom = new Map();
+      for (const o of occ)
+        byRoom.set(o.room, [...(byRoom.get(o.room) ?? []), o]);
+      for (const [room, here] of byRoom) {
+        const clash = here.some((x) =>
+          here.some(
+            (y) =>
+              (x.changed || y.changed) &&
+              ![...x.teachers].some((t) => y.teachers.has(t)),
+          ),
+        );
+        if (clash)
+          out.push({
+            level: "warn",
+            group: "Sala zajęta",
+            text: `${pl}, lekcja ${p}, sala ${roomLabel(room)}: kilku nauczycieli naraz — ${[...new Set(here.map((o) => `${o.who} (${o.what})`))].join("; ")}. W jednej sali może być tylko jeden nauczyciel (złączenie grup u jednego nauczyciela jest w porządku).`,
+          });
+      }
+    }
+    return out;
+  }
+  // Zastępstwa jednej osoby na tej samej lekcji oceniamy razem (kilka grup naraz).
+  const groups = new Map();
+  for (const r of rows) {
+    if (r["Oddział"].split("|").some(isIndividual)) continue;
+    const pay = r["Forma płatności"],
+      sub = r["Zastępca"],
+      library = lower(r["Przedmiot"]).includes("biblioteczn");
+    if (guessPerson(sub, LIBRARIANS)) {
+      // Bibliotekarki zawsze prowadzą zajęcia biblioteczne, zawsze bezpłatnie.
+      if (!library)
+        out.push({
+          level: "warn",
+          group: "Zajęcia biblioteczne",
+          text: `${where(r)}: ${sub} powinna mieć zajęcia biblioteczne, w eksporcie jest „${r["Przedmiot"]}”.`,
+        });
+      if (pay !== "Bezpłatne")
+        out.push({
+          level: "warn",
+          group: "Zajęcia biblioteczne",
+          text: `${where(r)}, zastępca ${sub}: forma płatności „${pay}”, powinno być „Bezpłatne”.`,
+        });
+      continue;
+    }
+    if (library && pay !== "Bezpłatne")
+      out.push({
+        level: "warn",
+        group: "Zajęcia biblioteczne",
+        text: `${where(r)}, zastępca ${sub}: forma płatności „${pay}”, powinno być „Bezpłatne”.`,
+      });
+    if (isMessage(sub) && !lower(r["Uwagi"]).includes("złączenie grup"))
+      continue;
+    if (!rowDate(r["Dzień"])) continue;
+    const k = [who(sub), r["Dzień"], period(r["Lekcja"])].join("|");
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  for (const [slot, same] of groups) {
+    const [r0] = same,
+      sub = r0["Zastępca"],
+      date = rowDate(r0["Dzień"]),
+      p = period(r0["Lekcja"]);
+    const day = new Date(date + "T12:00:00Z").getUTCDay();
+    // Zastępstwo z przeniesieniem: zastępca przenosi na tę godzinę tę samą
+    // lekcję (ten oddział i grupę), którą przejął — to jedna lekcja, nie złączenie.
+    const sameLesson = (l) =>
+      l.movedIn &&
+      same.some((r) => {
+        const [code, group = ""] = r["Oddział"].split("|");
+        const names = classNames(code);
+        return (
+          l.classNames.some((c) => c === code || names.has(c)) &&
+          lower(l.groupNames[0]) === lower(group || "Cała klasa")
+        );
+      });
+    const planned = (
+      freed.has(slot) ? [] : scheduled(slot, [who(sub), day, p].join("|"))
+    ).filter((l) => !sameLesson(l));
+    const busy = planned.filter((l) => !classAway(l, date, p));
+    const away = planned.filter((l) => classAway(l, date, p));
+    const isMarked = (r) =>
+      lower(r["Uwagi"]).includes("złączenie grup") ||
+      facts.merges.has([date, p, r["Oddział"], who(sub)].join("|"));
+    const at = `${r0["Dzień"]}, lekcja ${p}`;
+    const list = same.map((r) => `${r["Oddział"]} „${r["Forma płatności"]}”`);
+    if (!busy.length && same.length > 1) {
+      // Kilka grup naraz bez własnej lekcji: jedna płatna, reszta „Bezpłatne”.
+      const charged = same.filter((r) => r["Forma płatności"] !== "Bezpłatne");
+      if (charged.length !== 1)
+        out.push({
+          level: "warn",
+          group: "Złączenie grup",
+          text: `${at}: ${sub} ma jednocześnie ${same.length} zastępstwa (${list.join(", ")}). ${charged.length ? "Płatna może być tylko jedna grupa" : "Żadna grupa nie jest płatna — jedna powinna być płatna"}, pozostałe „Bezpłatne”.`,
+        });
+      const want = away.length ? "Godzina do zliczenia" : null;
+      if (
+        want &&
+        charged.length === 1 &&
+        charged[0]["Forma płatności"] !== want
+      )
+        out.push({
+          level: "warn",
+          group: "Oddział nieobecny",
+          text: `${where(charged[0])}: ${sub} ma wtedy lekcję z ${away.flatMap((l) => l.classNames).join("/")}, ale ten oddział jest nieobecny — zastępstwo powinno być „${want}”, jest „${charged[0]["Forma płatności"]}”.`,
+        });
+      continue;
+    }
+    for (const r of same) {
+      const pay = r["Forma płatności"];
+      const marked = isMarked(r);
+      if (!busy.length && !marked) {
+        // Zastępca wolny, bo jego oddział jest nieobecny (np. wycieczka).
+        if (away.length && pay !== "Godzina do zliczenia")
+          out.push({
+            level: "warn",
+            group: "Oddział nieobecny",
+            text: `${where(r)}: ${sub} ma wtedy według planu lekcję z ${away.flatMap((l) => l.classNames).join("/")} (${away.map((l) => l.subject).join("/")}), ale ten oddział jest nieobecny. Zastępstwo powinno być „Godzina do zliczenia”, jest „${pay}”.`,
+          });
+        continue;
+      }
+      const mine = classNames(r["Oddział"].split("|")[0]);
+      const host =
+        busy.find((l) => l.classNames.some((c) => mine.has(c))) ?? busy[0];
+      const other = host && !host.classNames.some((c) => mine.has(c));
+      const label = host
+        ? `${sub} prowadzi wtedy ${host.groupNames.join("/") === "Cała klasa" ? "" : `grupę ${host.groupNames.join("/")} `}${other ? `klasy ${host.classNames.join("/")}` : "tej samej klasy"} (${host.subject})`
+        : `${sub} ma złączenie grup${marked && !lower(r["Uwagi"]).includes("złączenie grup") ? " (według dziennika)" : ""}`;
+      if (pay !== "Bezpłatne")
+        out.push({
+          level: "warn",
+          group: "Złączenie grup",
+          text: `${where(r)}: ${label} — złączenie powinno być „Bezpłatne”, jest „${pay}”.`,
+        });
+      if (host && !isPE(r["Przedmiot"]) && !isPE(host.subject)) {
+        const expected = moved.has(slot)
+          ? new Set([moved.get(slot)])
+          : roomCodes(host);
+        if (expected.size && !expected.has(lower(r["Sala"])))
+          out.push({
+            level: "warn",
+            group: "Złączenie grup",
+            text: `${where(r)}: sala ${r["Sala"] || "(brak)"}, a ${label} w sali ${host.roomNames.join("/")}. Przy złączeniu sala powinna być ta, w której zastępca prowadzi swoją grupę.`,
+          });
+      }
+    }
+  }
+  out.push(...roomClashes());
+  // Ten sam nauczyciel tego samego dnia nieobecny z różnych powodów.
+  for (const r of table(overview, MIXED))
+    out.push({
+      level: "warn",
+      group: "Powody nieobecności",
+      text: `${plDate(r["Data"])} — ${r["Nauczyciel"]}: różne powody nieobecności tego dnia.`,
+    });
+  return out;
+}
+
+/** Pełny przegląd paczki. Tylko plik zastępstw jest wymagany. */
+function review({ subs, moves, overview, published, plan }) {
+  const messages = [
+    ...structure("substitutions", subs),
+    ...(moves ? structure("transfers", moves) : []),
+  ];
+  const a = periodOf(subs),
+    b = moves && periodOf(moves),
+    c = overview && periodOf(overview);
+  if (!moves)
+    messages.push({
+      level: "info",
+      group: "Pliki",
+      text: "Bez pliku przeniesień — na stronach zostają obecnie opublikowane przeniesienia.",
+    });
+  if (!overview)
+    messages.push({
+      level: "info",
+      group: "Pliki",
+      text: "Bez zbiorczego zestawienia zmian — kontrola nie wie o nieobecnościach oddziałów (np. wycieczkach) ani o złączeniach zapisanych w dzienniku.",
+    });
+  else if (
+    !ABSENT_COLS.every((k) =>
+      (overview[ABSENT]?.[0] ?? []).map(clean).includes(k),
+    )
+  )
+    messages.push({
+      level: "warn",
+      group: "Pliki",
+      text: `W zbiorczym zestawieniu brak arkusza „${ABSENT}” albo jego kolumn — nieobecności oddziałów nie zostały uwzględnione.`,
+    });
+  if (a && c && (a.from !== c.from || a.to !== c.to))
+    messages.push({
+      level: "warn",
+      group: "Okres",
+      text: `Zbiorcze zestawienie obejmuje ${plDate(c.from)}–${plDate(c.to)}, a zastępstwa ${plDate(a.from)}–${plDate(a.to)}. Nieobecności oddziałów spoza tego okresu nie są znane.`,
+    });
+  if (a && b && (a.from !== b.from || a.to !== b.to))
+    messages.push({
+      level: "warn",
+      group: "Okres",
+      text: `Pliki mają różne okresy: zastępstwa ${plDate(a.from)}–${plDate(a.to)}, przeniesienia ${plDate(b.from)}–${plDate(b.to)}. Plan uczniowski pokaże zastępstwa tylko w okresie pliku zastępstw.`,
+    });
+  if (!messages.some((m) => m.level === "error")) {
+    if (published) messages.push(...compare(subs, moves, published));
+    if (plan) messages.push(...schoolRules(subs, moves, plan, overview));
+  }
+  const summary = summarize(subs, moves, overview);
+  if (summary.unassigned) {
+    const n = summary.unassigned;
+    const word =
+      n === 1
+        ? "zastępstwo"
+        : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)
+          ? "zastępstwa"
+          : "zastępstw";
+    const absent = overview ? absentLessons(overview) : new Map();
+    const taken = moves ? movedInLessons(moves) : new Map();
+    const list = table(subs, "Oddziały")
+      .filter(
+        (r) =>
+          !r["Oddział"].split("|").some(isIndividual) &&
+          unassigned(r) &&
+          !classAwayRow(absent, r) &&
+          !takenByTransfer(taken, r),
+      )
+      .map((r) => `${where(r)}, za: ${r["Nauczyciel/wakat"] || "(brak)"}`);
+    messages.push({
+      level: "info",
+      group: "Pliki",
+      text: `Pominięto ${n} ${word} bez przypisanego zastępcy („Zastępstwo” bez nazwiska) — nie będą opublikowane, dopóki dziennik nie poda zastępcy: ${list.join("; ")}.`,
+    });
+  }
+  return { summary, messages };
+}
+
+return { table, emptyExport, identify, periodOf, personKey, guessPerson, unassigned, summarize, reduceOverview, classAwayRow, takenByTransfer, overviewFacts, schoolRules, review };
+})();
+// src/lib/godziny/zrodla.mjs
+const __m5 = (() => {
+const { identify, periodOf, table } = __m4;
+// Odczyt eksportów VULCAN do generatora godzin: zbiorcze zestawienie zmian,
+// informacje o zastępstwach i o przeniesieniach. Zostaje tylko to, co potrzebne
+// do policzenia godzin: data, numer lekcji, nauczyciel (nieobecny, zastępca,
+// prowadzący przeniesioną lekcję), oddział z grupą, przedmiot, powód
+// nieobecności, skutek i forma płatności. Nazwy dzienników zajęć innych (mogą
+// zawierać imię i nazwisko ucznia) są odrzucane od razu, nie trafiają nawet do
+// pamięci wyników.
+
+
+const clean = (v) => String(v ?? "").trim();
+const lower = (v) => clean(v).toLocaleLowerCase("pl");
+const iso = (d) => d.split(".").reverse().join("-");
+
+/** Data z komórki: liczba seryjna Excela, dd.mm.rrrr (także z dopiskiem) albo ISO. */
+function cellDate(v) {
+  const t = clean(v);
+  if (/^\d+(\.\d+)?$/.test(t))
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 864e5)
+      .toISOString()
+      .slice(0, 10);
+  const pl = /^(\d{2}\.\d{2}\.\d{4})/.exec(t);
+  if (pl) return iso(pl[1]);
+  return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "";
+}
+const lessonNo = (v) => Number(/^\s*(\d+)/.exec(clean(v))?.[1]) || 0;
+/** „08:50-09:35” albo „27.11.2026, 08:50-09:35” → „08:50”. */
+const startTime = (v) => {
+  const m = /(\d{1,2}):(\d{2})\s*-/.exec(clean(v));
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+};
+/** „KL|grupa” → {oddzial, grupa} (grupa małymi literami albo ""). */
+function unit(v) {
+  const [code = "", group = ""] = clean(v).split("|");
+  return { oddzial: clean(code), grupa: lower(group) };
+}
+const isInd = (v) =>
+  /^\s*IND?\b/i.test(clean(v)) || /\|\s*IND\b/i.test(clean(v));
+/** Wpis w kolumnie zastępcy, który nie jest osobą. */
+const NOT_A_PERSON =
+  /^(-|zastępstwo|uczniowie|okienko|bez konsekwencji|przeniesiona|lekcja odwołana|brak|zajęcia odwołane|vacat|wakat)/i;
+const isPerson = (v) =>
+  Boolean(clean(v)) && !NOT_A_PERSON.test(clean(v));
+const noCode = (v) => clean(v).replace(/\s*\[[^\]]*\]\s*$/, "");
+
+const RODZAJE = {
+  overview: "Zbiorcze zestawienie zmian",
+  substitutions: "Informacje o zastępstwach",
+  transfers: "Informacje o przeniesieniach",
+};
+
+/**
+ * Skoroszyt (arkusze jako tablice tekstów) → {rodzaj, okres: {od, do},
+ * nieobecnosci, zastepstwa, oddzialy, przeniesienia}. Godzina zamiast numeru
+ * lekcji (dzienniki zajęć innych) zostaje w polu `start` — numer dopasowuje
+ * silnik według planu.
+ */
+function czytajSkoroszyt(sheets) {
+  const rodzaj = identify(sheets);
+  if (!rodzaj)
+    throw Error(
+      "Nie rozpoznano pliku. Wgraj ZbiorczeZestawienieZmian, InformacjeOZastepstwach albo InformacjeOPrzeniesieniach z dziennika.",
+    );
+  const p = periodOf(sheets);
+  const out = {
+    rodzaj,
+    okres: p ? { od: p.from, do: p.to } : null,
+    nieobecnosci: [],
+    zastepstwa: [],
+    oddzialy: [],
+    przeniesienia: [],
+    pominieteInd: 0,
+  };
+  if (rodzaj === "overview") overview(sheets, out);
+  if (rodzaj === "substitutions") substitutions(sheets, out);
+  if (rodzaj === "transfers") transfers(sheets, out);
+  if (!out.okres) {
+    const dates = [
+      ...out.nieobecnosci,
+      ...out.zastepstwa,
+      ...out.oddzialy,
+      ...out.przeniesienia.map((t) => t.z),
+    ]
+      .map((e) => e.data)
+      .filter(Boolean)
+      .sort();
+    if (!dates.length)
+      throw Error(`${RODZAJE[rodzaj]}: nie da się ustalić okresu.`);
+    out.okres = { od: dates[0], do: dates.at(-1) };
+  }
+  return out;
+}
+
+function need(rows, cols, label) {
+  const have = new Set(Object.keys(rows[0] ?? {}));
+  const missing = rows.length ? cols.filter((c) => !have.has(c)) : [];
+  if (missing.length)
+    throw Error(`${label}: brak kolumn ${missing.join(", ")}.`);
+  return rows;
+}
+
+function overview(sheets, out) {
+  const absent = need(
+    table(sheets, "Dane nieobecności"),
+    ["Data", "Numer lekcji", "Typ danych", "Prowadzący", "Powód nieobecności"],
+    "Zestawienie, arkusz „Dane nieobecności”",
+  );
+  const subs = need(
+    table(sheets, "Dane zastępstwa"),
+    [
+      "Data",
+      "Numer lekcji",
+      "Typ danych",
+      "Prowadzący",
+      "Zastępstwo",
+      "Forma płatności",
+    ],
+    "Zestawienie, arkusz „Dane zastępstwa”",
+  );
+  const classes = need(
+    table(sheets, "Dane nieobecności oddziałów"),
+    ["Data", "Numer lekcji", "Oddział/dziennik/grupa z podziałem"],
+    "Zestawienie, arkusz „Dane nieobecności oddziałów”",
+  );
+  const lessonType = (r) => {
+    const t = lower(r["Typ danych"]);
+    return t === "oddział"
+      ? "oddzial"
+      : t.startsWith("dziennik")
+        ? "inne"
+        : null;
+  };
+  const where = (r) =>
+    r["Oddział/dziennik/grupa/miejsce dyżuru z podziałem"] ||
+    r["Oddział/dziennik/grupa/miejsce dyżuru"];
+  // Nieobecny nauczyciel: wiersz bez zastępcy („Dane nieobecności”) albo
+  // z zastępcą („Dane zastępstwa”) — powód jest w obu.
+  for (const r of [...absent, ...subs]) {
+    const typ = lessonType(r);
+    const data = cellDate(r["Data"]);
+    if (
+      !typ ||
+      !data ||
+      !isPerson(noCode(r["Prowadzący"])) ||
+      lower(r["Skutek nieobecności"]) === "przeniesiona"
+    )
+      continue;
+    out.nieobecnosci.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      start: startTime(`${r["Godzina od"]}-`),
+      osoba: noCode(r["Prowadzący"]),
+      powod: clean(r["Powód nieobecności"]),
+      skutek: clean(r["Skutek nieobecności"]),
+      typ,
+      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
+    });
+  }
+  for (const r of subs) {
+    const typ = lessonType(r);
+    const data = cellDate(r["Data"]);
+    if (
+      !typ ||
+      !data ||
+      !isPerson(noCode(r["Zastępstwo"])) ||
+      !/\[/.test(r["Zastępstwo"])
+    )
+      continue;
+    out.zastepstwa.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      start: startTime(`${r["Godzina od"]}-`),
+      osoba: noCode(r["Zastępstwo"]),
+      forma: clean(r["Forma płatności"]),
+      skutek: clean(r["Skutek nieobecności"]),
+      zaKogo: noCode(r["Prowadzący"]),
+      przedmiot: clean(r["Realizowana nazwa zajęć"] || r["Nazwa zajęć"]),
+      typ,
+      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
+    });
+  }
+  for (const r of classes) {
+    const data = cellDate(r["Data"]);
+    if (!data || lower(r["Typ danych"] || "oddział") !== "oddział") continue;
+    const u = unit(
+      r["Oddział/dziennik/grupa z podziałem"] || r["Oddział/dziennik/grupa"],
+    );
+    if (isInd(u.oddzial) || isInd(u.grupa)) continue;
+    out.oddzialy.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      ...u,
+      przedmiot: clean(r["Nazwa zajęć"]),
+    });
+  }
+}
+
+function substitutions(sheets, out) {
+  const rows = table(sheets, "Oddziały");
+  if (rows.length)
+    need(
+      rows,
+      [
+        "Dzień",
+        "Lekcja",
+        "Nauczyciel/wakat",
+        "Oddział",
+        "Zastępca",
+        "Forma płatności",
+      ],
+      "Informacje o zastępstwach",
+    );
+  const add = (r, typ, lekcja, start, u) => {
+    const data = cellDate(r["Dzień"]);
+    if (!data) return;
+    const zastepca = clean(r["Zastępca"]);
+    if (
+      isPerson(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]) &&
+      lower(zastepca) !== "przeniesiona"
+    )
+      out.nieobecnosci.push({
+        data,
+        lekcja,
+        start,
+        osoba: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
+        powod: "",
+        skutek: isPerson(zastepca) ? "Zastępstwo" : zastepca,
+        typ,
+        ...u,
+      });
+    const forma = clean(r["Forma płatności"]);
+    if (isPerson(zastepca) && forma && forma !== "-")
+      out.zastepstwa.push({
+        data,
+        lekcja,
+        start,
+        osoba: zastepca,
+        forma,
+        skutek: "",
+        zaKogo: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
+        przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
+        typ,
+        ...u,
+      });
+  };
+  for (const r of rows) {
+    const u = unit(r["Oddział"]);
+    if (isInd(u.oddzial) || isInd(u.grupa)) {
+      out.pominieteInd++;
+      add(r, "inne", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), {
+        oddzial: "IND",
+        grupa: "",
+      });
+      continue;
+    }
+    add(r, "oddzial", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), u);
+  }
+  // Zajęcia inne: tylko godzina; nazwa dziennika nie jest czytana.
+  for (const r of table(sheets, "Dzienniki zajeć innych"))
+    add(r, "inne", 0, startTime(r["Godzina"]), { oddzial: "IND", grupa: "" });
+}
+
+/** „02.11.2026, 4, 10:35-11:20, sala: 40” albo „27.11.2026, 08:50-09:35”. */
+function term(v) {
+  const t = clean(v);
+  const data = cellDate(t);
+  const m = /^\d{2}\.\d{2}\.\d{4},\s*(\d+)\s*,/.exec(t);
+  return { data, lekcja: m ? Number(m[1]) : 0, start: startTime(t) };
+}
+
+function transfers(sheets, out) {
+  const rows = table(sheets, "Oddziały");
+  if (rows.length)
+    need(
+      rows,
+      ["Przeniesiono z", "Przeniesiono na", "Nauczyciel/wakat", "Oddział"],
+      "Informacje o przeniesieniach",
+    );
+  const add = (r, osoby, u, typ) => {
+    const z = term(r["Przeniesiono z"]);
+    const na = term(r["Przeniesiono na"]);
+    if (!z.data) return;
+    if (
+      na.data === z.data &&
+      (na.lekcja ? na.lekcja === z.lekcja : na.start === z.start)
+    )
+      return; // sama zmiana sali
+    out.przeniesienia.push({
+      z,
+      na: na.data ? na : null,
+      osoby: osoby.filter(isPerson),
+      typ,
+      ...u,
+      przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
+    });
+  };
+  for (const r of rows) {
+    const u = unit(r["Oddział"]);
+    const ind = isInd(u.oddzial) || isInd(u.grupa);
+    add(
+      r,
+      [clean(r["Nauczyciel/wakat"]), clean(r["Nauczyciel/wakat wspomagający"])],
+      ind ? { oddzial: "IND", grupa: "" } : u,
+      ind ? "inne" : "oddzial",
+    );
+  }
+  for (const r of table(sheets, "Dzienniki zajeć innych"))
+    add(r, [clean(r["Nauczyciel"])], { oddzial: "IND", grupa: "" }, "inne");
+}
+
+return { cellDate, unit, isPerson, RODZAJE, czytajSkoroszyt };
+})();
+// src/lib/godziny/praktyki.mjs
+const __m6 = (() => {
+
+// Praktyki zawodowe (miesiąc u pracodawcy): lekcje z tymi klasami nie odbywają
+// się i nie liczą się nauczycielom, a zastępstwo w tym czasie jest
+// „Dodatkowo płatne” (nie „Godzina do zliczenia”, jak przy wycieczce) —
+// decyzja użytkownika z 02.12.2026. Te same okresy i klasy muszą być w kontroli
+// strony aktualizacji (PRACTICE w src/lib/update/checks.mjs, jeśli już jest).
+// Kolejne praktyki (np. klasy 4 technikum od 22.02.2027) dopisz z listą klas.
+const PRAKTYKI = [
+  {
+    od: "2026-11-16",
+    do: "2026-12-11",
+    oddzialy: ["3TFA", "3TFB"],
+    opis: "praktyki zawodowe 3TFA, 3TFB (16.11–11.12.2026)",
+  },
+];
+
+return { PRAKTYKI };
+})();
+// src/lib/godziny/silnik.mjs
+const __m7 = (() => {
+const { guessPerson, personKey } = __m4;
+const { PRAKTYKI } = __m6;
+// Matryca godzin nauczycieli za okres: plan lekcji dnia, przeniesienia,
+// nieobecności nauczycieli (z powodem), nieobecności oddziałów (wycieczki),
+// praktyki zawodowe i zastępstwa z formą płatności. Zasady jak w module
+// „Rozliczanie godzin” (art. 35 ust. 3e KN) i w kontrolach strony aktualizacji:
+//  - lekcja, która nie odbyła się, bo oddział jest nieobecny (wycieczka),
+//    liczy się jak odbyta; zastępstwo w tym czasie to „Godzina do zliczenia”
+//    (godzina liczy się raz, nie jest dodatkowo płatna);
+//  - praktyki zawodowe (miesiąc u pracodawcy) wyjmują lekcje z tymi klasami
+//    z godzin nauczyciela; zastępstwo w tym czasie jest „Dodatkowo płatne”;
+//  - zastępca, który ma wtedy własną odbywającą się lekcję, prowadzi
+//    złączenie grup — „Bezpłatne”;
+//  - nieobecność z powodu zadania szkoły (wycieczka jako opiekun, delegacja,
+//    inne obowiązki w szkole) liczy się jak odbyta lekcja; doskonalenie
+//    (konferencja, szkolenie) osobno; pozostałe nieobecności nie liczą się.
+
+
+
+const STATUSY = {
+  odbyta: "odbyta",
+  oddzial: "oddział nieobecny — liczy się (art. 35 ust. 3e)",
+  zadanie: "nieobecność — zadanie szkoły, liczy się (art. 35 ust. 3e)",
+  doskonalenie: "nieobecność — doskonalenie zawodowe (płatne jak urlop)",
+  nieobecnosc: "nieobecność — nie liczy się",
+  praktyki: "praktyki zawodowe — lekcja nie odbywa się",
+};
+const LICZONE = new Set(["odbyta", "oddzial", "zadanie"]);
+const POWOD_ZADANIE =
+  /wycieczk|delegac|inne obowiązki|wyjazd służbowy|zawod|konkurs|olimpiad|egzamin/i;
+const POWOD_DOSKONALENIE = /konferencj|szkoleni|doskonal|kurs/i;
+function kategoriaPowodu(powod) {
+  if (POWOD_ZADANIE.test(powod)) return "zadanie";
+  if (POWOD_DOSKONALENIE.test(powod)) return "doskonalenie";
+  return "nieobecnosc";
+}
+const PLATNE = "Dodatkowo płatne";
+const DO_ZLICZENIA = "Godzina do zliczenia";
+const PENSUM = "W ramach pensum";
+
+const dzienTygodnia = (data) =>
+  new Date(`${data}T12:00:00Z`).getUTCDay();
+const dodajDni = (data, n) => {
+  const d = new Date(`${data}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** Dni robocze (pon.–pt.) od–do włącznie. */
+function dniRobocze(od, doDnia) {
+  const out = [];
+  for (let d = od; d <= doDnia; d = dodajDni(d, 1))
+    if (dzienTygodnia(d) % 6) out.push(d);
+  return out;
+}
+const poniedzialek = (data) =>
+  dodajDni(data, -((dzienTygodnia(data) + 6) % 7));
+
+/** „Imię Drugie Nazwisko” → „Nazwisko Imię Drugie” (jak w dzienniku). */
+function nazwaWyswietlana(name) {
+  const t = String(name).trim().split(/\s+/);
+  const last = t.pop();
+  return [last, ...t].join(" ");
+}
+
+/** Praktyki zawodowe obejmujące lekcję: wszystkie oddziały lekcji są na praktykach. */
+function praktykiLekcji(data, units, praktyki = PRAKTYKI) {
+  const codes = units.map((u) => u.oddzial);
+  return (
+    (codes.length &&
+      praktyki.find(
+        (p) =>
+          data >= p.od &&
+          data <= p.do &&
+          codes.every((c) => p.oddzialy.includes(c)),
+      )) ||
+    null
+  );
+}
+
+const parseUnits = (s) =>
+  String(s ?? "")
+    .split(";")
+    .filter(Boolean)
+    .map((x) => {
+      const [oddzial, grupa = ""] = x.split("|");
+      return { oddzial, grupa: grupa.toLocaleLowerCase("pl") };
+    });
+const unitsText = (units) =>
+  units
+    .map((u) => (u.grupa ? `${u.oddzial}|${u.grupa}` : u.oddzial))
+    .join(", ");
+
+/**
+ * Z każdego rodzaju źródła na każdy dzień bierze ostatnio wgrany plik, który
+ * ten dzień obejmuje — ponowne wgranie tego samego okresu zastępuje stare dane.
+ */
+function wybierz(zrodla, rodzaj) {
+  const pliki = zrodla.filter((z) => z.rodzaj === rodzaj);
+  const ktory = (data) => {
+    for (let i = pliki.length - 1; i >= 0; i--)
+      if (pliki[i].okres.od <= data && pliki[i].okres.do >= data) return i;
+    return -1;
+  };
+  return { pliki, ktory, obejmuje: (data) => ktory(data) >= 0 };
+}
+
+/**
+ * Główny rachunek. Wejście:
+ *  plany: [{od, do, zrodlo, godziny: [[nr, start, koniec]], n: {nazwa: [[dzień, nr, "KL|gr;KL2", przedmiot]]}}]
+ *  kalendarz: {wolne: {data: opis}, czesciowo: {data: opis}}
+ *  zrodla: wyniki czytajSkoroszyt w kolejności wgrania
+ *  od, do: okres raportu (RRRR-MM-DD)
+ */
+function policz({
+  plany = [],
+  kalendarz = {},
+  zrodla = [],
+  od,
+  do: doDnia,
+  praktyki = PRAKTYKI,
+}) {
+  const dni = dniRobocze(od, doDnia);
+  const planNa = (data) =>
+    plany.filter((p) => p.od <= data && (!p.do || p.do >= data)).at(-1) ?? null;
+  const ov = wybierz(zrodla, "overview");
+  const sb = wybierz(zrodla, "substitutions");
+  const tr = wybierz(zrodla, "transfers");
+  const ostrzezenia = [];
+
+  // Osoby: klucze z planów; nazwiska z eksportów dopasowane dokładnie albo w przybliżeniu.
+  const osoby = new Map(); // klucz → {nazwa, wPlanie}
+  for (const p of plany)
+    for (const name of Object.keys(p.n))
+      osoby.set(personKey(name), { nazwa: name, wPlanie: true });
+  const planNames = [...osoby.values()].map((o) => o.nazwa);
+  const pamiec = new Map();
+  const spoza = new Set();
+  const kto = (raw) => {
+    if (pamiec.has(raw)) return pamiec.get(raw);
+    let k = personKey(raw);
+    if (!osoby.has(k)) {
+      const g = guessPerson(raw, planNames);
+      if (g) k = personKey(g);
+      else {
+        osoby.set(k, { nazwa: nazwaZDziennika(raw), wPlanie: false });
+        spoza.add(raw);
+      }
+    }
+    pamiec.set(raw, k);
+    return k;
+  };
+
+  // Numer lekcji z godziny rozpoczęcia (dzienniki zajęć innych).
+  const nrZGodziny = (data, start, lekcja) => {
+    if (lekcja) return lekcja;
+    const g = planNa(data)?.godziny ?? plany.at(-1)?.godziny ?? [];
+    return g.find((x) => x[1] === start)?.[0] ?? 0;
+  };
+
+  // Zdarzenia na dzień i osobę z wybranych plików.
+  const nieob = new Map(); // klucz|data → [{...}]
+  const zast = new Map();
+  const oddz = new Map(); // data|nr|oddział → [{grupa, przedmiot}]
+  const przen = new Map(); // klucz|data → {z: [...], na: [...]}
+  const put = (m, k, v) => (m.has(k) ? m.get(k).push(v) : m.set(k, [v]));
+  const dzienWybrany = (wyb, data, idx) => wyb.ktory(data) === idx;
+  const zrodloDnia = (data) =>
+    ov.obejmuje(data) ? ov : sb.obejmuje(data) ? sb : null;
+  for (const wyb of [ov, sb])
+    wyb.pliki.forEach((f, idx) => {
+      for (const e of f.nieobecnosci) {
+        if (!dzienWybrany(wyb, e.data, idx) || zrodloDnia(e.data) !== wyb)
+          continue;
+        put(nieob, `${kto(e.osoba)}|${e.data}`, {
+          ...e,
+          lekcja: nrZGodziny(e.data, e.start, e.lekcja),
+        });
+      }
+      for (const e of f.zastepstwa) {
+        if (!dzienWybrany(wyb, e.data, idx) || zrodloDnia(e.data) !== wyb)
+          continue;
+        put(zast, `${kto(e.osoba)}|${e.data}`, {
+          ...e,
+          lekcja: nrZGodziny(e.data, e.start, e.lekcja),
+        });
+      }
+    });
+  ov.pliki.forEach((f, idx) => {
+    for (const e of f.oddzialy)
+      if (dzienWybrany(ov, e.data, idx))
+        put(oddz, `${e.data}|${e.lekcja}|${e.oddzial}`, e);
+  });
+  tr.pliki.forEach((f, idx) => {
+    for (const t of f.przeniesienia) {
+      if (!dzienWybrany(tr, t.z.data, idx)) continue;
+      const z = { ...t.z, lekcja: nrZGodziny(t.z.data, t.z.start, t.z.lekcja) };
+      const na = t.na && {
+        ...t.na,
+        lekcja: nrZGodziny(t.na.data, t.na.start, t.na.lekcja),
+      };
+      for (const o of t.osoby) {
+        const k = kto(o);
+        const wpis = {
+          z,
+          na,
+          oddzial: t.oddzial,
+          grupa: t.grupa,
+          przedmiot: t.przedmiot,
+        };
+        (
+          przen.get(`${k}|${z.data}`) ??
+          przen.set(`${k}|${z.data}`, { z: [], na: [] }).get(`${k}|${z.data}`)
+        ).z.push(wpis);
+        if (na)
+          (
+            przen.get(`${k}|${na.data}`) ??
+            przen
+              .set(`${k}|${na.data}`, { z: [], na: [] })
+              .get(`${k}|${na.data}`)
+          ).na.push(wpis);
+      }
+    }
+  });
+
+  const oddzialNieobecny = (data, nr, units) =>
+    units.length > 0 &&
+    units.every((u) =>
+      (oddz.get(`${data}|${nr}|${u.oddzial}`) ?? []).some(
+        (e) => !e.grupa || (u.grupa && e.grupa === u.grupa),
+      ),
+    );
+
+  const wynik = [];
+  for (const [klucz, osoba] of [...osoby.entries()].sort((a, b) =>
+    nazwaWyswietlana(a[1].nazwa).localeCompare(
+      nazwaWyswietlana(b[1].nazwa),
+      "pl",
+    ),
+  )) {
+    const komorki = {};
+    for (const data of dni) komorki[data] = dzien(klucz, osoba, data);
+    const aktywny = Object.values(komorki).some(
+      (c) =>
+        c.plan ||
+        c.doZliczenia ||
+        c.dorazne ||
+        c.zastepstwa.length ||
+        c.lekcje.length,
+    );
+    if (!aktywny) continue;
+    wynik.push({
+      klucz,
+      nazwa: osoba.nazwa,
+      wyswietlana: nazwaWyswietlana(osoba.nazwa),
+      wPlanie: osoba.wPlanie,
+      komorki,
+      suma: sumuj(Object.values(komorki)),
+    });
+  }
+
+  function dzien(klucz, osoba, data) {
+    const c = {
+      data,
+      plan: 0,
+      lekcje: [],
+      zastepstwa: [],
+      uwagi: [],
+      wolne: kalendarz.wolne?.[data] ?? null,
+      brakPlanu: false,
+      odbyte: 0,
+      oddzial: 0,
+      zadanie: 0,
+      doskonalenie: 0,
+      nieobecnosc: 0,
+      praktyki: 0,
+      doliczone: 0,
+      doZliczenia: 0,
+      dorazne: 0,
+      bezplatne: 0,
+      calyDzien: false,
+    };
+    const zastDnia = zast.get(`${klucz}|${data}`) ?? [];
+    if (c.wolne) {
+      if (zastDnia.length)
+        c.uwagi.push(`zastępstwa w dniu wolnym (${c.wolne}) — nie są liczone`);
+      return c;
+    }
+    const plan = planNa(data);
+    if (!plan) {
+      c.brakPlanu = true;
+      if (zastDnia.length)
+        c.uwagi.push(
+          "brak planu lekcji na ten dzień — zastępstwa bez oceny formy",
+        );
+    }
+    const bazowe = (plan?.n[osoba.nazwa] ?? [])
+      .filter((l) => l[0] === dzienTygodnia(data))
+      .map((l) => ({
+        nr: l[1],
+        units: parseUnits(l[2]),
+        przedmiot: l[3],
+        zrodlo: "plan",
+      }));
+    c.plan = new Set(bazowe.map((l) => l.nr)).size;
+    const lekcje = [...bazowe];
+    const p = przen.get(`${klucz}|${data}`);
+    // Przeniesienie liczy się nauczycielowi, gdy lekcja źródłowa jest w jego planie
+    // (inaczej to np. lekcja nieobecnego nauczyciela przeniesiona do zastępcy).
+    const zPlanu = (t) => {
+      const pz = planNa(t.z.data);
+      if (!pz) return true;
+      return (pz.n[osoba.nazwa] ?? []).some(
+        (l) =>
+          l[0] === dzienTygodnia(t.z.data) &&
+          l[1] === t.z.lekcja &&
+          parseUnits(l[2]).some((u) => u.oddzial === t.oddzial),
+      );
+    };
+    for (const t of p?.z ?? []) {
+      const dokad = t.na
+        ? `na ${t.na.data === data ? "" : `${pl(t.na.data)}, `}lekcję ${t.na.lekcja || t.na.start}`
+        : "bez nowego terminu";
+      const i = zPlanu(t)
+        ? lekcje.findIndex(
+            (l) =>
+              l.nr === t.z.lekcja &&
+              l.units.some((u) => u.oddzial === t.oddzial),
+          )
+        : -1;
+      if (i >= 0) {
+        const [l] = lekcje.splice(i, 1);
+        c.lekcje.push({
+          ...l,
+          status: "przeniesiona",
+          opis: `przeniesiona ${dokad}`,
+        });
+      } else if (plan && t.oddzial !== "IND")
+        c.uwagi.push(
+          `przeniesienie lekcji ${t.z.lekcja || t.z.start} (${t.oddzial}) ${dokad}, której nie ma w planie tej osoby — nie zmienia jej godzin`,
+        );
+    }
+    for (const t of p?.na ?? [])
+      if (zPlanu(t) && t.oddzial !== "IND")
+        lekcje.push({
+          nr: t.na.lekcja,
+          units: [{ oddzial: t.oddzial, grupa: t.grupa }],
+          przedmiot: t.przedmiot,
+          zrodlo: "przeniesienie",
+          opis: `przeniesiona z ${t.z.data === data ? "" : `${pl(t.z.data)}, `}lekcji ${t.z.lekcja || t.z.start}`,
+        });
+    const nieobDnia = nieob.get(`${klucz}|${data}`) ?? [];
+    const znaneZestawienie = ov.obejmuje(data);
+    const sloty = new Map(); // nr → status
+    for (const l of lekcje.sort((a, b) => a.nr - b.nr)) {
+      let status,
+        powod = "";
+      const pr = praktykiLekcji(data, l.units, praktyki);
+      const n = nieobDnia.find((e) => e.lekcja === l.nr);
+      if (pr) status = "praktyki";
+      else if (n) {
+        powod = n.powod;
+        status = n.powod ? kategoriaPowodu(n.powod) : "nieobecnosc";
+      } else if (oddzialNieobecny(data, l.nr, l.units)) status = "oddzial";
+      else status = "odbyta";
+      c.lekcje.push({
+        ...l,
+        status,
+        powod,
+        opis: [
+          l.opis,
+          pr ? pr.opis : "",
+          n && !n.powod ? "powód nieznany — wgraj zbiorcze zestawienie" : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+      });
+      const was = sloty.get(l.nr);
+      if (
+        !was ||
+        (LICZONE.has(status) && !LICZONE.has(was)) ||
+        (status === "odbyta" && was !== "odbyta")
+      )
+        sloty.set(l.nr, status);
+    }
+    c.lekcje.sort((a, b) => a.nr - b.nr);
+    for (const s of sloty.values()) c[s === "odbyta" ? "odbyte" : s]++;
+    // Nieobecność na lekcji spoza planu (np. inny plan w dzienniku) — tylko uwaga.
+    for (const n of nieobDnia)
+      if (
+        n.typ === "oddzial" &&
+        n.lekcja &&
+        !lekcje.some((l) => l.nr === n.lekcja) &&
+        !(p?.z ?? []).some((t) => t.z.lekcja === n.lekcja) &&
+        plan
+      )
+        c.uwagi.push(
+          `nieobecność na lekcji ${n.lekcja} (${n.oddzial}), której nie ma w planie po przeniesieniach`,
+        );
+    const liczone = new Set(
+      [...sloty].filter(([, s]) => LICZONE.has(s)).map(([nr]) => nr),
+    );
+    const nieobSloty = [...sloty.values()];
+    c.calyDzien =
+      nieobSloty.length > 0 && nieobSloty.every((s) => s === "nieobecnosc");
+
+    // Zastępstwa według lekcji (kilka grup naraz = jedna godzina).
+    // „Godzin do zliczenia” może być tyle, ile własnych lekcji odwołanych tego
+    // dnia przez nieobecność oddziału (jak w module rozliczania godzin): najpierw
+    // zastępstwo w czasie odwołanej lekcji, potem pozostałe — w miejsce kolejnej.
+    const wgLekcji = new Map();
+    for (const z of zastDnia) put(wgLekcji, z.lekcja, z);
+    const pula = new Set(
+      [...sloty].filter(([, s]) => s === "oddzial").map(([nr]) => nr),
+    );
+    const pozycje = [...wgLekcji]
+      .sort((a, b) => a[0] - b[0])
+      .map(([nr, wiersze]) => {
+        const slot = sloty.get(nr) ?? null;
+        const formy = wiersze.map((z) => z.forma);
+        const ma = (f) => formy.includes(f);
+        const zDziennika = ma(PLATNE)
+          ? PLATNE
+          : ma(DO_ZLICZENIA)
+            ? DO_ZLICZENIA
+            : ma(PENSUM)
+              ? PENSUM
+              : "Bezpłatne";
+        let liczona = zDziennika,
+          uwaga = "";
+        if (slot === "praktyki") {
+          liczona = PLATNE;
+          if (!ma(PLATNE))
+            uwaga = `w tym czasie klasa zastępcy jest na praktykach — powinno być „${PLATNE}”`;
+        } else if (slot === "oddzial") {
+          liczona = DO_ZLICZENIA;
+          pula.delete(nr);
+          if (ma(PLATNE))
+            uwaga = `oddział zastępcy jest nieobecny (wycieczka), godzina już się liczy — powinno być „${DO_ZLICZENIA}”`;
+        } else if (slot === "odbyta" && znaneZestawienie) {
+          liczona = "Bezpłatne";
+          if (formy.some((f) => f !== "Bezpłatne"))
+            uwaga =
+              "zastępca ma w tym czasie własną lekcję — to złączenie grup, powinno być „Bezpłatne”";
+        } else if (slot === "odbyta") {
+          // Bez zestawienia nie widać wycieczek: forma z dziennika, godzina już liczona.
+          if (liczona === PLATNE)
+            uwaga =
+              "zastępca ma w tym czasie własną lekcję — złączenie grup? (bez zbiorczego zestawienia nie widać wycieczek)";
+        } else if (slot)
+          uwaga = `zastępca jest w tym czasie nieobecny (${STATUSY[slot]}) — sprawdź`;
+        if (formy.filter((f) => f === PLATNE).length > 1)
+          uwaga = [
+            uwaga,
+            `kilka grup naraz „${PLATNE}” — płatna jest jedna godzina`,
+          ]
+            .filter(Boolean)
+            .join("; ");
+        return { nr, wiersze, slot, formy, liczona, uwaga };
+      });
+    for (const z of pozycje) {
+      let skutek;
+      if (z.liczona === PLATNE) {
+        c.dorazne++;
+        skutek = "doraźne (+1)";
+      } else if (z.liczona === DO_ZLICZENIA && z.slot === "oddzial")
+        skutek = "w czasie odwołanej lekcji — godzina już liczona";
+      else if (z.liczona === DO_ZLICZENIA && !z.slot && pula.size) {
+        const [w] = pula;
+        pula.delete(w);
+        skutek = `w miejsce lekcji ${w} odwołanej przez nieobecność oddziału — godzina już liczona`;
+      } else if (
+        (z.liczona === DO_ZLICZENIA || z.liczona === PENSUM) &&
+        !z.slot &&
+        !liczone.has(z.nr)
+      ) {
+        c.doliczone++;
+        liczone.add(z.nr);
+        skutek =
+          z.liczona === PENSUM
+            ? "w ramach pensum — do zliczenia (+1)"
+            : "do zliczenia (+1)";
+        if (z.liczona === DO_ZLICZENIA)
+          z.uwaga = [
+            z.uwaga,
+            `„${DO_ZLICZENIA}” ponad odwołane własne lekcje tego dnia — sprawdź formę płatności`,
+          ]
+            .filter(Boolean)
+            .join("; ");
+      } else if (z.liczona === DO_ZLICZENIA || z.liczona === PENSUM)
+        skutek = "godzina już liczona";
+      else {
+        c.bezplatne++;
+        skutek = "bezpłatne";
+      }
+      c.zastepstwa.push({
+        nr: z.nr,
+        grupy: z.wiersze
+          .map((w) => (w.grupa ? `${w.oddzial}|${w.grupa}` : w.oddzial))
+          .join(", "),
+        przedmiot: [
+          ...new Set(z.wiersze.map((w) => w.przedmiot).filter(Boolean)),
+        ].join(", "),
+        zaKogo: [
+          ...new Set(z.wiersze.map((w) => w.zaKogo).filter(Boolean)),
+        ].join(", "),
+        formy: [...new Set(z.formy)].join(" + "),
+        liczona: z.liczona,
+        skutek,
+        uwaga: z.uwaga,
+      });
+      if (z.uwaga) c.uwagi.push(`lekcja ${z.nr}: ${z.uwaga}`);
+    }
+    c.doZliczenia = liczone.size;
+    return c;
+  }
+
+  // Ostrzeżenia ogólne.
+  const bezPlanu = dni.filter((d) => !kalendarz.wolne?.[d] && !planNa(d));
+  if (bezPlanu.length)
+    ostrzezenia.push(
+      `Brak planu lekcji na ${zakresy(bezPlanu)} — wgraj plan XML obowiązujący w tych dniach.`,
+    );
+  const bezZmian = dni.filter(
+    (d) => !kalendarz.wolne?.[d] && !ov.obejmuje(d) && !sb.obejmuje(d),
+  );
+  if (bezZmian.length)
+    ostrzezenia.push(
+      `Brak danych o zastępstwach i nieobecnościach za ${zakresy(bezZmian)} — wgraj zbiorcze zestawienie zmian albo informacje o zastępstwach.`,
+    );
+  const bezPowodow = dni.filter(
+    (d) => !kalendarz.wolne?.[d] && !ov.obejmuje(d) && sb.obejmuje(d),
+  );
+  if (bezPowodow.length)
+    ostrzezenia.push(
+      `Za ${zakresy(bezPowodow)} nie ma zbiorczego zestawienia zmian — nie widać powodów nieobecności ani wycieczek oddziałów; nieobecności liczone są jako niepłatne.`,
+    );
+  const bezPrzen = dni.filter((d) => !kalendarz.wolne?.[d] && !tr.obejmuje(d));
+  if (bezPrzen.length)
+    ostrzezenia.push(
+      `Brak informacji o przeniesieniach za ${zakresy(bezPrzen)}.`,
+    );
+  for (const d of dni)
+    if (kalendarz.czesciowo?.[d])
+      ostrzezenia.push(
+        `${pl(d)}: ${kalendarz.czesciowo[d]} — dzień wolny tylko dla części oddziałów, sprawdź godziny ręcznie.`,
+      );
+  for (const pr of praktyki)
+    if (pr.od <= doDnia && pr.do >= od)
+      ostrzezenia.push(
+        `Praktyki zawodowe ${pl(pr.od)}–${pl(pr.do)}: ${pr.oddzialy.join(", ")} — lekcje z tymi klasami nie liczą się, zastępstwa w tym czasie są „${PLATNE}”.`,
+      );
+  if (spoza.size)
+    ostrzezenia.push(
+      `Osoby z dziennika, których nie ma w planie lekcji (np. biblioteka, specjaliści) — mają w matrycy tylko zastępstwa: ${[...spoza].sort((a, b) => a.localeCompare(b, "pl")).join(", ")}.`,
+    );
+  if (
+    zrodla.some((z) =>
+      [...z.nieobecnosci, ...z.zastepstwa].some((e) => e.typ === "inne"),
+    )
+  )
+    ostrzezenia.push(
+      "Zajęcia indywidualne (IND) i inne zajęcia spoza planu lekcji nie są w matrycy planu; zastępstwa za nie liczą się według formy płatności.",
+    );
+
+  return {
+    od,
+    do: doDnia,
+    dni,
+    nauczyciele: wynik,
+    ostrzezenia,
+    suma: sumuj(wynik.map((n) => n.suma)),
+  };
+}
+
+const POLA = [
+  "plan",
+  "odbyte",
+  "oddzial",
+  "zadanie",
+  "doskonalenie",
+  "nieobecnosc",
+  "praktyki",
+  "doliczone",
+  "doZliczenia",
+  "dorazne",
+  "bezplatne",
+];
+function sumuj(list) {
+  const s = Object.fromEntries(POLA.map((k) => [k, 0]));
+  s.uwagi = 0;
+  s.dniCale = 0;
+  for (const c of list) {
+    for (const k of POLA) s[k] += c[k] ?? 0;
+    s.uwagi += typeof c.uwagi === "number" ? c.uwagi : (c.uwagi?.length ?? 0);
+    s.dniCale +=
+      typeof c.dniCale === "number" ? c.dniCale : c.calyDzien ? 1 : 0;
+  }
+  return s;
+}
+
+const pl = (d) => d.split("-").reverse().join(".");
+function nazwaZDziennika(raw) {
+  // „Nazwisko Imię” → „Imię Nazwisko” (wewnętrznie jak w planie).
+  const t = String(raw)
+    .replace(/\s*\[[^\]]*\]\s*$/, "")
+    .trim()
+    .split(/\s+/);
+  return t.length > 1 ? [...t.slice(1), t[0]].join(" ") : t.join(" ");
+}
+/** Lista dat → „03.11–05.11.2026, 09.11.2026”. */
+function zakresy(daty) {
+  const out = [];
+  let start = null,
+    prev = null;
+  const flush = () =>
+    start &&
+    out.push(
+      start === prev ? pl(start) : `${pl(start).slice(0, 5)}–${pl(prev)}`,
+    );
+  for (const d of daty) {
+    if (prev && dniRobocze(dodajDni(prev, 1), d).length === 1) prev = d;
+    else {
+      flush();
+      start = prev = d;
+    }
+  }
+  flush();
+  return out.join(", ");
+}
+
+return { STATUSY, LICZONE, kategoriaPowodu, dzienTygodnia, dodajDni, dniRobocze, poniedzialek, nazwaWyswietlana, praktykiLekcji, policz, zakresy };
+})();
+// src/lib/godziny/eksport.mjs
+const __m8 = (() => {
+const { writeZip } = __m0;
+const { LICZONE, STATUSY, poniedzialek } = __m7;
+// Zapis wyniku do XLSX bez bibliotek: arkusze z tablic (tekst albo liczba),
+// pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
+
+
+
+const esc = (s) =>
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    // Znaki sterujące są niedozwolone w XML.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+const col = (i) => {
+  let s = "";
+  for (i++; i > 0; i = Math.floor((i - 1) / 26))
+    s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
+  return s;
+};
+
+function sheetXml(wiersze, { zamrozKolumne = false, szerokosci = [] } = {}) {
+  const body = wiersze
+    .map((w, r) => {
+      const cells = w
+        .map((v, c) => {
+          if (v === null || v === undefined || v === "") return "";
+          const ref = `${col(c)}${r + 1}`;
+          const s = r === 0 ? ' s="1"' : "";
+          return typeof v === "number"
+            ? `<c r="${ref}"${s}><v>${v}</v></c>`
+            : `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+        })
+        .join("");
+      return `<row r="${r + 1}">${cells}</row>`;
+    })
+    .join("");
+  const pane = zamrozKolumne
+    ? '<pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>'
+    : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>';
+  const cols = szerokosci.length
+    ? `<cols>${szerokosci.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+
+/** arkusze: [{nazwa, wiersze, opcje}] → bajty XLSX. */
+async function zapiszXlsx(arkusze) {
+  const enc = (s) => new TextEncoder().encode(s);
+  const ws = arkusze.map((a, i) => ({
+    ...a,
+    plik: `xl/worksheets/sheet${i + 1}.xml`,
+  }));
+  const files = [
+    {
+      name: "[Content_Types].xml",
+      bytes: enc(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ws.map((a) => `<Override PartName="/${a.plik}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`,
+      ),
+    },
+    {
+      name: "_rels/.rels",
+      bytes: enc(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      ),
+    },
+    {
+      name: "xl/workbook.xml",
+      bytes: enc(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${ws.map((a, i) => `<sheet name="${esc(a.nazwa.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`,
+      ),
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      bytes: enc(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ws.map((a, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${ws.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+      ),
+    },
+    {
+      name: "xl/styles.xml",
+      bytes: enc(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>',
+      ),
+    },
+    ...ws.map((a) => ({
+      name: a.plik,
+      bytes: enc(sheetXml(a.wiersze, a.opcje)),
+    })),
+  ];
+  return writeZip(files);
+}
+
+const pl = (d) => d.split("-").reverse().join(".");
+const DNI = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
+const dzienKr = (d) =>
+  `${DNI[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${pl(d).slice(0, 5)}`;
+
+const WIDOKI = {
+  doZliczenia: {
+    nazwa: "Do zliczenia",
+    opis: "godziny zrealizowane i zaliczone (odbyte + płatne mimo nieodbycia + godziny do zliczenia)",
+    wartosc: (c) => c.doZliczenia,
+  },
+  plan: {
+    nazwa: "Plan",
+    opis: "godziny z planu lekcji (przed przeniesieniami i zmianami)",
+    wartosc: (c) => c.plan,
+  },
+  dorazne: {
+    nazwa: "Doraźne",
+    opis: "doraźne zastępstwa „Dodatkowo płatne” (po regułach szkoły)",
+    wartosc: (c) => c.dorazne,
+  },
+  razem: {
+    nazwa: "Razem",
+    opis: "do zliczenia + doraźne",
+    wartosc: (c) => c.doZliczenia + c.dorazne,
+  },
+};
+
+/** Arkusze raportu: matryce (z sumami tygodni), podsumowanie, szczegóły, uwagi. */
+function arkuszeRaportu(r) {
+  const tygodnie = [];
+  for (const d of r.dni) {
+    const pn = poniedzialek(d);
+    if (tygodnie.at(-1)?.pn !== pn) tygodnie.push({ pn, dni: [] });
+    tygodnie.at(-1).dni.push(d);
+  }
+  const matryca = (w) => {
+    const head = ["Nauczyciel"];
+    for (const t of tygodnie)
+      head.push(...t.dni.map(dzienKr), `tydz. ${pl(t.dni[0]).slice(0, 5)}`);
+    head.push("Razem");
+    const rows = [head];
+    for (const n of r.nauczyciele) {
+      const row = [n.wyswietlana];
+      let all = 0;
+      for (const t of tygodnie) {
+        let s = 0;
+        for (const d of t.dni) {
+          const c = n.komorki[d];
+          if (c.wolne) row.push("wolne");
+          else {
+            const v = w.wartosc(c);
+            s += v;
+            row.push(v);
+          }
+        }
+        row.push(s);
+        all += s;
+      }
+      row.push(all);
+      rows.push(row);
+    }
+    return rows;
+  };
+  const podsumowanie = [
+    [
+      "Nauczyciel",
+      "Plan",
+      "Odbyte",
+      "Oddział nieobecny (liczy się)",
+      "Zadanie szkoły (liczy się)",
+      "Godziny do zliczenia / w ramach pensum (+)",
+      "Do zliczenia razem",
+      "Doraźne zastępstwa",
+      "Razem z doraźnymi",
+      "Nieobecność (nie liczy się)",
+      "Doskonalenie zawodowe",
+      "Praktyki — lekcje odpadłe",
+      "Zastępstwa bezpłatne",
+      "Dni nieobecności całodziennej",
+      "Uwagi",
+    ],
+    ...r.nauczyciele.map((n) => {
+      const s = n.suma;
+      return [
+        n.wyswietlana,
+        s.plan,
+        s.odbyte,
+        s.oddzial,
+        s.zadanie,
+        s.doliczone,
+        s.doZliczenia,
+        s.dorazne,
+        s.doZliczenia + s.dorazne,
+        s.nieobecnosc,
+        s.doskonalenie,
+        s.praktyki,
+        s.bezplatne,
+        s.dniCale,
+        s.uwagi,
+      ];
+    }),
+  ];
+  const szczegoly = [
+    [
+      "Nauczyciel",
+      "Data",
+      "Lekcja",
+      "Rodzaj",
+      "Oddział / grupa",
+      "Przedmiot",
+      "Status / forma liczona",
+      "Liczy się",
+      "Powód nieobecności / za kogo",
+      "Forma w dzienniku",
+      "Opis / uwaga",
+    ],
+  ];
+  const uwagi = [["Nauczyciel", "Data", "Uwaga"]];
+  for (const n of r.nauczyciele)
+    for (const d of r.dni) {
+      const c = n.komorki[d];
+      for (const l of c.lekcje)
+        szczegoly.push([
+          n.wyswietlana,
+          pl(d),
+          l.nr,
+          l.zrodlo === "przeniesienie"
+            ? "lekcja przeniesiona na ten termin"
+            : "lekcja z planu",
+          l.units
+            .map((u) => (u.grupa ? `${u.oddzial}|${u.grupa}` : u.oddzial))
+            .join(", "),
+          l.przedmiot,
+          STATUSY[l.status] ?? l.status,
+          LICZONE.has(l.status) ? "tak" : "nie",
+          l.powod ?? "",
+          "",
+          l.opis ?? "",
+        ]);
+      for (const z of c.zastepstwa)
+        szczegoly.push([
+          n.wyswietlana,
+          pl(d),
+          z.nr,
+          "zastępstwo",
+          z.grupy,
+          z.przedmiot,
+          z.liczona,
+          z.skutek,
+          z.zaKogo,
+          z.formy,
+          z.uwaga,
+        ]);
+      for (const u of c.uwagi) uwagi.push([n.wyswietlana, pl(d), u]);
+    }
+  const info = [
+    ["Raport godzin nauczycieli"],
+    [`Okres: ${pl(r.od)}–${pl(r.do)}`],
+    ...Object.values(WIDOKI).map((w) => [`${w.nazwa}: ${w.opis}`]),
+    [""],
+    ["Ostrzeżenia"],
+    ...r.ostrzezenia.map((o) => [o]),
+  ];
+  const opMatryca = { zamrozKolumne: true, szerokosci: [30] };
+  return [
+    {
+      nazwa: "Do zliczenia",
+      wiersze: matryca(WIDOKI.doZliczenia),
+      opcje: opMatryca,
+    },
+    { nazwa: "Doraźne", wiersze: matryca(WIDOKI.dorazne), opcje: opMatryca },
+    { nazwa: "Razem", wiersze: matryca(WIDOKI.razem), opcje: opMatryca },
+    { nazwa: "Plan", wiersze: matryca(WIDOKI.plan), opcje: opMatryca },
+    {
+      nazwa: "Podsumowanie",
+      wiersze: podsumowanie,
+      opcje: { zamrozKolumne: true, szerokosci: [30] },
+    },
+    {
+      nazwa: "Szczegóły",
+      wiersze: szczegoly,
+      opcje: { szerokosci: [30, 11, 7, 24, 18, 30, 40, 18, 30, 24, 60] },
+    },
+    { nazwa: "Uwagi", wiersze: uwagi, opcje: { szerokosci: [30, 11, 100] } },
+    { nazwa: "Informacje", wiersze: info, opcje: { szerokosci: [120] } },
+  ];
+}
+
+return { zapiszXlsx, WIDOKI, arkuszeRaportu };
+})();
+// src/lib/godziny/app.mjs
+const __m9 = (() => {
+const { readWorkbook } = __m1;
+const { planZXml, xmlText } = __m2;
+const { czytajSkoroszyt, RODZAJE } = __m5;
+const { policz, poniedzialek, dodajDni, LICZONE, STATUSY } = __m7;
+const { arkuszeRaportu, zapiszXlsx, WIDOKI } = __m8;
+// Interfejs generatora godzin (public/raport/generator-godzin.html). Wszystko
+// dzieje się w tej karcie przeglądarki: pliki z dziennika są czytane lokalnie,
+// strona nie ma dostępu do sieci (CSP), wyniki nie są nigdzie zapisywane.
+
+
+
+
+
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const pl = (d) => (d ? d.split("-").reverse().join(".") : "");
+const DNI = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"];
+const MIES = [
+  "styczeń",
+  "luty",
+  "marzec",
+  "kwiecień",
+  "maj",
+  "czerwiec",
+  "lipiec",
+  "sierpień",
+  "wrzesień",
+  "październik",
+  "listopad",
+  "grudzień",
+];
+const dzienKr = (d) => DNI[new Date(`${d}T12:00:00Z`).getUTCDay()];
+
+const wbudowane = JSON.parse($("plany").textContent);
+const kalendarz = JSON.parse($("kalendarz").textContent);
+const stan = {
+  pliki: [],
+  plany: wbudowane.map((p) => ({ ...p, wbudowany: true })),
+  wynik: null,
+  widok: "doZliczenia",
+};
+
+function planInfo() {
+  $("plan-info").innerHTML =
+    stan.plany
+      .map(
+        (p) =>
+          `Plan lekcji ${esc(p.zrodlo)}: ${pl(p.od)}${p.do ? `–${pl(p.do)}` : " →"} (${Object.keys(p.n).length} nauczycieli)${p.wbudowany ? "" : " — wgrany"}`,
+      )
+      .join("<br>") +
+    `<br>Dni wolne z kalendarza szkoły ${esc(kalendarz.rok ?? "")} (${Object.keys(kalendarz.wolne ?? {}).length} dni).`;
+}
+
+function komunikat(html, klasa = "err") {
+  $("msg").insertAdjacentHTML(
+    "beforeend",
+    `<div class="${klasa}">${html}</div>`,
+  );
+}
+
+async function wczytaj(files) {
+  $("msg").innerHTML = "";
+  for (const f of files) {
+    try {
+      const buf = await f.arrayBuffer();
+      if (/\.xml$/i.test(f.name)) {
+        dodajPlan(buf, f.name);
+        continue;
+      }
+      const { sheets } = await readWorkbook(buf, DOMParser);
+      const dane = czytajSkoroszyt(sheets);
+      stan.pliki.push({ nazwa: f.name, dane });
+    } catch (e) {
+      komunikat(`${esc(f.name)}: ${esc(e.message)}`);
+    }
+  }
+  pokazPliki();
+  ustawOkres();
+  przelicz();
+}
+
+function dodajPlan(buf, nazwa) {
+  const od = $("plan-od").value || /(\d{4}-\d{2}-\d{2})/.exec(nazwa)?.[1];
+  if (!od)
+    throw Error(
+      "podaj datę „obowiązuje od” dla planu XML (sekcja 2) i wgraj go jeszcze raz.",
+    );
+  const plan = {
+    od,
+    do: null,
+    zrodlo: `z pliku ${nazwa}`,
+    ...planZXml(xmlText(buf), DOMParser),
+  };
+  stan.plany = stan.plany.filter((p) => p.od !== od);
+  stan.plany.push(plan);
+  stan.plany.sort((a, b) => a.od.localeCompare(b.od));
+  // Plan obowiązuje do dnia przed następnym planem.
+  stan.plany.forEach((p, i) => {
+    const next = stan.plany[i + 1];
+    if (next && (!p.do || p.do >= next.od)) p.do = dodajDni(next.od, -1);
+  });
+  planInfo();
+}
+
+function pokazPliki() {
+  $("files").innerHTML = stan.pliki
+    .map(
+      (p, i) =>
+        `<li><span><b>${esc(RODZAJE[p.dane.rodzaj])}</b> ${pl(p.dane.okres.od)}–${pl(p.dane.okres.do)} <span class="hint">(${esc(p.nazwa)})</span></span><button data-i="${i}" title="Usuń">✕</button></li>`,
+    )
+    .join("");
+}
+$("files").addEventListener("click", (e) => {
+  const i = e.target.closest("button")?.dataset.i;
+  if (i === undefined) return;
+  stan.pliki.splice(Number(i), 1);
+  pokazPliki();
+  ustawOkres();
+  przelicz();
+});
+
+function ustawOkres() {
+  const ok = stan.pliki.map((p) => p.dane.okres);
+  if (!ok.length) return;
+  const od = ok.map((o) => o.od).sort()[0];
+  const doD = ok
+    .map((o) => o.do)
+    .sort()
+    .at(-1);
+  if (!$("od").value || !$("do").value) {
+    $("od").value = od;
+    $("do").value = doD;
+  }
+  const presety = [{ t: `okres plików (${pl(od)}–${pl(doD)})`, od, do: doD }];
+  for (
+    let m = od.slice(0, 7);
+    m <= doD.slice(0, 7);
+    m = dodajDni(`${m}-28`, 7).slice(0, 7)
+  ) {
+    const last = dodajDni(`${dodajDni(`${m}-28`, 7).slice(0, 7)}-01`, -1);
+    presety.push({
+      t: `${MIES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`,
+      od: `${m}-01`,
+      do: last,
+    });
+  }
+  const pn = poniedzialek(doD);
+  presety.push({
+    t: `ostatni tydzień (${pl(pn).slice(0, 5)}–${pl(dodajDni(pn, 4)).slice(0, 5)})`,
+    od: pn,
+    do: dodajDni(pn, 4),
+  });
+  $("presety").innerHTML = presety
+    .map(
+      (p) =>
+        `<button class="btn" data-od="${p.od}" data-do="${p.do}">${esc(p.t)}</button>`,
+    )
+    .join("");
+}
+$("presety").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("od").value = b.dataset.od;
+  $("do").value = b.dataset.do;
+  przelicz();
+});
+$("od").addEventListener("change", przelicz);
+$("do").addEventListener("change", przelicz);
+
+function przelicz() {
+  const od = $("od").value,
+    doD = $("do").value;
+  if (!stan.pliki.length || !od || !doD || od > doD) {
+    $("wynik").classList.add("hidden");
+    return;
+  }
+  try {
+    stan.wynik = policz({
+      plany: stan.plany,
+      kalendarz,
+      zrodla: stan.pliki.map((p) => p.dane),
+      od,
+      do: doD,
+    });
+  } catch (e) {
+    komunikat(`Błąd obliczeń: ${esc(e.message)}`);
+    return;
+  }
+  $("wynik").classList.remove("hidden");
+  rysuj();
+}
+
+function rysuj() {
+  const r = stan.wynik;
+  $("tytul").textContent = `Matryca godzin ${pl(r.od)}–${pl(r.do)}`;
+  $("ostrzezenia").innerHTML = r.ostrzezenia.length
+    ? `<div class="warn"><b>Do wiadomości</b><ul>${r.ostrzezenia.map((o) => `<li>${esc(o)}</li>`).join("")}</ul></div>`
+    : "";
+  const s = r.suma;
+  const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
+  $("kpis").innerHTML = [
+    kpi(r.nauczyciele.length, "nauczycieli"),
+    kpi(s.plan, "godzin w planie"),
+    kpi(s.doZliczenia, "godzin do zliczenia"),
+    kpi(s.dorazne, "doraźnych zastępstw"),
+    kpi(s.nieobecnosc, "godzin nieobecności (nie liczą się)"),
+    kpi(s.praktyki, "lekcji odpadłych przez praktyki"),
+    kpi(s.uwagi, "uwag do sprawdzenia"),
+  ].join("");
+  $("widoki").innerHTML = Object.entries(WIDOKI)
+    .map(
+      ([k, w]) =>
+        `<button class="btn${k === stan.widok ? " on" : ""}" data-w="${k}">${esc(w.nazwa)}</button>`,
+    )
+    .join("");
+  $("widok-opis").textContent =
+    `Widok „${WIDOKI[stan.widok].nazwa}”: ${WIDOKI[stan.widok].opis}.`;
+  rysujMatryce();
+}
+$("widoki").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  stan.widok = b.dataset.w;
+  rysuj();
+});
+$("szukaj").addEventListener("input", rysujMatryce);
+$("tylko-uwagi").addEventListener("change", rysujMatryce);
+
+function tygodnie(dni) {
+  const out = [];
+  for (const d of dni) {
+    const pn = poniedzialek(d);
+    if (out.at(-1)?.pn !== pn) out.push({ pn, dni: [] });
+    out.at(-1).dni.push(d);
+  }
+  return out;
+}
+
+function rysujMatryce() {
+  const r = stan.wynik;
+  if (!r) return;
+  const w = WIDOKI[stan.widok];
+  const q = $("szukaj").value.trim().toLocaleLowerCase("pl");
+  const lista = r.nauczyciele.filter(
+    (n) =>
+      (!q || n.wyswietlana.toLocaleLowerCase("pl").includes(q)) &&
+      (!$("tylko-uwagi").checked || n.suma.uwagi),
+  );
+  const tyg = tygodnie(r.dni);
+  let h = '<thead><tr><th class="nm">Nauczyciel</th>';
+  for (const t of tyg) {
+    for (const d of t.dni)
+      h += `<th title="${pl(d)}${r.dni && kalendarz.wolne?.[d] ? ` — ${esc(kalendarz.wolne[d])}` : ""}">${dzienKr(d)}<br>${pl(d).slice(0, 5)}</th>`;
+    h += `<th class="wk">tydz.<br>${pl(t.dni[0]).slice(0, 5)}</th>`;
+  }
+  h +=
+    '<th class="tot">Razem</th><th class="tot" title="godziny w planie w okresie">Plan</th></tr></thead><tbody>';
+  const kol = {};
+  for (const n of lista) {
+    h += `<tr><td class="nm" data-n="${esc(n.klucz)}" style="cursor:pointer" title="${esc(n.wyswietlana)}">${esc(n.wyswietlana)}${n.suma.uwagi ? ` <span class="tag" title="uwagi">${n.suma.uwagi}</span>` : ""}</td>`;
+    let all = 0;
+    for (const t of tyg) {
+      let sum = 0;
+      for (const d of t.dni) {
+        const c = n.komorki[d];
+        if (c.wolne) {
+          h += '<td class="off" title="dzień wolny">–</td>';
+          continue;
+        }
+        const v = w.wartosc(c);
+        sum += v;
+        kol[d] = (kol[d] ?? 0) + v;
+        const cls = ["c"];
+        if (c.calyDzien) cls.push("abs");
+        else if (
+          stan.widok !== "plan" &&
+          stan.widok !== "dorazne" &&
+          v < c.plan
+        )
+          cls.push("less");
+        else if (
+          stan.widok !== "plan" &&
+          stan.widok !== "dorazne" &&
+          v > c.plan
+        )
+          cls.push("more");
+        if (c.uwagi.length) cls.push("flag");
+        const tip = `${pl(d)}: plan ${c.plan}, do zliczenia ${c.doZliczenia}, doraźne ${c.dorazne}${c.nieobecnosc ? `, nieobecność ${c.nieobecnosc}` : ""}${c.praktyki ? `, praktyki ${c.praktyki}` : ""}${c.uwagi.length ? `\nuwagi: ${c.uwagi.length}` : ""}`;
+        h += `<td class="${cls.join(" ")}" data-n="${esc(n.klucz)}" data-d="${d}" title="${esc(tip)}">${c.brakPlanu && !v ? "?" : v || (c.plan && (stan.widok === "doZliczenia" || stan.widok === "razem") ? "0" : "")}</td>`;
+      }
+      h += `<td class="wk">${sum}</td>`;
+      kol[`tydz ${t.pn}`] = (kol[`tydz ${t.pn}`] ?? 0) + sum;
+      all += sum;
+    }
+    h += `<td class="tot">${all}</td><td class="tot lp">${n.suma.plan}</td></tr>`;
+  }
+  h += `</tbody><tfoot><tr><td class="nm">Razem (${lista.length})</td>`;
+  let all = 0;
+  for (const t of tyg) {
+    for (const d of t.dni)
+      h += `<td>${kalendarz.wolne?.[d] ? "–" : (kol[d] ?? 0)}</td>`;
+    h += `<td class="wk">${kol[`tydz ${t.pn}`] ?? 0}</td>`;
+    all += kol[`tydz ${t.pn}`] ?? 0;
+  }
+  h += `<td class="tot">${all}</td><td class="tot lp">${lista.reduce((s, n) => s + n.suma.plan, 0)}</td></tr></tfoot>`;
+  $("matryca").innerHTML = h;
+}
+
+$("matryca").addEventListener("click", (e) => {
+  const td = e.target.closest("td[data-n]");
+  if (!td) return;
+  const n = stan.wynik.nauczyciele.find((x) => x.klucz === td.dataset.n);
+  if (!n) return;
+  if (td.dataset.d) szczegolyDnia(n, td.dataset.d);
+  else szczegolyOsoby(n);
+});
+
+const units = (l) =>
+  l.units
+    .map((u) => (u.grupa ? `${u.oddzial}|${u.grupa}` : u.oddzial))
+    .join(", ");
+
+function tabelaDnia(c) {
+  let h = "";
+  if (c.wolne) return `<p>Dzień wolny: ${esc(c.wolne)}</p>`;
+  if (c.brakPlanu) h += '<p class="warn">Brak planu lekcji na ten dzień.</p>';
+  h += `<div class="sum-grid"><div><b>${c.plan}</b>plan</div><div><b>${c.doZliczenia}</b>do zliczenia</div><div><b>${c.dorazne}</b>doraźne</div><div><b>${c.nieobecnosc}</b>nieobecność</div><div><b>${c.oddzial + c.zadanie}</b>płatne mimo nieodbycia</div><div><b>${c.praktyki}</b>praktyki</div></div>`;
+  if (c.lekcje.length)
+    h += `<h4>Lekcje</h4><table class="d"><tr><th>Lekcja</th><th>Oddział</th><th>Przedmiot</th><th>Status</th><th>Liczy się</th></tr>${c.lekcje
+      .map(
+        (l) =>
+          `<tr><td>${l.nr}</td><td>${esc(units(l))}</td><td>${esc(l.przedmiot)}</td><td>${esc(l.status === "przeniesiona" ? "przeniesiona" : STATUSY[l.status])}${l.powod ? ` <span class="tag">${esc(l.powod)}</span>` : ""}${l.opis ? `<br><span class="hint">${esc(l.opis)}</span>` : ""}</td><td class="${LICZONE.has(l.status) ? "yes" : "no"}">${l.status === "przeniesiona" ? "—" : LICZONE.has(l.status) ? "tak" : "nie"}</td></tr>`,
+      )
+      .join("")}</table>`;
+  if (c.zastepstwa.length)
+    h += `<h4>Zastępstwa</h4><table class="d"><tr><th>Lekcja</th><th>Oddział</th><th>Za kogo</th><th>W dzienniku</th><th>Liczona</th><th>Skutek</th></tr>${c.zastepstwa
+      .map(
+        (z) =>
+          `<tr><td>${z.nr}</td><td>${esc(z.grupy)}<br><span class="hint">${esc(z.przedmiot)}</span></td><td>${esc(z.zaKogo)}</td><td>${esc(z.formy)}</td><td>${esc(z.liczona)}</td><td>${esc(z.skutek)}${z.uwaga ? `<br><span class="hint" style="color:var(--nk)">${esc(z.uwaga)}</span>` : ""}</td></tr>`,
+      )
+      .join("")}</table>`;
+  if (c.uwagi.length)
+    h += `<h4>Uwagi</h4><ul>${c.uwagi.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>`;
+  return h;
+}
+
+function szczegolyDnia(n, d) {
+  $("dlg-t").textContent = `${n.wyswietlana} — ${dzienKr(d)} ${pl(d)}`;
+  $("dlg-b").innerHTML = tabelaDnia(n.komorki[d]);
+  $("dlg").showModal();
+}
+
+function szczegolyOsoby(n) {
+  const s = n.suma;
+  $("dlg-t").textContent =
+    `${n.wyswietlana} — ${pl(stan.wynik.od)}–${pl(stan.wynik.do)}`;
+  let h = `<div class="sum-grid"><div><b>${s.plan}</b>plan</div><div><b>${s.odbyte}</b>odbyte</div><div><b>${s.oddzial}</b>oddział nieobecny (liczy się)</div><div><b>${s.zadanie}</b>zadanie szkoły (liczy się)</div><div><b>${s.doliczone}</b>godziny do zliczenia (+)</div><div><b>${s.doZliczenia}</b>do zliczenia razem</div><div><b>${s.dorazne}</b>doraźne</div><div><b>${s.nieobecnosc}</b>nieobecność</div><div><b>${s.doskonalenie}</b>doskonalenie</div><div><b>${s.praktyki}</b>praktyki</div><div><b>${s.bezplatne}</b>zastępstwa bezpłatne</div><div><b>${s.dniCale}</b>dni nieobecności całodziennej</div></div>`;
+  if (!n.wPlanie)
+    h +=
+      '<p class="warn">Tej osoby nie ma w planie lekcji — w matrycy są tylko jej zastępstwa.</p>';
+  const tyg = tygodnie(stan.wynik.dni);
+  h += `<h4>Tygodnie</h4><table class="d"><tr><th>Tydzień</th><th>Plan</th><th>Do zliczenia</th><th>Doraźne</th><th>Nieobecność</th><th>Dni wolne</th></tr>${tyg
+    .map((t) => {
+      const cs = t.dni.map((d) => n.komorki[d]);
+      const sm = (k) => cs.reduce((a, c) => a + c[k], 0);
+      return `<tr><td>${pl(t.dni[0])}–${pl(t.dni.at(-1)).slice(0, 5)}</td><td>${sm("plan")}</td><td>${sm("doZliczenia")}</td><td>${sm("dorazne")}</td><td>${sm("nieobecnosc")}</td><td>${cs.filter((c) => c.wolne).length || ""}</td></tr>`;
+    })
+    .join("")}</table>`;
+  const zUwagami = stan.wynik.dni.filter((d) => n.komorki[d].uwagi.length);
+  if (zUwagami.length)
+    h += `<h4>Uwagi</h4><table class="d">${zUwagami.map((d) => `<tr><td>${pl(d)}</td><td>${n.komorki[d].uwagi.map(esc).join("<br>")}</td></tr>`).join("")}</table>`;
+  $("dlg-b").innerHTML = h;
+  $("dlg").showModal();
+}
+$("dlg-x").addEventListener("click", () => $("dlg").close());
+$("dlg").addEventListener(
+  "click",
+  (e) => e.target === $("dlg") && $("dlg").close(),
+);
+
+$("dl-xlsx").addEventListener("click", async () => {
+  const r = stan.wynik;
+  const bytes = await zapiszXlsx(arkuszeRaportu(r));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([bytes], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+  );
+  a.download = `godziny-nauczycieli-${r.od}-${r.do}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$("druk").addEventListener("click", () => window.print());
+
+const drop = $("drop");
+drop.addEventListener("click", () => $("inp").click());
+$("inp").addEventListener("change", (e) => {
+  wczytaj([...e.target.files]);
+  e.target.value = "";
+});
+drop.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  drop.classList.add("over");
+});
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  drop.classList.remove("over");
+  wczytaj([...e.dataTransfer.files]);
+});
+$("inp-plan").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("msg").innerHTML = "";
+  try {
+    dodajPlan(await f.arrayBuffer(), f.name);
+    przelicz();
+  } catch (err) {
+    komunikat(`${esc(f.name)}: ${esc(err.message)}`);
+  }
+  e.target.value = "";
+});
+planInfo();
+
+return {  };
+})();
+</script>
+</body>
+</html>
