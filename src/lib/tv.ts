@@ -166,8 +166,11 @@ function setupScreen() {
       main = document.querySelector<HTMLElement>("main");
     if (!head || !main) return;
     const cs = getComputedStyle(body),
-      num = (name: string, fallback: number) =>
-        parseFloat(cs.getPropertyValue(name)) || fallback,
+      // Zero z parametru adresu (?top=0) jest poprawną wartością, nie brakiem.
+      num = (name: string, fallback: number) => {
+        const value = parseFloat(cs.getPropertyValue(name));
+        return Number.isFinite(value) ? value : fallback;
+      },
       top = num("--tv-top", 46),
       bottom = num("--tv-bottom", 48),
       left = num("--tv-left", 40),

@@ -1,0 +1,17 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ustawienia pulpitu</title><link rel="stylesheet" href="settings.css"></head><body>
+<main><p class="eyebrow">PULPIT NAUCZYCIELA</p><h1>Ustawienia</h1>
+<form id="screens-form">
+<fieldset><legend>Ekrany</legend>
+<label for="kiosk-screen">Kiosk — komputer w pokoju nauczycielskim</label><select id="kiosk-screen" required></select><p class="hint">Plan, zastępstwa i podstrony do klikania.</p>
+<label for="tv-screen">Telewizor — zastępstwa dla uczniów</label><select id="tv-screen"></select><p class="hint">Stały widok zastępstw (tv.html), odświeżany automatycznie.</p>
+<p id="orientation" class="warning" hidden></p>
+<label for="tv-frame">Margines telewizora</label><select id="tv-frame"><option value="0">Brak — obraz do samej krawędzi</option><option value="20">20 px</option><option value="40">40 px</option><option value="60">60 px</option></select><p class="hint">Zwiększ, jeśli telewizor ucina brzegi obrazu (napisy lub kod QR przy krawędzi).</p>
+<button id="identify" type="button">Pokaż numery ekranów</button>
+</fieldset>
+<fieldset><legend>Kiosk</legend>
+<label for="idle">Powrót na stronę główną po bezczynności</label><select id="idle"><option value="15">15 sekund</option><option value="30">30 sekund</option><option value="60">1 minuta</option><option value="120">2 minuty</option><option value="300">5 minut</option></select><p class="hint">Przez ostatnie 10 sekund pasek na dole odlicza czas. Powrót czyści wybór nauczyciela i historię.</p>
+<label class="check"><input type="checkbox" id="autostart"> Uruchamiaj po zalogowaniu do Windows</label>
+<label class="check"><input type="checkbox" id="keep-awake"> Nie wygaszaj ekranów, gdy aplikacja działa</label>
+</fieldset>
+<p class="footnote">W Windows wybierz tryb „Rozszerz te ekrany” (Win+P → Rozszerz). Ustawienia: Ctrl+Shift+S. Zamknięcie aplikacji: Ctrl+Shift+Q.</p>
+<div class="actions"><p id="notice" role="status"></p><button type="submit" class="primary">Zapisz i uruchom</button></div></form></main><script src="settings.js"></script></body></html>

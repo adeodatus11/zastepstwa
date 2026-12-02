@@ -1,0 +1,58 @@
+name: Pulpit nauczyciela — paczka Windows
+on:
+  push:
+    branches: [przebudowa]
+    paths: ["desktop-kiosk/**", "src/lib/schema.mjs", ".github/workflows/kiosk.yml"]
+  pull_request:
+    branches: [przebudowa]
+    paths: ["desktop-kiosk/**", "src/lib/schema.mjs", ".github/workflows/kiosk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kiosk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop-kiosk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm test
+  windows:
+    # Paczka tylko na żądanie (Actions → Run workflow); gotowy ZIP w artefaktach.
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-kiosk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:win
+      - name: Nazwa paczki i suma kontrolna
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $zip = "release/Pulpit-nauczyciela-$version-win.zip"
+          Move-Item "release/Pulpit nauczyciela-$version-win.zip" $zip
+          Copy-Item README.md "release/Instrukcja-$version.txt"
+          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  Pulpit-nauczyciela-$version-win.zip" | Out-File -Encoding ascii "release/SHA256-$version.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulpit-nauczyciela-windows
+          path: |
+            desktop-kiosk/release/Pulpit-nauczyciela-*-win.zip
+            desktop-kiosk/release/Instrukcja-*.txt
+            desktop-kiosk/release/SHA256-*.txt
