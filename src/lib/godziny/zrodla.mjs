@@ -133,17 +133,14 @@ function overview(sheets, out) {
     r["Oddział/dziennik/grupa/miejsce dyżuru z podziałem"] ||
     r["Oddział/dziennik/grupa/miejsce dyżuru"];
   // Nieobecny nauczyciel: wiersz bez zastępcy („Dane nieobecności”) albo
-  // z zastępcą („Dane zastępstwa”) — powód jest w obu.
+  // z zastępcą („Dane zastępstwa”) — powód jest w obu. Skutek „Przeniesiona”
+  // to też nieobecność: w miejsce lekcji weszła inna, przeniesiona lekcja
+  // (często innego nauczyciela). Gdy przeniesiono lekcję samej nieobecnej
+  // osoby, plik przeniesień i tak zdejmuje ją z planu dnia.
   for (const r of [...absent, ...subs]) {
     const typ = lessonType(r);
     const data = cellDate(r["Data"]);
-    if (
-      !typ ||
-      !data ||
-      !isPerson(noCode(r["Prowadzący"])) ||
-      lower(r["Skutek nieobecności"]) === "przeniesiona"
-    )
-      continue;
+    if (!typ || !data || !isPerson(noCode(r["Prowadzący"]))) continue;
     out.nieobecnosci.push({
       data,
       lekcja: lessonNo(r["Numer lekcji"]),
@@ -213,10 +210,7 @@ function substitutions(sheets, out) {
     const data = cellDate(r["Dzień"]);
     if (!data) return;
     const zastepca = clean(r["Zastępca"]);
-    if (
-      isPerson(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]) &&
-      lower(zastepca) !== "przeniesiona"
-    )
+    if (isPerson(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]))
       out.nieobecnosci.push({
         data,
         lekcja,

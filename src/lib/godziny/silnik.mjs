@@ -367,6 +367,9 @@ export function policz({
         opis: [
           l.opis,
           pr ? pr.opis : "",
+          n && /przeniesion/i.test(n.skutek)
+            ? "w jej miejsce weszła lekcja przeniesiona (dziennik: „Przeniesiona”)"
+            : "",
           n && !n.powod ? "powód nieznany — wgraj zbiorcze zestawienie" : "",
         ]
           .filter(Boolean)

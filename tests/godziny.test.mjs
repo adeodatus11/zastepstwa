@@ -407,3 +407,30 @@ test("Built generator is up to date and passes the /raport generator check", () 
   // Skrypt w jednym kawałku, bez importów (CSP blokuje sieć).
   assert.doesNotMatch(html, /\bimport\s*\{|\bfrom\s+"\.\.?\//);
 });
+
+test("An absence marked „Przeniesiona” (another lesson moved into the slot) is still an absence", () => {
+  const r = run([
+    plik("overview", {
+      nieobecnosci: [1, 2].map((lekcja) => ({
+        data: "2026-11-24",
+        lekcja,
+        start: "",
+        osoba: "Lis Jan",
+        powod: "Zwolnienie lekarskie",
+        skutek: lekcja === 2 ? "Przeniesiona" : "Zastępstwo",
+        typ: "oddzial",
+        oddzial: "1K",
+        grupa: "",
+      })),
+    }),
+    plik("transfers"),
+  ]);
+  const c = cell(r, "Jan Lis", "2026-11-24");
+  assert.deepEqual(
+    c.lekcje.map((l) => l.status),
+    ["nieobecnosc", "nieobecnosc"],
+  );
+  assert.match(c.lekcje[1].opis, /przeniesiona/);
+  assert.equal(c.doZliczenia, 0);
+  assert.equal(c.calyDzien, true);
+});
