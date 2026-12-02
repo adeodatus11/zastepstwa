@@ -189,6 +189,22 @@ export const unassigned = (r) =>
 const isPE = (v) => lower(v).includes("wychowanie fizyczne");
 /** Zawsze zajęcia biblioteczne i zawsze „Bezpłatne” (jak w planie: „Imię Nazwisko”). */
 const LIBRARIANS = ["Barbara Wrzeszcz", "Ewa Zając"];
+/**
+ * Praktyki zawodowe: klasy są wtedy u pracodawcy, w szkole nie mają lekcji.
+ * Zastępca, który miał według planu lekcję z taką klasą, jest wolny, ale jego
+ * zastępstwo ma być „Dodatkowo płatne” — nie „Godzina do zliczenia”, jak przy
+ * wycieczce innej klasy (decyzja użytkownika z 02.12.2026). Okres według
+ * kalendarza szkoły („Praktyki zawodowe - klasy 3 technikum”).
+ */
+export const PRACTICE = [
+  { from: "2026-11-16", to: "2026-12-11", classes: ["3TFA", "3TFB"] },
+];
+/** Oddział (kod z eksportu albo nazwa z planu) jest danego dnia na praktykach. */
+export const onPractice = (date, code) =>
+  PRACTICE.find(
+    (p) => date >= p.from && date <= p.to && p.classes.includes(clean(code)),
+  ) ?? null;
+const practiceSpan = (p) => `${plDate(p.from).slice(0, 5)}–${plDate(p.to)}`;
 const where = (r) =>
   `${r["Dzień"]}, lekcja ${period(r["Lekcja"])}, ${r["Oddział"]} (${r["Przedmiot"]})`;
 
@@ -435,6 +451,7 @@ export function classAwayRow(absent, r) {
   const [code, group = ""] = clean(r["Oddział"]).split("|");
   const date = rowDate(r["Dzień"]);
   if (!date || !code) return false;
+  if (onPractice(date, code)) return true;
   return (absent.get([date, period(r["Lekcja"]), code].join("|")) ?? []).some(
     (a) =>
       !a.group ||
@@ -529,14 +546,26 @@ export function schoolRules(subs, moves, plan, overview) {
       [name, shortOf("classes", id)].filter(Boolean),
     ]),
   );
-  // Lekcja z planu odwołana, bo oddział jest nieobecny (np. wycieczka).
+  // Lekcja z planu z klasą na praktykach zawodowych — zwraca okres praktyk.
+  const practiceOf = (l, date) => {
+    const spans = l.classNames.map((c) =>
+      (codesOf.get(c) ?? [c])
+        .map((code) => onPractice(date, code))
+        .find(Boolean),
+    );
+    return spans.length && spans.every(Boolean) ? spans[0] : null;
+  };
+  // Lekcja z planu odwołana, bo oddział jest nieobecny (np. wycieczka)
+  // albo na praktykach zawodowych (wtedy nawet bez zbiorczego zestawienia).
   const classAway = (l, date, p) =>
     l.classNames.length > 0 &&
     l.classNames.every((c) =>
-      (codesOf.get(c) ?? [c]).some((code) =>
-        (facts.absent.get([date, p, code].join("|")) ?? []).some(
-          (a) => !a.group || a.subject === lower(l.subject),
-        ),
+      (codesOf.get(c) ?? [c]).some(
+        (code) =>
+          onPractice(date, code) ||
+          (facts.absent.get([date, p, code].join("|")) ?? []).some(
+            (a) => !a.group || a.subject === lower(l.subject),
+          ),
       ),
     );
   const classNames = (code) =>
@@ -798,6 +827,22 @@ export function schoolRules(subs, moves, plan, overview) {
     ).filter((l) => !sameLesson(l));
     const busy = planned.filter((l) => !classAway(l, date, p));
     const away = planned.filter((l) => classAway(l, date, p));
+    // Zastępca wolny, bo jego oddział jest nieobecny: wycieczka — „Godzina do
+    // zliczenia”; wszystkie jego lekcje z klasami na praktykach — „Dodatkowo płatne”.
+    const practice =
+      away.length && away.every((l) => practiceOf(l, date))
+        ? practiceOf(away[0], date)
+        : null;
+    const want = !away.length
+      ? null
+      : practice
+        ? "Dodatkowo płatne"
+        : "Godzina do zliczenia";
+    const awayText = (lead) =>
+      practice
+        ? `${lead} ${away.flatMap((l) => l.classNames).join("/")} (${away.map((l) => l.subject).join("/")}), a ta klasa jest na praktykach zawodowych (${practiceSpan(practice)})`
+        : `${lead} ${away.flatMap((l) => l.classNames).join("/")} (${away.map((l) => l.subject).join("/")}), ale ten oddział jest nieobecny`;
+    const awayGroup = practice ? "Praktyki zawodowe" : "Oddział nieobecny";
     const isMarked = (r) =>
       lower(r["Uwagi"]).includes("złączenie grup") ||
       facts.merges.has([date, p, r["Oddział"], who(sub)].join("|"));
@@ -812,7 +857,6 @@ export function schoolRules(subs, moves, plan, overview) {
           group: "Złączenie grup",
           text: `${at}: ${sub} ma jednocześnie ${same.length} zastępstwa (${list.join(", ")}). ${charged.length ? "Płatna może być tylko jedna grupa" : "Żadna grupa nie jest płatna — jedna powinna być płatna"}, pozostałe „Bezpłatne”.`,
         });
-      const want = away.length ? "Godzina do zliczenia" : null;
       if (
         want &&
         charged.length === 1 &&
@@ -820,8 +864,8 @@ export function schoolRules(subs, moves, plan, overview) {
       )
         out.push({
           level: "warn",
-          group: "Oddział nieobecny",
-          text: `${where(charged[0])}: ${sub} ma wtedy lekcję z ${away.flatMap((l) => l.classNames).join("/")}, ale ten oddział jest nieobecny — zastępstwo powinno być „${want}”, jest „${charged[0]["Forma płatności"]}”.`,
+          group: awayGroup,
+          text: `${where(charged[0])}: ${awayText(`${sub} ma wtedy lekcję z`)} — zastępstwo powinno być „${want}”, jest „${charged[0]["Forma płatności"]}”.`,
         });
       continue;
     }
@@ -829,12 +873,12 @@ export function schoolRules(subs, moves, plan, overview) {
       const pay = r["Forma płatności"];
       const marked = isMarked(r);
       if (!busy.length && !marked) {
-        // Zastępca wolny, bo jego oddział jest nieobecny (np. wycieczka).
-        if (away.length && pay !== "Godzina do zliczenia")
+        // Zastępca wolny, bo jego oddział jest nieobecny (wycieczka, praktyki).
+        if (want && pay !== want)
           out.push({
             level: "warn",
-            group: "Oddział nieobecny",
-            text: `${where(r)}: ${sub} ma wtedy według planu lekcję z ${away.flatMap((l) => l.classNames).join("/")} (${away.map((l) => l.subject).join("/")}), ale ten oddział jest nieobecny. Zastępstwo powinno być „Godzina do zliczenia”, jest „${pay}”.`,
+            group: awayGroup,
+            text: `${where(r)}: ${awayText(`${sub} ma wtedy według planu lekcję z`)}. Zastępstwo powinno być „${want}”, jest „${pay}”.`,
           });
         continue;
       }

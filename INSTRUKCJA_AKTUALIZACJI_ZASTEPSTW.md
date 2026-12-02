@@ -49,7 +49,14 @@ Użytkownik aktualizuje zastępstwa sam na https://nauczyciel.szkolamistrzow.inf
    Gdy oddział zastępcy jest nieobecny (np. wycieczka),
    zastępca jest wolny, a jego zastępstwo ma być `Godzina do zliczenia` — każda
    inna forma płatności daje uwagę „Oddział nieobecny” (decyzja użytkownika
-   z 04.10.2026). Bez zbiorczego zestawienia kontrola nie wie o wycieczkach,
+   z 04.10.2026). Wyjątek — **praktyki zawodowe**: 16.11–11.12.2026 klasy
+   3TFA i 3TFB są u pracodawców. Zastępca, który ma wtedy według planu lekcję
+   z 3TFA albo 3TFB, jest wolny, a jego zastępstwo ma być `Dodatkowo płatne`
+   (nie `Godzina do zliczenia`); inna forma daje uwagę „Praktyki zawodowe”.
+   Lekcja z inną nieobecną klasą (wycieczka) w tym okresie nadal ma być
+   `Godzina do zliczenia` (decyzja użytkownika z 02.12.2026). Okresy i klasy
+   praktyk są w `PRACTICE` w `src/lib/update/checks.mjs` i działają także bez
+   zbiorczego zestawienia. Bez zbiorczego zestawienia kontrola nie wie o wycieczkach,
    więc `Godzina do zliczenia` przy zajętym zastępcy wygląda wtedy na błędne
    złączenie — wgrywaj zestawienie.
 
