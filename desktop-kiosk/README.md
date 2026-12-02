@@ -59,6 +59,14 @@ npm run dist:win
 
 ZIP dla Windows x64 powstaje w `release/`. Instalator: `npm run installer:win`. Paczkę buduje też workflow `.github/workflows/kiosk.yml` (uruchamiany ręcznie w zakładce Actions); gotowy ZIP jest w artefaktach przebiegu.
 
+### Nowe wydanie (link do pobrania)
+
+1. Podnieś `version` w `package.json` (np. `1.3.1`) i uruchom `npm install`, żeby zaktualizować `package-lock.json`.
+2. Wpisz opis wydania do `WYDANIE.md` (pojawi się na stronie wydania).
+3. Zatwierdź zmiany i utwórz tag `kiosk-v<wersja>` na tym commicie, np. `git tag kiosk-v1.3.1 && git push origin kiosk-v1.3.1`.
+
+Workflow sprawdza, czy tag zgadza się z wersją, uruchamia testy, buduje paczkę na Windows i publikuje wydanie z plikami `Pulpit-nauczyciela-<wersja>-win.zip`, `Instrukcja-<wersja>.txt` i `SHA256-<wersja>.txt`. Link do pobrania: `https://github.com/adeodatus11/zastepstwa/releases/download/kiosk-v<wersja>/Pulpit-nauczyciela-<wersja>-win.zip`.
+
 Testy integracyjne na zbudowanej stronie Astro (najpierw `npm run build` w głównym katalogu; wymagają zależności Playwright głównego projektu), z głównego katalogu repozytorium:
 
 ```sh

@@ -2,6 +2,9 @@ name: Pulpit nauczyciela — paczka Windows
 on:
   push:
     branches: [przebudowa]
+    # Tag kiosk-vX.Y.Z (zgodny z wersją w desktop-kiosk/package.json) buduje
+    # paczkę na Windows i publikuje wydanie na GitHubie z opisem z WYDANIE.md.
+    tags: ["kiosk-v*"]
     paths: ["desktop-kiosk/**", "src/lib/schema.mjs", ".github/workflows/kiosk.yml"]
   pull_request:
     branches: [przebudowa]
@@ -26,8 +29,8 @@ jobs:
       - run: npm ci
       - run: npm test
   windows:
-    # Paczka tylko na żądanie (Actions → Run workflow); gotowy ZIP w artefaktach.
-    if: github.event_name == 'workflow_dispatch'
+    # Paczka na żądanie (Actions → Run workflow; ZIP w artefaktach) i po tagu.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/kiosk-v')
     needs: test
     runs-on: windows-latest
     defaults:
@@ -38,6 +41,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Tag zgodny z wersją aplikacji
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "kiosk-v$version") { throw "Tag $env:GITHUB_REF_NAME nie pasuje do wersji $version w package.json" }
       - run: npm ci
       - run: npm test
       - run: npm run dist:win
@@ -56,3 +65,24 @@ jobs:
             desktop-kiosk/release/Pulpit-nauczyciela-*-win.zip
             desktop-kiosk/release/Instrukcja-*.txt
             desktop-kiosk/release/SHA256-*.txt
+  release:
+    if: startsWith(github.ref, 'refs/tags/kiosk-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pulpit-nauczyciela-windows
+          path: paczka
+      - name: Opublikuj wydanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#kiosk-v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Pulpit nauczyciela $version — Windows, kiosk i TV" \
+            --notes-file desktop-kiosk/WYDANIE.md \
+            paczka/Pulpit-nauczyciela-$version-win.zip paczka/Instrukcja-$version.txt paczka/SHA256-$version.txt
