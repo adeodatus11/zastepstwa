@@ -128,7 +128,7 @@ Matryca: wiersze — nauczyciele, kolumny — dni robocze okresu z sumami tygodn
 - przeniesienia zmieniają plan dnia, gdy lekcja źródłowa jest w planie nauczyciela;
 - nieobecność nauczyciela: wycieczka (opiekun), delegacja, inne obowiązki w szkole — liczy się (art. 35 ust. 3e KN); konferencja, szkolenie — osobno jako doskonalenie; pozostałe powody — nie liczy się;
 - oddział nieobecny (wycieczka) — lekcja liczy się; zastępstwo w tym czasie to „Godzina do zliczenia” (godzina liczy się raz); „Godzin do zliczenia” może być tyle, ile lekcji odwołanych tego dnia, nadmiar to uwaga;
-- praktyki zawodowe (`src/lib/godziny/praktyki.mjs`, decyzja z 02.12.2026: 3TFA, 3TFB 16.11–11.12.2026) — lekcje z tymi klasami nie liczą się, zastępstwo w tym czasie to „Dodatkowo płatne”; kolejne praktyki dopisz tam z listą klas (i w kontroli strony aktualizacji);
+- praktyki zawodowe (decyzja z 02.12.2026: 3TFA, 3TFB 16.11–11.12.2026) — lekcje z tymi klasami nie liczą się, zastępstwo w tym czasie to „Dodatkowo płatne”; okresy i klasy są w jednym miejscu, `PRACTICE` w `src/lib/update/checks.mjs` (korzysta z nich też kontrola strony aktualizacji) — kolejne praktyki dopisz tam z listą klas;
 - zastępca z własną odbywającą się lekcją — złączenie grup, „Bezpłatne”;
 - forma płatności różna od tej, która wynika z zasad, jest liczona według zasad i trafia do uwag.
 
