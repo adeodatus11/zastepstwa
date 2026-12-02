@@ -19,6 +19,7 @@ import {
   review,
   reduceOverview,
   schoolRules,
+  summarize,
 } from "../src/lib/update/checks.mjs";
 
 const dom = { DOMParser, XMLSerializer };
@@ -528,6 +529,133 @@ test("Class away on a trip: no merge, the hour is to be counted", () => {
     withOverview(other, paidSub)[0],
     /złączenie powinno być „Bezpłatne”/,
   );
+});
+
+// Praktyki zawodowe 3TFA i 3TFB (16.11–11.12.2026): w poniedziałek na lekcji 3
+// Skarupa uczy 3TFA, a Nowak 2A (ta może być na wycieczce).
+const practicePlan = {
+  classes: { f: "3TFA", a: "2A" },
+  shorts: { classes: { f: "3TFA", a: "2A" }, rooms: { r12: "12" } },
+  lessons: [
+    {
+      teacherNames: ["Agnieszka Skarupa"],
+      day: 1,
+      period: 3,
+      classNames: ["3TFA"],
+      groupNames: ["Cała klasa"],
+      roomIds: ["r12"],
+      roomNames: ["12"],
+      subject: "Chemia",
+    },
+    {
+      teacherNames: ["Jan Nowak"],
+      day: 1,
+      period: 3,
+      classNames: ["2A"],
+      groupNames: ["Cała klasa"],
+      roomIds: ["r12"],
+      roomNames: ["12"],
+      subject: "Matematyka",
+    },
+  ],
+};
+const practiceSub = [
+  "16.11.2026",
+  "3",
+  "Kowalska Anna",
+  "1TFH",
+  "Biologia",
+  "14",
+  "Skarupa Agnieszka",
+  "",
+  "Dodatkowo płatne",
+];
+const practiceRules = (ov, ...rows) =>
+  schoolRules({ Oddziały: [HEAD, ...rows] }, undefined, practicePlan, ov).map(
+    (m) => m.text,
+  );
+
+test("Class 3TFA/3TFB on work placement: the substitution is paid extra", () => {
+  // Bez zbiorczego zestawienia praktyki i tak zwalniają zastępcę.
+  assert.deepEqual(practiceRules(undefined, practiceSub), []);
+  const counted = practiceRules(
+    undefined,
+    practiceSub.with(8, "Godzina do zliczenia"),
+  );
+  assert.equal(counted.length, 1);
+  assert.match(
+    counted[0],
+    /lekcję z 3TFA \(Chemia\), a ta klasa jest na praktykach zawodowych \(16\.11–11\.12\.2026\)\. Zastępstwo powinno być „Dodatkowo płatne”, jest „Godzina do zliczenia”/,
+  );
+  assert.equal(
+    practiceRules(undefined, practiceSub.with(8, "Bezpłatne")).length,
+    1,
+  );
+  // Zestawienie też podaje 3TFA jako nieobecną — wynik ten sam.
+  const absent3TFA = overview([
+    ["46342", "10:00", "10:45", "3", "1", "Oddział", "3TFA", "3TFA", "Chemia"],
+  ]);
+  assert.deepEqual(practiceRules(absent3TFA, practiceSub), []);
+  // Dwie grupy naraz: jedna płatna („Dodatkowo płatne”), druga bezpłatna.
+  const second = practiceSub.with(3, "1TFH|gr2").with(8, "Bezpłatne");
+  assert.deepEqual(practiceRules(undefined, practiceSub, second), []);
+  assert.match(
+    practiceRules(
+      undefined,
+      practiceSub.with(8, "Godzina do zliczenia"),
+      second,
+    )[0],
+    /praktykach zawodowych .* powinno być „Dodatkowo płatne”, jest „Godzina do zliczenia”/,
+  );
+});
+
+test("Work placement applies only to its classes and dates", () => {
+  // Przed praktykami i po nich 3TFA jest w szkole — to złączenie grup.
+  for (const day of ["09.11.2026", "14.12.2026"])
+    assert.match(
+      practiceRules(undefined, practiceSub.with(0, day))[0],
+      /złączenie powinno być „Bezpłatne”, jest „Dodatkowo płatne”/,
+    );
+  // W okresie praktyk wycieczka innej klasy: nadal „Godzina do zliczenia”.
+  const trip = overview([
+    ["46342", "10:00", "10:45", "3", "1", "Oddział", "2A", "2A", "Matematyka"],
+  ]);
+  const nowak = practiceSub.with(6, "Nowak Jan");
+  const out = practiceRules(trip, nowak);
+  assert.equal(out.length, 1);
+  assert.match(
+    out[0],
+    /lekcję z 2A \(Matematyka\), ale ten oddział jest nieobecny\. Zastępstwo powinno być „Godzina do zliczenia”, jest „Dodatkowo płatne”/,
+  );
+  assert.deepEqual(
+    practiceRules(trip, nowak.with(8, "Godzina do zliczenia")),
+    [],
+  );
+});
+
+test("Unassigned lesson of a class on work placement is not a gap", () => {
+  const row = (date, cls) => [
+    date,
+    "3",
+    "Skarupa Agnieszka",
+    cls,
+    "Chemia",
+    "12",
+    "Zastępstwo",
+    "",
+    "-",
+  ];
+  const s = summarize({
+    Oddziały: [
+      HEAD,
+      row("16.11.2026", "3TFB"),
+      row("16.11.2026", "3TFA|gr1"),
+      row("14.12.2026", "3TFA"),
+      row("16.11.2026", "3TFC"),
+    ],
+  });
+  assert.equal(s.unassignedAway, 2);
+  assert.equal(s.unassigned, 2);
 });
 
 test("Merge recorded only in the diary is still checked", () => {
