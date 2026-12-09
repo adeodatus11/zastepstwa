@@ -10,6 +10,9 @@ FAIR_MINUTES = True                       # sprawiedliwość liczona w minutach 
 # plik ze skrótami nauczycieli (po jednym w wierszu) wskazuje zmienna DYZURY_MEZCZYZNI.
 import os
 MEN = set(open(os.environ['DYZURY_MEZCZYZNI'], encoding='utf-8').read().split()) if os.environ.get('DYZURY_MEZCZYZNI') else set()
+# Osoby bez dyżurów na zewnątrz (boisko, wsparcie, bramka) — lista poza repozytorium: DYZURY_BEZ_ZEWN
+import os as _os
+NO_OUT = set(open(_os.environ['DYZURY_BEZ_ZEWN'], encoding='utf-8').read().split()) if _os.environ.get('DYZURY_BEZ_ZEWN') else set()
 GENDER = {'boisko_long': 500, 'boisko_short': 60, 'bramka': 8}   # kara, gdy na stanowisku nie ma mężczyzny
 W = dict(uncovered_A=1000, uncovered_B=25, dist=4, window=8, fair=6, day=6, consec=3, keep=-0.5)
 
@@ -34,6 +37,7 @@ def build(lessons, duties):
         lst = []
         for t in teachers:
             if (t, d) not in in_school or (t, d, k) in wfin: continue
+            if t in NO_OUT and p in POSTS_OUT: continue
             zb, za = positions(lessons, t, d, k)
             window = not (zb or za)
             zs = [z for z in (zb, za) if z] or ['1']    # okienko: pokój nauczycielski, I piętro

@@ -8,6 +8,7 @@ html_path, xml_path = sys.argv[1:3]
 import os
 MEN = set(open(os.environ['DYZURY_MEZCZYZNI'], encoding='utf-8').read().split()) if os.environ.get('DYZURY_MEZCZYZNI') else set()
 OUT_MEN = ('boisko szkolne', 'bramka wejściowa')
+NO_OUT = set(open(os.environ['DYZURY_BEZ_ZEWN'], encoding='utf-8').read().split()) if os.environ.get('DYZURY_BEZ_ZEWN') else set()
 T, R, Cl, o = plan.load(html_path)
 les = {(unquote(t), d, p): [(s, r, ','.join(c)) for s, r, c in e] for (t, d, p), e in o.items()}
 names, _, duties = model.load(xml_path)
@@ -44,6 +45,7 @@ for d in range(5):
 if MEN:
     iss['boisko bez mężczyzny'] = [f'{DAYS[d]} przerwa {k}' for d, k, p, t in duties if p == 'boisko szkolne' and t not in MEN]
     iss['_bramka: kobieta (dozwolone)'] = [1 for d, k, p, t in duties if p == 'bramka wejściowa' and t not in MEN]
+iss['dyżur na zewnątrz osoby, która nie może'] = [f'{DAYS[d]} przerwa {k} {p} {t}' for d, k, p, t in duties if t in NO_OUT and p in POSTS_OUT]
 for k, v in iss.items():
     print(f'{k}: {len(v)}')
     if not k.startswith('_'): [print('   ', x) for x in v]

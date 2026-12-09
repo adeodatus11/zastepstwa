@@ -49,6 +49,9 @@ Z mapy szkoły (repozytorium `adeodatus11/nawigacja.szkolamistrzow.info`, `map-d
    użytkownika jest poza repozytorium (repozytorium publiczne) — plik ze skrótami
    wskazuje zmienna `DYZURY_MEZCZYZNI` (`optymalizuj.py`, `sprawdz_html.py`).
    Bez tej listy reguła nie działa — zapytać użytkownika, nie zgadywać z imion.
+8. **Osoby bez dyżurów na zewnątrz** (boisko, wsparcie, bramka) — wskazane przez
+   użytkownika (pierwsza: 09.12.2026). Lista poza repozytorium, zmienna `DYZURY_BEZ_ZEWN`
+   (plik ze skrótami). Dyżury piętrowe bez ograniczeń.
 
 ## Zapotrzebowanie
 
