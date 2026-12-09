@@ -55,7 +55,11 @@ Z mapy szkoły (repozytorium `adeodatus11/nawigacja.szkolamistrzow.info`, `map-d
 ## Cele (optymalizacja)
 
 - Liczba zmian względem poprzedniego planu nie jest ograniczeniem (decyzja z 09.12.2026).
-- Sprawiedliwie: liczba dyżurów proporcjonalna do liczby lekcji w tygodniu.
+- Sprawiedliwie **w minutach**: minuty dyżuru proporcjonalne do liczby lekcji w tygodniu
+  (przerwy 1 i 4 = 10 min, 6 = 15 min, pozostałe 5 min). Norma w planie od 14.12.2026:
+  1,85 min dyżuru na 1 lekcję tygodniowo; odchylenie każdej osoby do ±5 min/tydzień
+  (wyjątek: osoby z bardzo małą liczbą lekcji, gdzie jeden dyżur przekracza normę).
+  Samo wyrównanie liczby dyżurów nie wystarcza — długie przerwy rozjeżdżają minuty.
 - Równomiernie w tygodniu: dyżury rozłożone na dni pracy nauczyciela, maks. 3 dziennie,
   bez dyżurów na dwóch kolejnych przerwach.
 - Jak najwięcej dyżurów na własnym piętrze.
@@ -71,6 +75,27 @@ python3 scripts/dyzury/eksport.py EKSPORT.xml wynik.json plan.xlsx plan.xml
 Uruchomić kilka ziaren (np. 1–6) i wybrać najmniejszy koszt. `eksport.py` tworzy
 arkusz (plan, nauczyciele, zmiany z powodami) i XML aSc z tymi samymi lekcjami,
 tylko z nowymi dyżurami. Surowych eksportów nie dodawać do repozytorium.
+
+## Kontrola po nowym eksporcie planu lekcji
+
+Każdy nowy eksport DobryPlan (zmiany sal, przesunięcia lekcji) sprawdzić względem
+opublikowanych dyżurów:
+
+```bash
+python3 scripts/dyzury/sprawdz_html.py PLAN.html DYZURY.xml   # reguły, braki, zamiany pięter
+python3 scripts/dyzury/minuty.py PLAN.html DYZURY.xml         # norma min/lekcję i odchylenia
+python3 scripts/dyzury/optymalizuj_html.py PLAN.html DYZURY.xml wynik.json 4000000 1
+```
+
+Pojedynczą kolizję naprawiać zamianą dyżurów między dwiema osobami (bez zmiany ich
+obciążenia); przy większych zmianach przeliczyć całość (kilka ziaren, najmniejszy koszt).
+
+## Strona projektu planu
+
+Dyżury na stronie `public/plan-lekcji-…-projekt.html` w układzie jak w planie z 07.09:
+wiersz „Przerwa N” w planie nauczyciela (godzina i miejsce) i tabele „Miejsca dyżurów”.
+**Bez** sumy dyżurów i minut przy nazwisku i bez liczby minut przy dyżurze
+(decyzja użytkownika 09.12.2026).
 
 ## Publikacja w serwisie
 

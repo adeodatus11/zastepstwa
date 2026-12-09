@@ -5,6 +5,7 @@ sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(_
 from model import *
 
 EXCLUDED = {'FL', 'MK', 'MN', 'Mr'}       # kadra kierownicza
+FAIR_MINUTES = True                       # sprawiedliwość liczona w minutach dyżuru na lekcję (decyzja 09.12.2026)
 W = dict(uncovered_A=1000, uncovered_B=25, dist=4, window=8, fair=6, day=6, consec=3, keep=-0.5)
 
 def build(lessons, duties):
@@ -46,18 +47,21 @@ def build(lessons, duties):
 def optimize(lessons, duties, iters=1_500_000, seed=1):
     rnd = random.Random(seed)
     posts, teachers, hours, cand, in_school = build(lessons, duties)
-    ncov = sum(1 for p in posts if p[3])
+    MIN = lambda k: {1: 10, 4: 10, 6: 15}.get(k, 5)
+    pm = [MIN(p[1]) for p in posts]
+    ncov = sum(pm[i] for i, p in enumerate(posts) if p[3] or True) if FAIR_MINUTES else sum(1 for p in posts if p[3])
     H = sum(hours[t] for t in teachers)
     target = {t: ncov * hours[t] / H for t in teachers}
     days = {t: sum(1 for d in range(5) if (t, d) in in_school) for t in teachers}
     asg = [None] * len(posts)
-    busy = set(); cnt = C.Counter(); dcnt = C.Counter()
+    busy = set(); cnt = C.Counter(); dcnt = C.Counter(); mcnt = C.Counter()
     slots = C.defaultdict(set)   # (t,d) -> breaks
     candsc = {i: dict(c) for i, c in cand.items()}
 
     def t_cost(t):
         n = cnt[t]
-        f = W['fair'] * (n - target[t]) ** 2
+        m = mcnt[t] if FAIR_MINUTES else n
+        f = (W['fair'] / 25 if FAIR_MINUTES else W['fair']) * (m - target[t]) ** 2
         ideal = n / max(1, days[t])
         dd = sum(W['day'] * (dcnt[(t, d)] - ideal) ** 2 for d in range(5) if (t, d) in in_school)
         cs = sum(W['consec'] for d in range(5) for k in slots[(t, d)] if k + 1 in slots[(t, d)])
@@ -70,15 +74,15 @@ def optimize(lessons, duties, iters=1_500_000, seed=1):
     def place(i, t, on):
         d, k = posts[i][0], posts[i][1]
         if on:
-            asg[i] = t; busy.add((t, d, k)); cnt[t] += 1; dcnt[(t, d)] += 1; slots[(t, d)].add(k)
+            asg[i] = t; busy.add((t, d, k)); cnt[t] += 1; mcnt[t] += pm[i]; dcnt[(t, d)] += 1; slots[(t, d)].add(k)
         else:
-            asg[i] = None; busy.discard((t, d, k)); cnt[t] -= 1; dcnt[(t, d)] -= 1; slots[(t, d)].discard(k)
+            asg[i] = None; busy.discard((t, d, k)); cnt[t] -= 1; mcnt[t] -= pm[i]; dcnt[(t, d)] -= 1; slots[(t, d)].discard(k)
 
     # start: zachłannie
     order = sorted(range(len(posts)), key=lambda i: len(cand[i]))
     for i in order:
         d, k = posts[i][:2]
-        best = min(((s + 2 * (cnt[t] - target[t]), t) for t, s in cand[i] if (t, d, k) not in busy), default=None)
+        best = min(((s + 2 * ((mcnt[t] / 5 if FAIR_MINUTES else cnt[t]) - (target[t] / 5 if FAIR_MINUTES else target[t])), t) for t, s in cand[i] if (t, d, k) not in busy), default=None)
         if best: place(i, best[1], True)
     total = sum(post_cost(i, asg[i]) for i in range(len(posts))) + sum(t_cost(t) for t in teachers)
     best_total, best_asg = total, asg[:]
