@@ -6,6 +6,11 @@ from model import *
 
 EXCLUDED = {'FL', 'MK', 'MN', 'Mr'}       # kadra kierownicza
 FAIR_MINUTES = True                       # sprawiedliwość liczona w minutach dyżuru na lekcję (decyzja 09.12.2026)
+# Mężczyźni — reguła boiska i bramki. Lista NIE jest w repozytorium (repozytorium publiczne):
+# plik ze skrótami nauczycieli (po jednym w wierszu) wskazuje zmienna DYZURY_MEZCZYZNI.
+import os
+MEN = set(open(os.environ['DYZURY_MEZCZYZNI'], encoding='utf-8').read().split()) if os.environ.get('DYZURY_MEZCZYZNI') else set()
+GENDER = {'boisko_long': 500, 'boisko_short': 60, 'bramka': 8}   # kara, gdy na stanowisku nie ma mężczyzny
 W = dict(uncovered_A=1000, uncovered_B=25, dist=4, window=8, fair=6, day=6, consec=3, keep=-0.5)
 
 def build(lessons, duties):
@@ -40,6 +45,9 @@ def build(lessons, duties):
                 ps = [pp for tt, dd, pp in lessons if tt == t and dd == d]
                 if not (min(ps) < k - 1 and max(ps) > k): continue
             sc = W['dist'] * c + (W['window'] if window else 0) + (W['keep'] if orig.get((d, k, p)) == t else 0)
+            if MEN and t not in MEN:
+                if p == 'boisko szkolne': sc += GENDER['boisko_long'] if k in LONG_BREAKS else GENDER['boisko_short']
+                elif p == 'bramka wejściowa': sc += GENDER['bramka']
             lst.append((t, sc))
         cand[i] = lst
     return posts, teachers, hours, cand, in_school
