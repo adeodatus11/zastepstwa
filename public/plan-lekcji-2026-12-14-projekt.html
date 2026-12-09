@@ -55,6 +55,128 @@
             nav { position: static; width: auto; height: auto; padding-inline: 16px; }
             main { margin-left: 0; padding-inline: 16px; }
         }
+        .duty-preview-banner {
+            max-width: 76rem;
+            margin: 0 0 1rem;
+            padding: .85rem 1rem;
+            border: 1px solid #f3cf85;
+            border-left: 6px solid #d97706;
+            border-radius: .45rem;
+            background: #fff9e8;
+            color: #3b2f19;
+            box-shadow: 0 .2rem .8rem rgba(120, 53, 15, .08);
+            line-height: 1.4;
+        }
+        .duty-preview-banner strong { display: block; margin-bottom: .15rem; }
+        .duty-total-badge {
+            display: flex;
+            align-items: center;
+            width: max-content;
+            gap: .3rem;
+            margin: .35rem auto 0;
+            padding: .18rem .5rem;
+            border: 1px solid #d97706;
+            border-radius: 999px;
+            background: #fff7ed;
+            color: #7c2d12;
+            font-size: .82rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        table.plan tr.duty-break-row td {
+            padding: .22rem .35rem;
+            border-top-color: #f0c36a;
+            border-bottom-color: #f0c36a;
+            background: #fffaf0;
+            color: #3f2f12;
+            font-size: .76rem;
+            line-height: 1.18;
+            vertical-align: middle;
+        }
+        table.plan tr.duty-break-row td.duty-break-marker {
+            background: #fff4d6;
+            color: #7c2d12;
+            font-weight: 800;
+            text-align: right;
+            white-space: nowrap;
+        }
+        table.plan tr.duty-break-row td.has-duty-note {
+            background: #fff7d6;
+            box-shadow: inset 4px 0 0 #d97706;
+        }
+        .duty-note {
+            display: flex;
+            align-items: baseline;
+            gap: .35rem;
+            flex-wrap: wrap;
+            min-height: 1.25rem;
+        }
+        .duty-note b {
+            color: #7c2d12;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+        }
+        .duty-note span {
+            color: #4b3a1d;
+        }
+        table.plan.duty-location-plan {
+            min-width: 64rem;
+        }
+        table.plan.duty-location-plan caption {
+            padding-left: 1rem;
+            text-align: left;
+        }
+        table.plan.duty-location-plan thead td {
+            padding: .65rem .55rem;
+            background: #eef2f7;
+        }
+        table.plan.duty-location-plan thead td:nth-child(1) {
+            width: 5.25rem;
+        }
+        table.plan.duty-location-plan thead td:nth-child(2) {
+            width: 9rem;
+        }
+        table.plan.duty-location-plan td.duty-location-cell {
+            width: calc((100% - 14.25rem) / 5);
+            min-width: 9rem;
+            vertical-align: top;
+        }
+        table.plan.duty-location-plan td.has-duty {
+            background: #fff7d6;
+            box-shadow: inset 4px 0 0 #d97706;
+        }
+        .duty-break-number {
+            font-weight: 800;
+        }
+        .duty-break-time {
+            white-space: nowrap;
+        }
+        .duty-break-time span {
+            display: block;
+            margin-top: .15rem;
+            color: #64748b;
+            font-size: .78rem;
+        }
+        .duty-person + .duty-person {
+            margin-top: .35rem;
+            padding-top: .35rem;
+            border-top: 1px solid #f0c36a;
+        }
+        .duty-person a {
+            color: #7c2d12;
+            font-weight: 700;
+        }
+        .duty-person span {
+            color: #64748b;
+            font-size: .8rem;
+            white-space: nowrap;
+        }
+        .duty-empty {
+            color: #94a3b8;
+        }
+
+        table.plan.duty-location-plan td.duty-location-cell.is-new-post { }
+        .uwaga h3 { margin: 1em 0 .4em; font-size: 105%; }
     </style>
 </head>
 <body>
@@ -215,7 +337,15 @@
     <a class="l" href="#sg6">sg6</a>
     <a class="l" href="#sg7">sg7</a>
     <a class="l" href="#sg8">sg8</a>
-    </div>
+        <div class="h">Miejsca dyżurów</div>
+    <a class="l" href="#dyzur-bramka-wejsciowa">bramka wejściowa</a><br>
+    <a class="l" href="#dyzur-boisko-szkolne">boisko szkolne</a><br>
+    <a class="l" href="#dyzur-boisko-szkolne-wsparcie">boisko szkolne wsparcie</a><br>
+    <a class="l" href="#dyzur-parter">parter</a><br>
+    <a class="l" href="#dyzur-1-pietro">1 piętro</a><br>
+    <a class="l" href="#dyzur-2-pietro">2 piętro</a><br>
+    <a class="l" href="#dyzur-3-pietro">3 piętro</a><br>
+</div>
     <div></div>
 </nav>
 <main>
@@ -228,6 +358,11 @@
     <p>Kolejna zmiana planu jest przewidziana na luty. Jeśli już teraz wiedzą Państwo, że od lutego Państwa dostępność się zmieni, proszę o możliwie szybkie zgłoszenie (w wiadomości, nie w biegu na korytarzu szkolnym). Przy układaniu planu będę się opierał na deklaracjach z czerwca lub sierpnia 2026 r. oraz na późniejszych aktualizacjach przekazanych przez dziennik. Jeśli rozmawialiśmy już o takiej zmianie ustnie, proszę o krótkie potwierdzenie jej w wiadomości, żebym mógł do niej wrócić podczas układania planu.</p>
     <p>Dziękuję za współpracę.</p>
     <p>Z wyrazami szacunku,<br>Maciej Najwer</p>
+    <h3>Projekt grafiku dyżurów</h3>
+    <p>Plan jest już <strong>projektem razem z grafikiem dyżurów</strong>. W planie nauczyciela dyżur pokazany jest jako osobny wiersz przerwy (godzina, liczba minut, miejsce), a przy nazwisku – łączny czas i liczba dyżurów w tygodniu. Zestawienia dla poszczególnych miejsc znajdują się w menu w sekcji <strong>Miejsca dyżurów</strong>.</p>
+    <p>Na długich przerwach (10-minutowej przed 4. lekcją i 15-minutowej przed 6. lekcją) dochodzą <strong>dodatkowe dyżury na boisku szkolnym („boisko szkolne wsparcie”)</strong>. Są one związane z poprawą bezpieczeństwa uczniów na boisku szkolnym. Na boisko i bramkę w czasie długich przerw mogą być wyznaczeni nauczyciele z całej szkoły.</p>
+    <p>Dyżury rozłożyłem możliwie równomiernie w tygodniu i proporcjonalnie do liczby godzin, przede wszystkim na piętrze, na którym prowadzą Państwo lekcje przed przerwą lub po niej. Nauczyciele prowadzący trzygodzinne bloki wychowania fizycznego nie mają dyżurów w trakcie bloku.</p>
+    <p>Jeśli zauważą Państwo w grafiku dyżurów błąd lub kolizję, proszę o informację w wiadomości przez dziennik.</p>
     <p><em>Plan oddziału, nauczyciela lub sali wyświetli się po wybraniu go z menu.</em></p>
 </section>
 <table class="plan" id="1CA">
@@ -25823,7 +25958,569 @@
     </tr>
     </tbody>
 </table>
+<table class="plan duty-location-plan" id="dyzur-bramka-wejsciowa">
+    <caption>Dyżury: bramka wejściowa</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KS">Krystyna Stępień <span>(KS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KR">Marcin Kruk <span>(KR)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SD">Sławomir Dalach <span>(SD)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-boisko-szkolne">
+    <caption>Dyżury: boisko szkolne</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">2</td>
+        <td class="t duty-break-time">8:45 – 8:50<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KS">Krystyna Stępień <span>(KS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">3</td>
+        <td class="t duty-break-time">9:35 – 9:40<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KS">Krystyna Stępień <span>(KS)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WB">Wojciech Biczysko <span>(WB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Re">Renata Marzec <span>(Re)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KS">Krystyna Stępień <span>(KS)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Dn">Donata Staliś <span>(Dn)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KS">Krystyna Stępień <span>(KS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#RJ">Julita Rejno <span>(RJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#RJ">Julita Rejno <span>(RJ)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KW">Kamil Wójcik <span>(KW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">9</td>
+        <td class="t duty-break-time">14:50 – 14:55<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KR">Marcin Kruk <span>(KR)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">10</td>
+        <td class="t duty-break-time">15:40 – 15:45<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#So">Anna Sobczak <span>(So)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">11</td>
+        <td class="t duty-break-time">16:30 – 16:35<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#RJ">Julita Rejno <span>(RJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-boisko-szkolne-wsparcie">
+    <caption>Dyżury: boisko szkolne wsparcie</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Re">Renata Marzec <span>(Re)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-parter">
+    <caption>Dyżury: parter</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">1</td>
+        <td class="t duty-break-time">7:50 – 8:00<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">2</td>
+        <td class="t duty-break-time">8:45 – 8:50<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">3</td>
+        <td class="t duty-break-time">9:35 – 9:40<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MP">Małgorzata Pietrycha <span>(MP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EO">Ewa Ostrowska <span>(EO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KK">Katarzyna Świerzewicz <span>(KK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#LN">Lidia Nestoruk <span>(LN)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EM">Edyta Jaworska <span>(EM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KK">Katarzyna Świerzewicz <span>(KK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BK">Beata Krzemińska <span>(BK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KR">Marcin Kruk <span>(KR)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#JA">Agnieszka Jastrzębska- Majtyka <span>(JA)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">9</td>
+        <td class="t duty-break-time">14:50 – 14:55<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SD">Sławomir Dalach <span>(SD)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">10</td>
+        <td class="t duty-break-time">15:40 – 15:45<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EO">Ewa Ostrowska <span>(EO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Gt">Anna Galert <span>(Gt)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WB">Wojciech Biczysko <span>(WB)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">11</td>
+        <td class="t duty-break-time">16:30 – 16:35<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SD">Sławomir Dalach <span>(SD)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#IL">Iwona Leńczowska <span>(IL)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#PS">ks. Paweł Stypa <span>(PS)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">12</td>
+        <td class="t duty-break-time">17:20 – 17:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#RJ">Julita Rejno <span>(RJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EO">Ewa Ostrowska <span>(EO)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">13</td>
+        <td class="t duty-break-time">18:10 – 18:15<span>5 min</span></td>
+        <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KY">Krzysztof Krystek <span>(KY)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KY">Krzysztof Krystek <span>(KY)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">14 (po 13. lekcji)</td>
+        <td class="t duty-break-time">19:00 – 19:05<span>5 min</span></td>
+        <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KR">Marcin Kruk <span>(KR)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-1-pietro">
+    <caption>Dyżury: 1 piętro</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">1</td>
+        <td class="t duty-break-time">7:50 – 8:00<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">2</td>
+        <td class="t duty-break-time">8:45 – 8:50<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MZ">Magdalena Zaleska <span>(MZ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">3</td>
+        <td class="t duty-break-time">9:35 – 9:40<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WB">Wojciech Biczysko <span>(WB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WB">Wojciech Biczysko <span>(WB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MZ">Magdalena Zaleska <span>(MZ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Bp">Bożena Piątek-Pawłowska <span>(Bp)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MZ">Magdalena Zaleska <span>(MZ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MZ">Magdalena Zaleska <span>(MZ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Bp">Bożena Piątek-Pawłowska <span>(Bp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MZ">Magdalena Zaleska <span>(MZ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Kj">Marcin Kopij <span>(Kj)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Bp">Bożena Piątek-Pawłowska <span>(Bp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WK">Waldemar Kaczorowski <span>(WK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">9</td>
+        <td class="t duty-break-time">14:50 – 14:55<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MC">Marcin Cieśla <span>(MC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#WB">Wojciech Biczysko <span>(WB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">10</td>
+        <td class="t duty-break-time">15:40 – 15:45<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KE">Katarzyna Derezińska <span>(KE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MF">Małgorzata Fiodorów <span>(MF)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Bp">Bożena Piątek-Pawłowska <span>(Bp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SE">Eleonora Smirnow-Zehman <span>(SE)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">11</td>
+        <td class="t duty-break-time">16:30 – 16:35<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#UM">Magdalena Ulanowska <span>(UM)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DK">Krystyna Dalach <span>(DK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Bp">Bożena Piątek-Pawłowska <span>(Bp)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">12</td>
+        <td class="t duty-break-time">17:20 – 17:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#SM">Sylwia Mikołajczak <span>(SM)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">13</td>
+        <td class="t duty-break-time">18:10 – 18:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KY">Krzysztof Krystek <span>(KY)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">14 (po 13. lekcji)</td>
+        <td class="t duty-break-time">19:00 – 19:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KY">Krzysztof Krystek <span>(KY)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-2-pietro">
+    <caption>Dyżury: 2 piętro</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">1</td>
+        <td class="t duty-break-time">7:50 – 8:00<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">2</td>
+        <td class="t duty-break-time">8:45 – 8:50<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EK">Ewelina Krycia <span>(EK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Re">Renata Marzec <span>(Re)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KK">Katarzyna Świerzewicz <span>(KK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">3</td>
+        <td class="t duty-break-time">9:35 – 9:40<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KK">Katarzyna Świerzewicz <span>(KK)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#%C5%81W">Łukasz Wojciechowski <span>(ŁW)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AH">Agnieszka Hudziec <span>(AH)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">9</td>
+        <td class="t duty-break-time">14:50 – 14:55<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KE">Katarzyna Derezińska <span>(KE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#ML">Barbara Małecka <span>(ML)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sp">Karolina Sałdyka <span>(Sp)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">10</td>
+        <td class="t duty-break-time">15:40 – 15:45<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Nm">Magdalena Nowak <span>(Nm)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KE">Katarzyna Derezińska <span>(KE)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">11</td>
+        <td class="t duty-break-time">16:30 – 16:35<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#FA">Anna Filipek <span>(FA)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EO">Ewa Ostrowska <span>(EO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KE">Katarzyna Derezińska <span>(KE)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">12</td>
+        <td class="t duty-break-time">17:20 – 17:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#EO">Ewa Ostrowska <span>(EO)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DP">Paweł Danielewski <span>(DP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BI">Iwona Bujanowska <span>(BI)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">13</td>
+        <td class="t duty-break-time">18:10 – 18:15<span>5 min</span></td>
+        <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Dn">Donata Staliś <span>(Dn)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AS">Alicja Smereka <span>(AS)</span></a></div></td>
+    </tr>
+    </tbody>
+</table>
+<table class="plan duty-location-plan" id="dyzur-3-pietro">
+    <caption>Dyżury: 3 piętro</caption>
+    <thead>
+    <tr>
+        <td class="n duty-break-heading">Przerwa</td>
+        <td class="n duty-time-heading">Godziny</td>
+        <td class="l t">Poniedziałek</td>
+        <td class="l t">Wtorek</td>
+        <td class="l t">Środa</td>
+        <td class="l t">Czwartek</td>
+        <td class="l t">Piątek</td>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td class="l t r duty-break-number">1</td>
+        <td class="t duty-break-time">7:50 – 8:00<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#RJ">Julita Rejno <span>(RJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">2</td>
+        <td class="t duty-break-time">8:45 – 8:50<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MB">Małgorzata Biezmienow <span>(MB)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BC">Bożena Czukiewska <span>(BC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">3</td>
+        <td class="t duty-break-time">9:35 – 9:40<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DS">Dariusz Socha <span>(DS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Dn">Donata Staliś <span>(Dn)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">4</td>
+        <td class="t duty-break-time">10:25 – 10:35<span>10 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DS">Dariusz Socha <span>(DS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BC">Bożena Czukiewska <span>(BC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">5</td>
+        <td class="t duty-break-time">11:20 – 11:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DS">Dariusz Socha <span>(DS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">6</td>
+        <td class="t duty-break-time">12:10 – 12:25<span>15 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AK">Aleksandra Karczmarz <span>(AK)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">7</td>
+        <td class="t duty-break-time">13:10 – 13:15<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MU">Anna Mucha <span>(MU)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">8</td>
+        <td class="t duty-break-time">14:00 – 14:05<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AO">Anna Kosin <span>(AO)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#PM">Paweł Młynarczyk <span>(PM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BC">Bożena Czukiewska <span>(BC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MG">Mariola Granatowska <span>(MG)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">9</td>
+        <td class="t duty-break-time">14:50 – 14:55<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#DS">Dariusz Socha <span>(DS)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#PM">Paweł Młynarczyk <span>(PM)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AM">Anna Misiąg <span>(AM)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">10</td>
+        <td class="t duty-break-time">15:40 – 15:45<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#AJ">Joanna Antoszewska <span>(AJ)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#BC">Bożena Czukiewska <span>(BC)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td>
+    </tr>
+    <tr>
+        <td class="l t r duty-break-number">11</td>
+        <td class="t duty-break-time">16:30 – 16:35<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#KP">Krzysztof Płatek <span>(KP)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#Sa">Agnieszka Skarupa <span>(Sa)</span></a></div></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#MY">Magdalena Taszycka <span>(MY)</span></a></div></td>
+    </tr>
+    <tr class="d">
+        <td class="l t r duty-break-number">12</td>
+        <td class="t duty-break-time">17:20 – 17:25<span>5 min</span></td>
+        <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#PM">Paweł Młynarczyk <span>(PM)</span></a></div></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell"><span class="duty-empty">—</span></td> <td class="l t duty-location-cell has-duty"><div class="duty-person"><a href="#PM">Paweł Młynarczyk <span>(PM)</span></a></div></td>
+    </tr>
+    </tbody>
+</table>
 <footer>Plan obowiązuje od: 14.12.2026</footer>
+<script id="duty-schedule-data" type="application/json">{"generatedAt": "2026-12-09", "status": "projekt", "firstBreakAssumption": "Przerwa 1: 7:50-8:00 (10 min).", "teachers": [{"short": "AH", "id": "AH", "name": "Agnieszka Hudziec", "totalMinutes": 65, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 3, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}]}, {"short": "JA", "id": "JA", "name": "Agnieszka Jastrzębska- Majtyka", "totalMinutes": 45, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "Sa", "id": "Sa", "name": "Agnieszka Skarupa", "totalMinutes": 60, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 1, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "AK", "id": "AK", "name": "Aleksandra Karczmarz", "totalMinutes": 75, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "AS", "id": "AS", "name": "Alicja Smereka", "totalMinutes": 55, "dutyCount": 7, "duties": [{"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 13, "time": "18:10 – 18:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "FA", "id": "FA", "name": "Anna Filipek", "totalMinutes": 55, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 3, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "Gt", "id": "Gt", "name": "Anna Galert", "totalMinutes": 35, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "AO", "id": "AO", "name": "Anna Kosin", "totalMinutes": 40, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "AM", "id": "AM", "name": "Anna Misiąg", "totalMinutes": 50, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "MU", "id": "MU", "name": "Anna Mucha", "totalMinutes": 50, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "So", "id": "So", "name": "Anna Sobczak", "totalMinutes": 35, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 2, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}]}, {"short": "ML", "id": "ML", "name": "Barbara Małecka", "totalMinutes": 50, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 1, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "BK", "id": "BK", "name": "Beata Krzemińska", "totalMinutes": 45, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "BC", "id": "BC", "name": "Bożena Czukiewska", "totalMinutes": 25, "dutyCount": 4, "duties": [{"day": 3, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "Bp", "id": "Bp", "name": "Bożena Piątek-Pawłowska", "totalMinutes": 30, "dutyCount": 5, "duties": [{"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "DS", "id": "DS", "name": "Dariusz Socha", "totalMinutes": 25, "dutyCount": 4, "duties": [{"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "Dn", "id": "Dn", "name": "Donata Staliś", "totalMinutes": 25, "dutyCount": 3, "duties": [{"day": 2, "breakNumber": 13, "time": "18:10 – 18:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "EM", "id": "EM", "name": "Edyta Jaworska", "totalMinutes": 60, "dutyCount": 7, "duties": [{"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 4, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}]}, {"short": "SE", "id": "SE", "name": "Eleonora Smirnow-Zehman", "totalMinutes": 45, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "EO", "id": "EO", "name": "Ewa Ostrowska", "totalMinutes": 25, "dutyCount": 5, "duties": [{"day": 1, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "EK", "id": "EK", "name": "Ewelina Krycia", "totalMinutes": 70, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 3, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "BI", "id": "BI", "name": "Iwona Bujanowska", "totalMinutes": 50, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 1, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 4, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "IL", "id": "IL", "name": "Iwona Leńczowska", "totalMinutes": 45, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 1, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "AJ", "id": "AJ", "name": "Joanna Antoszewska", "totalMinutes": 40, "dutyCount": 6, "duties": [{"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 2, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}]}, {"short": "RJ", "id": "RJ", "name": "Julita Rejno", "totalMinutes": 30, "dutyCount": 5, "duties": [{"day": 1, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "KW", "id": "KW", "name": "Kamil Wójcik", "totalMinutes": 45, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "Sp", "id": "Sp", "name": "Karolina Sałdyka", "totalMinutes": 55, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "KE", "id": "KE", "name": "Katarzyna Derezińska", "totalMinutes": 20, "dutyCount": 4, "duties": [{"day": 1, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "KK", "id": "KK", "name": "Katarzyna Świerzewicz", "totalMinutes": 45, "dutyCount": 4, "duties": [{"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "DK", "id": "DK", "name": "Krystyna Dalach", "totalMinutes": 50, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 2, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 4, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 5, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "KS", "id": "KS", "name": "Krystyna Stępień", "totalMinutes": 25, "dutyCount": 5, "duties": [{"day": 1, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "KY", "id": "KY", "name": "Krzysztof Krystek", "totalMinutes": 20, "dutyCount": 4, "duties": [{"day": 1, "breakNumber": 13, "time": "18:10 – 18:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 14, "time": "19:00 – 19:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 13, "time": "18:10 – 18:15", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 13, "time": "18:10 – 18:15", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "KP", "id": "KP", "name": "Krzysztof Płatek", "totalMinutes": 45, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 1, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "LN", "id": "LN", "name": "Lidia Nestoruk", "totalMinutes": 50, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "Nm", "id": "Nm", "name": "Magdalena Nowak", "totalMinutes": 65, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 1, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}]}, {"short": "MY", "id": "MY", "name": "Magdalena Taszycka", "totalMinutes": 65, "dutyCount": 7, "duties": [{"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "UM", "id": "UM", "name": "Magdalena Ulanowska", "totalMinutes": 55, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "MZ", "id": "MZ", "name": "Magdalena Zaleska", "totalMinutes": 40, "dutyCount": 5, "duties": [{"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "MC", "id": "MC", "name": "Marcin Cieśla", "totalMinutes": 40, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}, {"short": "Kj", "id": "Kj", "name": "Marcin Kopij", "totalMinutes": 35, "dutyCount": 6, "duties": [{"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "KR", "id": "KR", "name": "Marcin Kruk", "totalMinutes": 20, "dutyCount": 4, "duties": [{"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 3, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 14, "time": "19:00 – 19:05", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "MG", "id": "MG", "name": "Mariola Granatowska", "totalMinutes": 40, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 3, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}, {"day": 5, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "MB", "id": "MB", "name": "Małgorzata Biezmienow", "totalMinutes": 30, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 2, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "MF", "id": "MF", "name": "Małgorzata Fiodorów", "totalMinutes": 45, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 1, "time": "7:50 – 8:00", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "MP", "id": "MP", "name": "Małgorzata Pietrycha", "totalMinutes": 45, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 3, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}]}, {"short": "DP", "id": "DP", "name": "Paweł Danielewski", "totalMinutes": 50, "dutyCount": 8, "duties": [{"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 1, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 5, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "PM", "id": "PM", "name": "Paweł Młynarczyk", "totalMinutes": 20, "dutyCount": 4, "duties": [{"day": 1, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 2, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 4, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}, {"day": 5, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "3 piętro", "placeShort": "3 piętro"}]}, {"short": "Re", "id": "Re", "name": "Renata Marzec", "totalMinutes": 25, "dutyCount": 3, "duties": [{"day": 3, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "boisko szkolne wsparcie", "placeShort": "boisko szkolne wsparcie"}]}, {"short": "SM", "id": "SM", "name": "Sylwia Mikołajczak", "totalMinutes": 35, "dutyCount": 7, "duties": [{"day": 1, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 1, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 4, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 4, "breakNumber": 12, "time": "17:20 – 17:25", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 3, "time": "9:35 – 9:40", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "SD", "id": "SD", "name": "Sławomir Dalach", "totalMinutes": 15, "dutyCount": 3, "duties": [{"day": 1, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 2, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "bramka wejściowa", "placeShort": "bramka wejściowa"}]}, {"short": "WK", "id": "WK", "name": "Waldemar Kaczorowski", "totalMinutes": 40, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 1, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 2, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 6, "time": "12:10 – 12:25", "minutes": 15, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}]}, {"short": "WB", "id": "WB", "name": "Wojciech Biczysko", "totalMinutes": 35, "dutyCount": 5, "duties": [{"day": 1, "breakNumber": 5, "time": "11:20 – 11:25", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 4, "time": "10:25 – 10:35", "minutes": 10, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 4, "breakNumber": 9, "time": "14:50 – 14:55", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 5, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "PS", "id": "PS", "name": "ks. Paweł Stypa", "totalMinutes": 5, "dutyCount": 1, "duties": [{"day": 5, "breakNumber": 11, "time": "16:30 – 16:35", "minutes": 5, "place": "parter", "placeShort": "parter"}]}, {"short": "ŁW", "id": "%C5%81W", "name": "Łukasz Wojciechowski", "totalMinutes": 30, "dutyCount": 6, "duties": [{"day": 1, "breakNumber": 2, "time": "8:45 – 8:50", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 1, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}, {"day": 2, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "1 piętro", "placeShort": "1 piętro"}, {"day": 3, "breakNumber": 7, "time": "13:10 – 13:15", "minutes": 5, "place": "2 piętro", "placeShort": "2 piętro"}, {"day": 4, "breakNumber": 8, "time": "14:00 – 14:05", "minutes": 5, "place": "parter", "placeShort": "parter"}, {"day": 5, "breakNumber": 10, "time": "15:40 – 15:45", "minutes": 5, "place": "boisko szkolne", "placeShort": "boisko szkolne"}]}]}</script>
+<script type="text/javascript">
+(function() {
+    const dataNode = document.getElementById("duty-schedule-data");
+    if (!dataNode) return;
+
+    const payload = JSON.parse(dataNode.textContent);
+    const teachers = payload.teachers || [];
+
+    function escapeHtml(value) {
+        return String(value || "").replace(/[&<>"']/g, function(char) {
+            return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char];
+        });
+    }
+
+    function getBreakNumber(row) {
+        const firstCell = row.querySelector("td.r");
+        const value = firstCell ? Number(firstCell.textContent.trim()) : NaN;
+        return Number.isFinite(value) ? value : null;
+    }
+
+    function createBreakRow(breakNumber, byBreakAndDay) {
+        const row = document.createElement("tr");
+        row.className = "duty-break-row";
+
+        const labelCell = document.createElement("td");
+        labelCell.className = "l duty-break-marker";
+        labelCell.colSpan = 2;
+        labelCell.textContent = `Przerwa ${breakNumber}`;
+        row.appendChild(labelCell);
+
+        for (let day = 1; day <= 5; day += 1) {
+            const cell = document.createElement("td");
+            cell.className = "l duty-break-slot";
+            cell.colSpan = 2;
+
+            const duties = byBreakAndDay.get(`${day}:${breakNumber}`) || [];
+            if (duties.length) {
+                cell.classList.add("has-duty-note");
+            }
+
+            duties.forEach((duty) => {
+                const note = document.createElement("div");
+                note.className = "duty-note";
+                note.innerHTML = `
+                    <b>Dyżur</b>
+                    <span>${escapeHtml(duty.time)} · ${escapeHtml(duty.minutes)} min · ${escapeHtml(duty.place)}</span>
+                `;
+                cell.appendChild(note);
+            });
+
+            row.appendChild(cell);
+        }
+
+        return row;
+    }
+
+    function annotateTeacher(teacher) {
+        const table = document.getElementById(teacher.id || teacher.short);
+        if (!table) return;
+
+        const caption = table.querySelector("caption");
+        if (caption && !caption.querySelector(".duty-total-badge")) {
+            const badge = document.createElement("span");
+            badge.className = "duty-total-badge";
+            badge.textContent = `Dyżury: ${teacher.totalMinutes} min / ${teacher.dutyCount}`;
+            caption.appendChild(badge);
+        }
+
+        const byBreakAndDay = new Map();
+        for (const duty of teacher.duties || []) {
+            const key = `${duty.day}:${duty.breakNumber}`;
+            if (!byBreakAndDay.has(key)) byBreakAndDay.set(key, []);
+            byBreakAndDay.get(key).push(duty);
+        }
+
+        let maxRow = 0;
+        table.querySelectorAll("tbody tr").forEach((row) => {
+            const n = getBreakNumber(row);
+            if (n && n > maxRow) maxRow = n;
+        });
+        table.querySelectorAll("tbody tr").forEach((row) => {
+            const breakNumber = getBreakNumber(row);
+            if (!breakNumber) return;
+            const hasDutyInBreak = [1, 2, 3, 4, 5].some((day) => byBreakAndDay.has(`${day}:${breakNumber}`));
+            if (!hasDutyInBreak) return;
+            row.parentNode.insertBefore(createBreakRow(breakNumber, byBreakAndDay), row);
+        });
+
+        // przerwa po ostatniej lekcji (np. 14 = po 13. lekcji) – wiersz na końcu tabeli
+        const tbody = table.querySelector("tbody");
+        const late = new Set();
+        for (const duty of teacher.duties || []) if (duty.breakNumber > maxRow) late.add(duty.breakNumber);
+        [...late].sort((a, b) => a - b).forEach((b) => tbody.appendChild(createBreakRow(b, byBreakAndDay)));
+    }
+
+    teachers.forEach(annotateTeacher);
+})();
+</script>
+
 <script type="text/javascript">
 (function() {
     const plans = document.getElementsByClassName("plan");
