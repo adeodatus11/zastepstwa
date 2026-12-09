@@ -28,3 +28,9 @@ pomiaru na telewizorze.
   tymczasowo włączyć domyślnie, a potem wyłączyć.
 - Zdjęcia całego telewizora są niedokładne (perspektywa, czarna ramka strony
   zlewa się z obudową) — mierzyć tylko linijkami na zdjęciu z bliska.
+
+## Plan dyżurów nauczycieli
+
+Zasady układania dyżurów (blok WF, długie przerwy, strefa bliska, sprawiedliwy
+i równomierny podział) i skrypty optymalizacji: [ZASADY_DYZUROW.md](ZASADY_DYZUROW.md),
+`scripts/dyzury/`.
