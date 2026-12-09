@@ -43,6 +43,12 @@ Z mapy szkoły (repozytorium `adeodatus11/nawigacja.szkolamistrzow.info`, `map-d
    w ostateczności.
 5. Jedna osoba — jedno stanowisko na przerwie.
 6. Kadra kierownicza bez dyżurów: FL, MK, MN, Mr.
+7. **Boisko: zawsze mężczyzna** (główny dyżur „boisko szkolne”, na długich przerwach
+   bezwzględnie; wsparcie może pełnić każdy). **Bramka: pierwszeństwo dla mężczyzn**
+   (decyzja użytkownika 09.12.2026). Lista nauczycieli-mężczyzn potwierdzona przez
+   użytkownika jest poza repozytorium (repozytorium publiczne) — plik ze skrótami
+   wskazuje zmienna `DYZURY_MEZCZYZNI` (`optymalizuj.py`, `sprawdz_html.py`).
+   Bez tej listy reguła nie działa — zapytać użytkownika, nie zgadywać z imion.
 
 ## Zapotrzebowanie
 

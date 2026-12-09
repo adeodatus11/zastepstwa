@@ -5,6 +5,9 @@ import plan, model
 from model import *
 from urllib.parse import unquote
 html_path, xml_path = sys.argv[1:3]
+import os
+MEN = set(open(os.environ['DYZURY_MEZCZYZNI'], encoding='utf-8').read().split()) if os.environ.get('DYZURY_MEZCZYZNI') else set()
+OUT_MEN = ('boisko szkolne', 'bramka wejściowa')
 T, R, Cl, o = plan.load(html_path)
 les = {(unquote(t), d, p): [(s, r, ','.join(c)) for s, r, c in e] for (t, d, p), e in o.items()}
 names, _, duties = model.load(xml_path)
@@ -34,8 +37,13 @@ for d in range(5):
         for i in range(len(h)):
             for j in range(i + 1, len(h)):
                 (p1, t1), (p2, t2) = h[i], h[j]
+                # zamierzone: mężczyzna na boisku/bramce zamiast kobiety bliżej stanowiska
+                if MEN and ((p1 in OUT_MEN and t1 in MEN and t2 not in MEN) or (p2 in OUT_MEN and t2 in MEN and t1 not in MEN)): continue
                 if f(t1, p2) + f(t2, p1) < f(t1, p1) + f(t2, p2):
                     iss['zamiana pięter'].append(f'{DAYS[d]} przerwa {k}: {t1} {p1} ↔ {t2} {p2}')
+if MEN:
+    iss['boisko bez mężczyzny'] = [f'{DAYS[d]} przerwa {k}' for d, k, p, t in duties if p == 'boisko szkolne' and t not in MEN]
+    iss['_bramka: kobieta (dozwolone)'] = [1 for d, k, p, t in duties if p == 'bramka wejściowa' and t not in MEN]
 for k, v in iss.items():
     print(f'{k}: {len(v)}')
     if not k.startswith('_'): [print('   ', x) for x in v]
