@@ -50,7 +50,18 @@
             color: #222; line-height: 1.5;
             h2 { margin: 0 0 .5em; font-size: 120%; }
             p { margin: .5em 0; }
+            summary { cursor: pointer; list-style: none; }
+            summary::-webkit-details-marker { display: none; }
+            summary h2 { display: inline; margin: 0; }
+            summary h2::before { content: "▸ "; }
+            .rozwin { display: block; margin-top: .2em; font-size: 90%; color: #6b5800; }
+            summary:hover .rozwin { text-decoration: underline; }
         }
+        details.uwaga { padding-block: .6em; }
+        details.uwaga[open] { padding-block: 1em; }
+        details.uwaga[open] summary h2::before { content: "▾ "; }
+        details.uwaga[open] .rozwin { display: none; }
+        details.uwaga[open] summary { margin-bottom: .5em; }
         @media (max-width: 700px) {
             nav { position: static; width: auto; height: auto; padding-inline: 16px; }
             main { margin-left: 0; padding-inline: 16px; }
@@ -349,8 +360,8 @@
     <div></div>
 </nav>
 <main>
-<section class="uwaga">
-    <h2>Ostateczna wersja planu na okres 14.12.2026 – 31.01.2027</h2>
+<details class="uwaga">
+    <summary><h2>Ostateczna wersja planu na okres 14.12.2026 – 31.01.2027</h2> <span class="rozwin">komunikat i informacje o dyżurach – kliknij, aby rozwinąć</span></summary>
     <p>Szanowni Państwo,</p>
     <p>ze względu na okoliczności niezależne ode mnie przekazuję kolejną, ostateczną na ten okres wersję planu lekcji.</p>
     <p>Dziękuję wszystkim Państwu, którzy na bieżąco odczytywali wiadomości i informowali mnie o zmianach swojej dostępności. Proszę, aby każdą taką zmianę zgłaszać mi jak najszybciej w wiadomości przez dziennik. Przy układaniu planu dla ponad 60 nauczycieli wczesne zgłoszenia pomagają ograniczyć późniejsze zmiany i zapewnić nam wszystkim większą przewidywalność.</p>
@@ -364,7 +375,7 @@
     <p>Dyżury rozłożyłem możliwie równomiernie w tygodniu i proporcjonalnie do liczby godzin, przede wszystkim na piętrze, na którym prowadzą Państwo lekcje przed przerwą lub po niej. Nauczyciele prowadzący trzygodzinne bloki wychowania fizycznego nie mają dyżurów w trakcie bloku.</p>
     <p>Jeśli zauważą Państwo w grafiku dyżurów błąd lub kolizję, proszę o informację w wiadomości przez dziennik.</p>
     <p><em>Plan oddziału, nauczyciela lub sali wyświetli się po wybraniu go z menu.</em></p>
-</section>
+</details>
 <table class="plan" id="1CA">
     <caption>1CA</caption>
     <thead>
