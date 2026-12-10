@@ -23,13 +23,15 @@ WF_SHARE = 0.5          # nauczyciel WF: co najmniej połowa jego lekcji to wych
 # {"XX": {"bez_po_ostatniej": true}, "YY": {"od_przerwy": {"1": 7}}}
 #   bez_po_ostatniej — żadnego dyżuru po ostatniej lekcji dnia;
 #   od_przerwy — w dniu (0 = poniedziałek) najwcześniejsza przerwa, na której może mieć dyżur;
-#   zablokuj — dyżury tej osoby zostają dokładnie jak w grafiku wejściowym (już z nią uzgodnione).
+#   zablokuj — dyżury tej osoby zostają dokładnie jak w grafiku wejściowym (już z nią uzgodnione);
+#   dwor_bez_limitu — może mieć dowolnie dużo (także wyłącznie) dyżurów na zewnątrz.
 # Klucz "_zablokowane": [[dzień, przerwa, stanowisko, skrót], ...] — pojedyncze dyżury bez zmian.
 PREFS = json.load(open(os.environ['DYZURY_PROSBY'], encoding='utf-8')) if os.environ.get('DYZURY_PROSBY') else {}
 
 
 LOCKED_PEOPLE = {t for t, pr in PREFS.items() if isinstance(pr, dict) and pr.get('zablokuj')}
 LOCKED = {(d, k, p): t for d, k, p, t in PREFS.get('_zablokowane', [])}
+OUTDOOR_FREE = {t for t, pr in PREFS.items() if isinstance(pr, dict) and pr.get('dwor_bez_limitu')}
 
 
 def pref_ok(lessons, t, d, k):
@@ -112,7 +114,7 @@ def optimize(lessons, duties, iters=1_500_000, seed=1, start_from_current=False,
         f = (W['fair'] / 25 if FAIR_MINUTES else W['fair']) * (m - target[t]) ** 2
         ideal = n / max(1, days[t])
         dd = sum(W['day'] * (dcnt[(t, d)] - ideal) ** 2 for d in range(5) if (t, d) in in_school)
-        if t not in wf and n:
+        if t not in wf and t not in OUTDOOR_FREE and n:
             # minuty na zewnątrz ponad połowę normy minut (nie połowę bieżących dyżurów:
             # dokładanie dyżurów w szkole nie może „poprawiać” proporcji), w jednostkach 5 min
             excess = max(0.0, omin[t] - 0.5 * target[t]) / 5

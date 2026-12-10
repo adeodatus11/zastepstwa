@@ -56,7 +56,9 @@ Z mapy szkoły (repozytorium `adeodatus11/nawigacja.szkolamistrzow.info`, `map-d
    spoza WF nie dyżuruje wyłącznie na zewnątrz (boisko, wsparcie, bramka). Minuty na
    zewnątrz najwyżej ok. połowy jego normy minut. Limit liczony od normy, nie od bieżącej
    liczby dyżurów, żeby nie „poprawiać” proporcji dokładaniem dyżurów w szkole. WF-iści
-   (co najmniej połowa lekcji to WF) bez limitu: biorą boisko, gdy się da.
+   (co najmniej połowa lekcji to WF) bez limitu: biorą boisko, gdy się da. Bez limitu
+   także osoby wskazane przez użytkownika (10.12.2026: cztery osoby), oznaczone w pliku
+   próśb (reguła 10) kluczem `dwor_bez_limitu`.
    Ograniczenie: na zewnątrz jest tylko ok. 27% wszystkich dyżurów, a boisko (49 dyżurów
    w tygodniu) wymaga mężczyzny. Mężczyźni spoza WF mają więc ok. połowy dyżurów na dworze,
    a bramka przechodzi głównie na kobiety. Reguła 9 ma pierwszeństwo przed
