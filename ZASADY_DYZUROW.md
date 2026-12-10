@@ -52,6 +52,19 @@ Z mapy szkoły (repozytorium `adeodatus11/nawigacja.szkolamistrzow.info`, `map-d
 8. **Osoby bez dyżurów na zewnątrz** (boisko, wsparcie, bramka) — wskazane przez
    użytkownika (pierwsza: 09.12.2026). Lista poza repozytorium, zmienna `DYZURY_BEZ_ZEWN`
    (plik ze skrótami). Dyżury piętrowe bez ograniczeń.
+9. **Dwór i szkoła mniej więcej po połowie** (decyzja użytkownika 10.12.2026). Nauczyciel
+   spoza WF nie dyżuruje wyłącznie na zewnątrz (boisko, wsparcie, bramka). Minuty na
+   zewnątrz najwyżej ok. połowy jego normy minut. Limit liczony od normy, nie od bieżącej
+   liczby dyżurów, żeby nie „poprawiać” proporcji dokładaniem dyżurów w szkole. WF-iści
+   (co najmniej połowa lekcji to WF) bez limitu: biorą boisko, gdy się da.
+   Ograniczenie: na zewnątrz jest tylko ok. 27% wszystkich dyżurów, a boisko (49 dyżurów
+   w tygodniu) wymaga mężczyzny. Mężczyźni spoza WF mają więc ok. połowy dyżurów na dworze,
+   a bramka przechodzi głównie na kobiety. Reguła 9 ma pierwszeństwo przed
+   „pierwszeństwem mężczyzn na bramce” z reguły 7.
+10. **Prośby nauczycieli** (np. brak dyżuru po ostatniej lekcji, dojazd w danym dniu).
+    Plik JSON poza repozytorium, zmienna `DYZURY_PROSBY` (format w `optymalizuj.py`).
+    Uzgodnione dyżury blokuje się w tym pliku (`zablokuj`, `_zablokowane`), żeby kolejna
+    optymalizacja ich nie zmieniła. Bez tego pliku zapytać użytkownika o aktualne prośby.
 
 ## Zapotrzebowanie
 
@@ -98,6 +111,21 @@ python3 scripts/dyzury/optymalizuj_html.py PLAN.html DYZURY.xml wynik.json 40000
 
 Pojedynczą kolizję naprawiać zamianą dyżurów między dwiema osobami (bez zmiany ich
 obciążenia); przy większych zmianach przeliczyć całość (kilka ziaren, najmniejszy koszt).
+
+Poprawki **opublikowanego** projektu (nauczyciele już go widzieli) robić lokalnie: start
+od obecnego grafiku, kara za każde przestawienie dyżuru (np. 6). Porównać kilka kar i
+ziaren: liczba zmian a spełnienie reguł.
+
+```bash
+python3 scripts/dyzury/optymalizuj_html.py PLAN.html DYZURY.xml wynik.json 1500000 2 lokalnie 6
+python3 scripts/dyzury/eksport.py DYZURY.xml wynik.json plan.xlsx plan.xml   # arkusz „Zmiany” względem DYZURY.xml
+python3 scripts/dyzury/sprawdz_html.py PLAN.html plan.xml
+python3 scripts/dyzury/aktualizuj_strone.py public/plan-lekcji-…-projekt.html plan.xml
+```
+
+`aktualizuj_strone.py` podmienia na stronie tylko tabele miejsc dyżurów i dane
+`duty-schedule-data` (resztę strony zostawia). Uruchomiony z obecnym XML-em
+odtwarza stronę bajt w bajt, co jest dobrą kontrolą przed podmianą.
 
 ## Strona projektu planu
 
