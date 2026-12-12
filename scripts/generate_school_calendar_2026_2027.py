@@ -228,7 +228,7 @@ def detect_category(text: str) -> tuple[str, list[str], str]:
         if category == "general":
             category = "holiday"
         tags.add("wolne")
-    if "bs ii" in lower or "bs2st" in lower or "bs ii st." in lower:
+    if any(token in lower for token in ["bs ii", "bs2st", "branżowa szkoła ii stopnia", "branżowej szkoły ii stopnia"]):
         tags.add("bs2")
     if any(token in lower for token in ["wymagający wyjaśnienia", "wymaga doprecyzowania", "wymagający doprecyzowania"]):
         tags.add("doprecyzowanie")
@@ -246,6 +246,10 @@ def detect_audience(text: str, role_key: str) -> str:
         return "5TFB i BS II stopnia"
     if "klasy 1-5 technikum" in lower and "klasy 1-3 bs i st." in lower:
         return "technikum i BS I stopnia"
+    if "klasy 1-5 technikum" in lower and "bs ii" in lower:
+        return "technikum i BS II stopnia"
+    if lower.startswith("klasy 1-3 bs i st."):
+        return "BS I stopnia"
     if "klasy 1-4 technikum" in lower and "klasy 1-3 bs i st." in lower:
         return "technikum i BS I stopnia"
     if "klasy 1-4 technikum" in lower or "klasy 1-5 technikum" in lower:

@@ -139,7 +139,9 @@ export async function init() {
       category = get("category").value;
     const filtered = events.filter(
       (e) =>
-        (category === "all" || e.category === category) &&
+        (category === "all" ||
+          e.category === category ||
+          (category === "bs2" && (e.tags || []).includes("bs2"))) &&
         (!onlyConfirmation || e.extendedProps?.needsConfirmation) &&
         norm(e.title + " " + (e.extendedProps?.description || "")).includes(
           norm(get("event-search").value),
