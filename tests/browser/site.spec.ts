@@ -68,7 +68,7 @@ test("Mobile selection, day/week, changes, saved teacher, preserved URL and relo
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -107,10 +107,10 @@ test("Future invalid period, weekend, empty search and keyboard menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2027-01-01");
+  await page.goto("/plan.html?date=2027-02-01");
   await expect(page.locator("#validity")).toContainText("poza okresem");
   await expect(page.locator(".lesson")).toHaveCount(0);
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator(".lesson")).toHaveCount(0);
   await page.locator("#selector-summary").click();
@@ -159,7 +159,7 @@ test("Read failure retains last snapshot and recovery works", async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -299,7 +299,7 @@ test("TV after the last substitution shows the next day with a title", async ({
 test("Text zoom 200% remains inside viewport, print retains schedule", async ({
   page,
 }) => {
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -337,7 +337,7 @@ test("Calendar search, confirmation filter, paginated list and same-day meeting"
 test("Old plan entrypoints retain their semantics after another selection", async ({
   page,
 }) => {
-  await page.goto("/plan.html?type=teacher&date=2026-09-07&mode=base");
+  await page.goto("/plan.html?type=teacher&date=2026-12-14&mode=base");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -395,7 +395,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=changes",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=changes",
   );
   await expect(page.locator(".day-heading")).toHaveCount(5);
   await expect(page.locator(".break-chip")).not.toHaveCount(0);
@@ -429,7 +429,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
     "aria-pressed",
     "true",
   );
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator("#schedule")).toContainText(
     "Brak zastępstw dyżurów",
@@ -512,7 +512,7 @@ test("Plan links open class, room and teacher plans; print heading names the pla
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=base",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=base",
   );
   await expect(page.locator(".timetable")).toBeVisible();
   const teacher = (await page.locator("#selection-title").textContent())!;
@@ -540,4 +540,134 @@ test("Plan links open class, room and teacher plans; print heading names the pla
   await page.goBack();
   await expect(page.locator("#selection-title")).toHaveText(teacher);
   await expect(page.locator("#entity-type")).toHaveValue("teacher");
+});
+
+test("Hidden /raport lists the registry, is noindex and nothing links to it", async ({
+  page,
+}) => {
+  const registry: {
+    plik: string;
+    tytul: string;
+    stan: string;
+    opis?: string;
+  }[] = JSON.parse(fs.readFileSync("src/content/raporty.json", "utf8"));
+  // Adres z ukośnikiem i bez niego oraz plik strony dają ten sam widok.
+  for (const url of ["/raport", "/raport/", "/raport.html"]) {
+    const response = await page.goto(url);
+    expect(response?.status(), url).toBe(200);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+  }
+  await page.goto("/raport");
+  // Generatory: karta z linkiem; sam generator działa lokalnie, bez sieci.
+  const generators: { plik: string; tytul: string; opis?: string }[] =
+    JSON.parse(fs.readFileSync("src/content/generatory.json", "utf8"));
+  const generatorItems = page.locator("[data-generators] > li");
+  await expect(generatorItems).toHaveCount(generators.length);
+  for (const [i, g] of generators.entries()) {
+    await expect(generatorItems.nth(i)).toContainText(g.tytul);
+    await expect(
+      generatorItems.nth(i).getByRole("link", { name: "Otwórz generator" }),
+    ).toHaveAttribute("href", `/raport/${g.plik}`);
+  }
+  for (const g of generators) {
+    const errors: string[] = [];
+    const generatorPage = await page.context().newPage();
+    generatorPage.on("pageerror", (e) => errors.push(e.message));
+    const response = await generatorPage.goto(`/raport/${g.plik}`);
+    expect(response?.status()).toBe(200);
+    await expect(generatorPage.locator("h1")).toContainText("Generator");
+    expect(
+      await generatorPage.locator('input[type="file"]').count(),
+    ).toBeGreaterThan(0);
+    // CSP generatora (default-src 'none') blokuje każde połączenie z siecią.
+    const blocked = await generatorPage.evaluate(() =>
+      fetch("/data/manifest.json").then(
+        () => false,
+        () => true,
+      ),
+    );
+    expect(blocked).toBe(true);
+    expect(errors).toEqual([]);
+    await generatorPage.close();
+  }
+  if (!registry.length) {
+    await expect(page.locator("[data-reports-empty]")).toBeVisible();
+  } else {
+    const newest = [...registry].sort(
+      (a, b) => b.stan.localeCompare(a.stan) || a.tytul.localeCompare(b.tytul),
+    );
+    const items = page.locator("[data-reports] > li");
+    await expect(items).toHaveCount(newest.length);
+    for (const [i, report] of newest.entries()) {
+      const item = items.nth(i);
+      await expect(item).toContainText(report.tytul);
+      const [y, m, d] = report.stan.split("-");
+      await expect(item).toContainText(`stan na ${d}.${m}.${y}`);
+      if (report.opis) await expect(item).toContainText(report.opis);
+      await expect(item.getByRole("link", { name: "Otwórz" })).toHaveAttribute(
+        "href",
+        `/raport/${report.plik}`,
+      );
+    }
+    // Plik raportu pokazuje formularz hasła — hasła nie wpisujemy.
+    await items.first().getByRole("link", { name: "Otwórz" }).click();
+    await expect(page).toHaveURL(new RegExp(`/raport/${newest[0].plik}$`));
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+  }
+  // Raport nie jest nigdzie podlinkowany: menu, pulpit, przewodnik, mapy stron.
+  for (const name of [...pages, "tv", "rozliczanie-godzin", "aktualnosci"]) {
+    await page.goto(`/${name}.html`);
+    await expect(
+      page.locator('a[href*="raport"]'),
+      `${name} linkuje do /raport`,
+    ).toHaveCount(0);
+  }
+});
+test("Short link /dyzur leads to the supervision page", async ({ page }) => {
+  for (const url of ["/dyzur/", "/dyzur.html"]) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/dyzury-nadzoru\.html$/);
+  }
+  await page.goto("/dyzur/?x=1#kontakt");
+  await expect(page).toHaveURL(/\/dyzury-nadzoru\.html\?x=1#kontakt$/);
+});
+
+test("Hours generator builds the matrix locally from diary exports", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  await expect(page.locator("#plan-info")).toContainText("Plan lekcji od");
+  await page.setInputFiles("#inp", [
+    "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    "tests/fixtures/InformacjeOPrzeniesieniach.xlsx",
+  ]);
+  await expect(page.locator("#files li")).toHaveCount(2);
+  await expect(page.locator("#wynik")).toBeVisible();
+  await expect(page.locator("#od")).toHaveValue("2026-09-28");
+  await expect(page.locator("#do")).toHaveValue("2026-10-04");
+  // Tydzień pn–pt: 5 dni + suma tygodnia + Razem + Plan.
+  await expect(page.locator("#matryca thead th")).toHaveCount(1 + 5 + 1 + 2);
+  expect(await page.locator("#matryca tbody tr").count()).toBeGreaterThan(30);
+  await expect(page.locator("#ostrzezenia")).toContainText(
+    "nie ma zbiorczego zestawienia",
+  );
+  await page.locator("#matryca td.c").first().click();
+  await expect(page.locator("#dlg")).toBeVisible();
+  await page.locator("#dlg-x").click();
+  await page.getByRole("button", { name: "Doraźne" }).click();
+  await expect(page.locator("#widok-opis")).toContainText("Doraźne");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#dl-xlsx").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    "godziny-nauczycieli-2026-09-28-2026-10-04.xlsx",
+  );
+  expect(errors).toEqual([]);
 });

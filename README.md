@@ -41,6 +41,7 @@ Zastępstwa i przeniesienia aktualizuje się przez stronę `/aktualizuj.html`: c
 | Specjaliści | `src/content/specialists.json` — jedyne źródło ich grafiku |
 | Kalendarz | XLSX `sources.calendar`; zakres roku w `calendarFrom`, `calendarTo`, `schoolYear` |
 | Komunikaty | Nowy lub zmieniony plik Markdown w `src/content/aktualnosci/` |
+| Raporty i generatory `/raport` | Zaszyfrowany raport lub generator w `public/raport/` i wpis w `src/content/raporty.json` albo `src/content/generatory.json` — procedury „Nowy raport” i „Generator” niżej |
 
 Pulpit pokazuje pięć najnowszych komunikatów jako zajawki: datę, tytuł i pierwszy akapit skrócony do 180 znaków. Zajawka powstaje automatycznie — pomija powitanie, nagłówki i listy, więc pierwszy pełny akapit wpisu powinien streszczać sprawę. Kliknięcie prowadzi do archiwum `/aktualnosci.html#<nazwa-pliku>`, gdzie wskazany wpis od razu się rozwija. Archiwum trzyma wszystkie komunikaty jako kafelki z zajawką (dwie kolumny od 1200 px); pełną treść rozwija odnośnik „Czytaj całość” i sam adres z kotwicą, bez JavaScriptu — strona archiwum celowo nie ładuje żadnego skryptu. Obrazy (np. kody QR) umieszczaj w `public/` i odwołuj się do nich adresem od `/`.
 
@@ -69,6 +70,7 @@ Dyżury nadzoru po ostatnim tygodniu z arkusza nie są przedstawiane jako aktual
 - `scripts/build/data.mjs`: import, kontrola wejścia, wersjonowane JSON i manifest. Python odpowiada za istniejącą logikę kalendarza.
 - `src/lib/data.ts`: odświeżenie co dwie minuty i po powrocie na kartę, kontrola schematu, ostatnia działająca wersja przy awarii.
 - Wspólny CSS: progi 768 i 1200 px. Na telefonie podstawowy plan jest dzienny; tydzień przewija się wyłącznie we własnym obszarze.
+- Krótkie adresy (np. `/dyzur` → `/dyzury-nadzoru.html`) definiuje `shortLinks` w `astro.config.mjs`; build tworzy dla każdego `nazwa.html` i `nazwa/index.html` z przekierowaniem zachowującym parametry i kotwicę.
 - Stare adresy `.html` pozostają wejściami do nowych widoków. Parametry planu: `type=teacher|class|room|duty`, `id`, `date=YYYY-MM-DD`, `mode=base|changes`, `view=day|week`, opcjonalnie `list=changes`.
 - Nauczyciele, oddziały, sale i miejsca dyżurów w tabeli planu i listach zmian są odnośnikami do ich planów (ta sama data, wersja i widok); „Wstecz” wraca do poprzedniego planu. „Drukuj plan” drukuje bieżący widok na A4 w poziomie z nagłówkiem: czyj to plan, tydzień lub dzień, wersja i data wydruku.
 - Preferowany nauczyciel jest lokalny dla urządzenia. Kontekst planu jest zapamiętywany w sesji. Brak kont użytkowników, service workera i trybu offline.
@@ -99,3 +101,36 @@ Workflow `.github/workflows/site.yml` po pushu na `przebudowa` buduje i sprawdza
 3. Aby kolejne podmiany danych publikowały się automatycznie, ustawić zmienną repozytorium `PUBLISH_PRZEBUDOWA=true`. Domyślnie zmienna jest nieustawiona i push przygotowuje wyłącznie podgląd.
 
 W razie regresji wyłączyć tę zmienną i przywrócić źródło Pages do dotychczasowego `wakacyjny` albo opublikować wcześniejszy zaakceptowany commit nowego serwisu. Nie usuwać blokad Git i nie wykonywać wymuszonego pushu. Błąd budowania lub testów nie uruchamia zadania deploy, więc poprzednie wydanie pozostaje dostępne.
+
+## Nowy raport i generator (`/raport`)
+
+Ukryta strona `/raport` (bez linków w menu, na pulpicie, w przewodniku; `noindex`) wystawia generatory z `src/content/generatory.json` oraz raporty z `src/content/raporty.json` (od najnowszego). Pliki leżą w `public/raport/` i są serwowane bez zmian pod adresem `/raport/<plik>`; adres `/raport` działa z ukośnikiem i bez niego. Zasady prywatności: `PRIVACY.md`, sekcja „Raporty i generatory /raport”.
+
+### Nowy raport
+1. Wygeneruj raport generatorem — plik musi być **zaszyfrowany** (`<html data-szyfr="v1">`, blok `#szyfr`). Nigdy nie dodawaj jawnej wersji i nie zmieniaj zawartości pliku: każda zmiana psuje szyfrogram.
+2. Wrzuć plik do `public/raport/` (np. `rytmika-oceniania-2026-11-29.html`).
+3. Dodaj wpis do `src/content/raporty.json`: `{ "plik": "rytmika-oceniania-2026-11-29.html", "tytul": "Rytmika oceniania i frekwencja", "stan": "2026-11-29", "opis": "…" }`. `stan` to data `RRRR-MM-DD`. Starsze raporty usuń z listy razem z plikiem.
+4. `npm run verify` (build odrzuci plik spoza rejestrów, wpis bez pliku i raport, który nie jest szyfrogramem), a przy zmianie strony także `npm run test:browser`.
+5. Opublikuj jak zwykle (push na `przebudowa`). Hasło przekaż nauczycielom osobną wiadomością — nie umieszczaj go w repozytorium.
+
+### Nowy lub zaktualizowany generator
+Generator to jeden plik HTML zbudowany poza tym repozytorium (źródła i testy: osobny projekt autora). Do serwisu trafia gotowy plik, bez zmian.
+
+1. Wrzuć zbudowany plik do `public/raport/` (np. `generator-raportu.html`; ten sam plik przy aktualizacji nadpisz).
+2. Dodaj wpis do `src/content/generatory.json`: `{ "plik": "…", "tytul": "…", "opis": "…", "bloki": ["plan-domyslny", "szablon", …] }`. `bloki` to identyfikatory bloków `<script type="application/json" id="…">` zawartych w pliku (szablony, plan lekcji) — każdy inny blok JSON build uzna za błąd.
+3. Generator musi mieć CSP blokujące sieć (dokładna wartość w `PRIVACY.md`) i nie może zawierać danych uczniów; kontrola sprawdza to przy buildzie.
+4. `npm run verify`, publikacja jak zwykle.
+
+### Generator raportu godzin (`generator-godzin.html`)
+Wyjątek od reguły „gotowy plik spoza repozytorium”: źródła są tutaj (`src/lib/godziny/`), a plik składa `npm run generator` (`scripts/build/generator-godzin.mjs`) — także przy każdym `npm run build` i `npm run dev`, więc po zmianie planu (`publication.json` → `sources.xml`, `validFrom`, `validTo`) albo kalendarza generator aktualizuje się sam. Po zmianie źródeł albo planu uruchom `npm run generator` i dodaj zbudowany plik do commita (test `tests/godziny.test.mjs` sprawdza, że jest aktualny).
+
+Matryca: wiersze — nauczyciele, kolumny — dni robocze okresu z sumami tygodni. Widoki: **Plan** (godziny z planu), **Do zliczenia** (odbyte + płatne mimo nieodbycia + godziny do zliczenia), **Doraźne** („Dodatkowo płatne”), **Razem**. Zasady (`src/lib/godziny/silnik.mjs`):
+- przeniesienia zmieniają plan dnia, gdy lekcja źródłowa jest w planie nauczyciela;
+- **zastępstwo z przeniesieniem** (w miejsce lekcji nieobecnego nauczyciela wchodzi lekcja innego nauczyciela przeniesiona z innej godziny; dziennik wpisuje przy nieobecnym „Przeniesiona”): nieobecny ma tę lekcję jako nieobecność z powodem z dziennika (np. zwolnienie lekarskie — nie liczy się, wycieczka — liczy się), a przeniesiona lekcja liczy się temu, kto ją prowadzi, w nowym terminie (z pliku przeniesień);
+- nieobecność nauczyciela: wycieczka (opiekun), delegacja, inne obowiązki w szkole — liczy się (art. 35 ust. 3e KN); konferencja, szkolenie — osobno jako doskonalenie; pozostałe powody — nie liczy się;
+- oddział nieobecny (wycieczka) — lekcja liczy się; zastępstwo w tym czasie to „Godzina do zliczenia” (godzina liczy się raz); „Godzin do zliczenia” może być tyle, ile lekcji odwołanych tego dnia, nadmiar to uwaga;
+- praktyki zawodowe (decyzja z 02.12.2026: 3TFA, 3TFB 16.11–11.12.2026) — lekcje z tymi klasami nie liczą się, zastępstwo w tym czasie to „Dodatkowo płatne”; okresy i klasy są w jednym miejscu, `PRACTICE` w `src/lib/update/checks.mjs` (korzysta z nich też kontrola strony aktualizacji) — kolejne praktyki dopisz tam z listą klas;
+- zastępca z własną odbywającą się lekcją — złączenie grup, „Bezpłatne”;
+- forma płatności różna od tej, która wynika z zasad, jest liczona według zasad i trafia do uwag.
+
+Dni wolne dla części oddziałów (np. tylko technikum) generator tylko sygnalizuje. Zajęć indywidualnych nie ma w planie aSc, więc nie są w matrycy planu.
