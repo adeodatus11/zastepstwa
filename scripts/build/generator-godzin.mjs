@@ -81,15 +81,23 @@ const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 export function dane(root = ROOT) {
   const read = (f) => fs.readFileSync(path.join(root, f));
   const config = JSON.parse(read("publication.json"));
-  const plan = planZXml(xmlText(read(config.sources.xml)), DOMParser);
+  // Poprzednie plany (publication.json → previousPlans) zostają w generatorze,
+  // żeby rozliczenia z dni sprzed zmiany planu liczyły się według starego planu.
   const plany = [
-    {
-      od: config.validFrom,
-      do: config.validTo,
-      zrodlo: `od ${pl(config.validFrom)} (${config.sources.xml})`,
-      ...plan,
-    },
-  ];
+    ...(config.previousPlans ?? []).map((p) => ({
+      od: p.validFrom,
+      do: p.validTo,
+      xml: p.xml,
+    })),
+    { od: config.validFrom, do: config.validTo, xml: config.sources.xml },
+  ]
+    .sort((a, b) => a.od.localeCompare(b.od))
+    .map(({ od, do: koniec, xml }) => ({
+      od,
+      do: koniec,
+      zrodlo: `od ${pl(od)} (${xml})`,
+      ...planZXml(xmlText(read(xml)), DOMParser),
+    }));
   // Dni wolne: kalendarz szkoły (wpisy „wolne”) i dni wolne z publication.json.
   const cal = JSON.parse(
     read(`calendar-data-${config.schoolYear.replace("/", "-")}.json`),

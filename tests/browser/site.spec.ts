@@ -68,7 +68,7 @@ test("Mobile selection, day/week, changes, saved teacher, preserved URL and relo
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -107,10 +107,10 @@ test("Future invalid period, weekend, empty search and keyboard menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2027-01-01");
+  await page.goto("/plan.html?date=2027-02-01");
   await expect(page.locator("#validity")).toContainText("poza okresem");
   await expect(page.locator(".lesson")).toHaveCount(0);
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator(".lesson")).toHaveCount(0);
   await page.locator("#selector-summary").click();
@@ -159,7 +159,7 @@ test("Read failure retains last snapshot and recovery works", async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -299,7 +299,7 @@ test("TV after the last substitution shows the next day with a title", async ({
 test("Text zoom 200% remains inside viewport, print retains schedule", async ({
   page,
 }) => {
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -337,7 +337,7 @@ test("Calendar search, confirmation filter, paginated list and same-day meeting"
 test("Old plan entrypoints retain their semantics after another selection", async ({
   page,
 }) => {
-  await page.goto("/plan.html?type=teacher&date=2026-09-07&mode=base");
+  await page.goto("/plan.html?type=teacher&date=2026-12-14&mode=base");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -395,7 +395,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=changes",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=changes",
   );
   await expect(page.locator(".day-heading")).toHaveCount(5);
   await expect(page.locator(".break-chip")).not.toHaveCount(0);
@@ -429,7 +429,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
     "aria-pressed",
     "true",
   );
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator("#schedule")).toContainText(
     "Brak zastępstw dyżurów",
@@ -512,7 +512,7 @@ test("Plan links open class, room and teacher plans; print heading names the pla
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=base",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=base",
   );
   await expect(page.locator(".timetable")).toBeVisible();
   const teacher = (await page.locator("#selection-title").textContent())!;
