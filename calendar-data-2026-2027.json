@@ -1,13 +1,13 @@
 {
   "meta": {
     "schoolYear": "2026/2027",
-    "generatedAt": "2026-11-18T08:40:54",
+    "generatedAt": "2026-12-14T19:30:03",
     "sourceWorkbook": "/home/user/zastepstwa/kalendarz_dzienny_role_2026_2027.xlsx",
-    "totalEvents": 98,
+    "totalEvents": 100,
     "confirmationCount": 2,
     "categoryCounts": {
       "classification": 19,
-      "council": 9,
+      "council": 11,
       "exam": 20,
       "general": 17,
       "holiday": 22,
@@ -803,12 +803,13 @@
       "allDay": true,
       "category": "holiday",
       "tags": [
+        "bs2",
         "wolne"
       ],
       "priority": "normal",
       "audience": "technikum i BS I stopnia",
       "extendedProps": {
-        "description": "KLASY 1-5 TECHNIKUM, KLASY 1-3 BS I st.: dzień wolny od zajęć dydaktycznych",
+        "description": "KLASY 1-5 TECHNIKUM, KLASY 1-3 BS I st.: dzień wolny od zajęć dydaktycznych\nBS II st.: zajęcia według planu – to nie jest dzień wolny dla słuchaczy branżowej szkoły II stopnia.",
         "needsConfirmation": false,
         "sourceNote": ""
       }
@@ -949,7 +950,7 @@
       "priority": "high",
       "audience": "nauczyciele",
       "extendedProps": {
-        "description": "15:00 - RADA PEDAGOGICZNA:\n1) plenarna: podsumowanie I półrocza",
+        "description": "15:00 - RADA PEDAGOGICZNA:\n1) plenarna: podsumowanie I półrocza\n2) szkoleniowa: zachowanie w sytuacjach kryzysowych",
         "needsConfirmation": false,
         "sourceNote": ""
       },
@@ -957,6 +958,40 @@
     },
     {
       "id": "evt-0054",
+      "title": "RADA PEDAGOGICZNA: godz. do ustalenia",
+      "start": "2027-02-10",
+      "allDay": true,
+      "category": "council",
+      "tags": [
+        "rady"
+      ],
+      "priority": "high",
+      "audience": "nauczyciele",
+      "extendedProps": {
+        "description": "RADA PEDAGOGICZNA: godz. do ustalenia\n1) sprawozdanie z nadzoru pedagogicznego",
+        "needsConfirmation": false,
+        "sourceNote": ""
+      }
+    },
+    {
+      "id": "evt-0055",
+      "title": "RADA PEDAGOGICZNA: godz. do ustalenia",
+      "start": "2027-02-17",
+      "allDay": true,
+      "category": "council",
+      "tags": [
+        "rady"
+      ],
+      "priority": "high",
+      "audience": "nauczyciele",
+      "extendedProps": {
+        "description": "RADA PEDAGOGICZNA: godz. do ustalenia\n1) szkoleniowa: pierwsza pomoc",
+        "needsConfirmation": false,
+        "sourceNote": ""
+      }
+    },
+    {
+      "id": "evt-0056",
       "title": "Praktyki zawodowe - klasy 4 technikum",
       "start": "2027-02-22",
       "allDay": true,
@@ -974,7 +1009,7 @@
       "end": "2027-03-20"
     },
     {
-      "id": "evt-0055",
+      "id": "evt-0057",
       "title": "RADA PEDAGOGICZNA:",
       "start": "2027-03-17T15:00:00",
       "allDay": false,
@@ -992,7 +1027,7 @@
       "end": "2027-03-17T16:30:00"
     },
     {
-      "id": "evt-0056",
+      "id": "evt-0058",
       "title": "4 SEMESTR BS II st.: poinformowanie słuchaczy (w tym rodziców niepełnoletnich słuchac...",
       "start": "2027-03-19",
       "allDay": true,
@@ -1010,7 +1045,7 @@
       }
     },
     {
-      "id": "evt-0057",
+      "id": "evt-0059",
       "title": "Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027",
       "start": "2027-03-25",
       "allDay": true,
@@ -1028,7 +1063,7 @@
       "end": "2027-03-31"
     },
     {
-      "id": "evt-0058",
+      "id": "evt-0060",
       "title": "Wielkanoc (Niedziela Wielkanocna) - dzień ustawowo wolny",
       "start": "2027-03-28",
       "allDay": true,
@@ -1045,7 +1080,7 @@
       }
     },
     {
-      "id": "evt-0059",
+      "id": "evt-0061",
       "title": "Poniedziałek Wielkanocny - dzień ustawowo wolny",
       "start": "2027-03-29",
       "allDay": true,
@@ -1062,7 +1097,7 @@
       }
     },
     {
-      "id": "evt-0060",
+      "id": "evt-0062",
       "title": "KLASY 5 TECHNIKUM: wystawienie proponowanych ocen końcowych (maksymalnie do godz. 16:00)",
       "start": "2027-04-09",
       "allDay": true,
@@ -1079,7 +1114,7 @@
       }
     },
     {
-      "id": "evt-0061",
+      "id": "evt-0063",
       "title": "KLASY 5 TECHNIKUM: wychowawcy klas - zebrania z rodzicami",
       "start": "2027-04-09T16:30:00",
       "allDay": false,
@@ -1097,7 +1132,7 @@
       "end": "2027-04-09T18:00:00"
     },
     {
-      "id": "evt-0062",
+      "id": "evt-0064",
       "title": "POZOSTAŁE KLASY: wszyscy nauczyciele - konsultacje dla uczniów, w tym słuchaczy BS II...",
       "start": "2027-04-09T16:30:00",
       "allDay": false,
@@ -1116,7 +1151,7 @@
       "end": "2027-04-09T17:30:00"
     },
     {
-      "id": "evt-0063",
+      "id": "evt-0065",
       "title": "4 SEMESTR BS II st.: egzaminy semestralne 19.04.2027 r. - 27.04.2027 r. (szczegółowy...",
       "start": "2027-04-19",
       "allDay": true,
@@ -1134,7 +1169,7 @@
       }
     },
     {
-      "id": "evt-0064",
+      "id": "evt-0066",
       "title": "Turniej na najlepszego ucznia w zawodzie cukiernik i piekarz",
       "start": "2027-04-20",
       "allDay": true,
@@ -1150,7 +1185,7 @@
       "end": "2027-04-23"
     },
     {
-      "id": "evt-0065",
+      "id": "evt-0067",
       "title": "KLASY 5 TECHNIKUM: wystawienie ocen końcowych",
       "start": "2027-04-22",
       "allDay": true,
@@ -1167,7 +1202,7 @@
       }
     },
     {
-      "id": "evt-0066",
+      "id": "evt-0068",
       "title": "KLASY 5 TECHNIKUM: wychowawcy klas - złożenie zestawienia klasyfikacyjnego",
       "start": "2027-04-26",
       "allDay": true,
@@ -1186,7 +1221,7 @@
       }
     },
     {
-      "id": "evt-0067",
+      "id": "evt-0069",
       "title": "4 SEMESTR BS II st.: złożenie zestawienia klasyfikacyjnego",
       "start": "2027-04-27",
       "allDay": true,
@@ -1203,7 +1238,7 @@
       }
     },
     {
-      "id": "evt-0068",
+      "id": "evt-0070",
       "title": "RADA PEDAGOGICZNA:",
       "start": "2027-04-28T15:00:00",
       "allDay": false,
@@ -1224,7 +1259,7 @@
       "end": "2027-04-28T16:30:00"
     },
     {
-      "id": "evt-0069",
+      "id": "evt-0071",
       "title": "KLASY 5 TECHNIKUM oraz 4 SEMESTR BS II st.: zakończenie roku szkolnego",
       "start": "2027-04-30",
       "allDay": true,
@@ -1242,7 +1277,7 @@
       }
     },
     {
-      "id": "evt-0070",
+      "id": "evt-0072",
       "title": "Międzynarodowe Święto Pracy",
       "start": "2027-05-01",
       "allDay": true,
@@ -1259,7 +1294,7 @@
       }
     },
     {
-      "id": "evt-0071",
+      "id": "evt-0073",
       "title": "Święto Konstytucji 3 Maja",
       "start": "2027-05-03",
       "allDay": true,
@@ -1276,7 +1311,7 @@
       }
     },
     {
-      "id": "evt-0072",
+      "id": "evt-0074",
       "title": "KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych",
       "start": "2027-05-04",
       "allDay": true,
@@ -1294,7 +1329,7 @@
       "end": "2027-05-07"
     },
     {
-      "id": "evt-0073",
+      "id": "evt-0075",
       "title": "matura - język polski",
       "start": "2027-05-04",
       "allDay": true,
@@ -1313,7 +1348,7 @@
       }
     },
     {
-      "id": "evt-0074",
+      "id": "evt-0076",
       "title": "matura - matematyka",
       "start": "2027-05-05",
       "allDay": true,
@@ -1332,7 +1367,7 @@
       }
     },
     {
-      "id": "evt-0075",
+      "id": "evt-0077",
       "title": "matura - języki obce nowożytne",
       "start": "2027-05-06",
       "allDay": true,
@@ -1351,7 +1386,7 @@
       }
     },
     {
-      "id": "evt-0076",
+      "id": "evt-0078",
       "title": "2 SEMESTR BS II st.: poinformowanie słuchaczy (w tym rodziców niepełnoletnich słuchac...",
       "start": "2027-05-07",
       "allDay": true,
@@ -1369,7 +1404,7 @@
       }
     },
     {
-      "id": "evt-0077",
+      "id": "evt-0079",
       "title": "RADA PEDAGOGICZNA:",
       "start": "2027-05-19T15:00:00",
       "allDay": false,
@@ -1388,7 +1423,7 @@
       "end": "2027-05-19T16:30:00"
     },
     {
-      "id": "evt-0078",
+      "id": "evt-0080",
       "title": "zajęcia wg planu z 28 maja 2027 r.",
       "start": "2027-05-22",
       "allDay": true,
@@ -1403,7 +1438,7 @@
       }
     },
     {
-      "id": "evt-0079",
+      "id": "evt-0081",
       "title": "KLASY 1-4 TECHNIKUM, KLASY 1-3 BS I st.: wystawienie proponowanych ocen rocznych",
       "start": "2027-05-24",
       "allDay": true,
@@ -1420,7 +1455,7 @@
       }
     },
     {
-      "id": "evt-0080",
+      "id": "evt-0082",
       "title": "KLASY 1-4 TECHNIKUM, KLASY 1-3 BS I st.: wychowawcy klas - zebrania z rodzicami",
       "start": "2027-05-25T16:30:00",
       "allDay": false,
@@ -1438,7 +1473,7 @@
       "end": "2027-05-25T18:00:00"
     },
     {
-      "id": "evt-0081",
+      "id": "evt-0083",
       "title": "Boże Ciało",
       "start": "2027-05-27",
       "allDay": true,
@@ -1455,7 +1490,7 @@
       }
     },
     {
-      "id": "evt-0082",
+      "id": "evt-0084",
       "title": "dzień wolny do odpracowania: SOBOTA 22 maja 2027 r.",
       "start": "2027-05-28",
       "allDay": true,
@@ -1472,7 +1507,7 @@
       }
     },
     {
-      "id": "evt-0083",
+      "id": "evt-0085",
       "title": "EGZAMIN ZAWODOWY - sesja letnia: termin główny 1.06.2027 r. - 21.06.2027 r.",
       "start": "2027-06-01",
       "allDay": true,
@@ -1489,7 +1524,7 @@
       }
     },
     {
-      "id": "evt-0084",
+      "id": "evt-0086",
       "title": "dzień wolny od zajęć dydaktycznych",
       "start": "2027-06-03",
       "allDay": true,
@@ -1507,7 +1542,7 @@
       "end": "2027-06-05"
     },
     {
-      "id": "evt-0085",
+      "id": "evt-0087",
       "title": "egzaminy zawodowe - część pisemna",
       "start": "2027-06-03",
       "allDay": true,
@@ -1525,7 +1560,7 @@
       "end": "2027-06-05"
     },
     {
-      "id": "evt-0086",
+      "id": "evt-0088",
       "title": "2 SEMESTR BS II st.: egzaminy semestralne 8.06.2027 r. - 17.06.2027 r. (szczegółowy h...",
       "start": "2027-06-08",
       "allDay": true,
@@ -1543,7 +1578,7 @@
       }
     },
     {
-      "id": "evt-0087",
+      "id": "evt-0089",
       "title": "KLASY 1-4 TECHNIKUM, KLASY 1-3 BS I st.: wystawienie ocen rocznych/końcowych",
       "start": "2027-06-15",
       "allDay": true,
@@ -1560,7 +1595,7 @@
       }
     },
     {
-      "id": "evt-0088",
+      "id": "evt-0090",
       "title": "KLASY 1-4 TECHNIKUM, KLASY 1-3 BS I st.: wychowawcy klas - złożenie zestawień klasyfi...",
       "start": "2027-06-17",
       "allDay": true,
@@ -1579,7 +1614,7 @@
       }
     },
     {
-      "id": "evt-0089",
+      "id": "evt-0091",
       "title": "2 SEMESTR BS II st.: złożenie zestawienia semestralnego",
       "start": "2027-06-18",
       "allDay": true,
@@ -1596,7 +1631,7 @@
       }
     },
     {
-      "id": "evt-0090",
+      "id": "evt-0092",
       "title": "EGZAMIN ZAWODOWY - sesja letnia: ostatni dzień terminu głównego (1.06.2027 r. - 21.06...",
       "start": "2027-06-21",
       "allDay": true,
@@ -1613,7 +1648,7 @@
       }
     },
     {
-      "id": "evt-0091",
+      "id": "evt-0093",
       "title": "RADA PEDAGOGICZNA: godz. do ustalenia",
       "start": "2027-06-21",
       "allDay": true,
@@ -1632,7 +1667,7 @@
       }
     },
     {
-      "id": "evt-0092",
+      "id": "evt-0094",
       "title": "RADA PEDAGOGICZNA: godz. do ustalenia",
       "start": "2027-06-23",
       "allDay": true,
@@ -1651,7 +1686,7 @@
       }
     },
     {
-      "id": "evt-0093",
+      "id": "evt-0095",
       "title": "RADA PEDAGOGICZNA: godz. do ustalenia",
       "start": "2027-06-24",
       "allDay": true,
@@ -1668,7 +1703,7 @@
       }
     },
     {
-      "id": "evt-0094",
+      "id": "evt-0096",
       "title": "dzień wolny od zajęć dydaktyczno-wychowawczych",
       "start": "2027-06-25",
       "allDay": true,
@@ -1685,7 +1720,7 @@
       }
     },
     {
-      "id": "evt-0095",
+      "id": "evt-0097",
       "title": "zakończenie roku szkolnego",
       "start": "2027-06-25",
       "allDay": true,
@@ -1702,7 +1737,7 @@
       }
     },
     {
-      "id": "evt-0096",
+      "id": "evt-0098",
       "title": "Rada pedagogiczna - wpis wymaga doprecyzowania",
       "start": "2027-06-28",
       "allDay": true,
@@ -1722,7 +1757,7 @@
       }
     },
     {
-      "id": "evt-0097",
+      "id": "evt-0099",
       "title": "Wniebowzięcie NMP",
       "start": "2027-08-15",
       "allDay": true,
@@ -1739,7 +1774,7 @@
       }
     },
     {
-      "id": "evt-0098",
+      "id": "evt-0100",
       "title": "RADA PEDAGOGICZNA: 31 sierpnia 2027 r.",
       "start": "2027-08-31T09:00:00",
       "allDay": false,
