@@ -409,7 +409,14 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
   expect(await rows.count()).toBeGreaterThan(0);
   for (const row of await rows.all())
     await expect(row.locator("th, td")).toHaveCount(7);
-  const duty = changes.dutyChanges.find((d: any) => d.substituteTeacherName);
+  // Eksport bywa szerszy niż plan (np. od 01.09, a plan od 14.12) — zmianę
+  // dyżuru bierzemy z okresu planu, tak jak przy zastępstwach wyżej.
+  const duty = changes.dutyChanges.find(
+    (d: any) =>
+      d.substituteTeacherName &&
+      d.date >= manifest.validFrom &&
+      d.date <= manifest.validTo,
+  );
   await page.locator("#date").fill(duty.date);
   await page.locator("#duty-changes").click();
   for (const value of [
