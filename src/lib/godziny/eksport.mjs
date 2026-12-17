@@ -2,6 +2,8 @@
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
 import { writeZip } from "../update/zip.mjs";
 import { LICZONE, STATUSY, poniedzialek } from "./silnik.mjs";
+import { POWODY_ODLICZENIA } from "./rozliczenie.mjs";
+import { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } from "./pule.mjs";
 
 const esc = (s) =>
   String(s)
@@ -275,5 +277,192 @@ export function arkuszeRaportu(r) {
     },
     { nazwa: "Uwagi", wiersze: uwagi, opcje: { szerokosci: [30, 11, 100] } },
     { nazwa: "Informacje", wiersze: info, opcje: { szerokosci: [120] } },
+  ];
+}
+
+const DNI_TYG = ["", "pn", "wt", "śr", "cz", "pt"];
+const MIESIACE = [
+  "styczeń",
+  "luty",
+  "marzec",
+  "kwiecień",
+  "maj",
+  "czerwiec",
+  "lipiec",
+  "sierpień",
+  "wrzesień",
+  "październik",
+  "listopad",
+  "grudzień",
+];
+export const nazwaMiesiaca = (m) =>
+  `${MIESIACE[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+
+/** Arkusze rozliczenia miesiąca: do wypłaty z pulami, tygodnie, doraźne, konfiguracja. */
+export function arkuszeRozliczenia(rozl) {
+  const pule = [...PULE, NIEPRZYPISANE].filter(
+    (p) => p !== NIEPRZYPISANE || rozl.sumy.pule[p],
+  );
+  const wyplata = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym. (tydz.)",
+      "Suma tygodni (przed zaokr.)",
+      "Ponadwymiarowe do wypłaty",
+      "Doraźne zastępstwa",
+      "Razem godzin do wypłaty",
+      "Doskonalenie — dni (płatne jak urlop)",
+      ...pule.flatMap((p) => [
+        `${etykietaPuli(p)} — ponadwym.`,
+        `${etykietaPuli(p)} — doraźne`,
+        `${etykietaPuli(p)} — razem`,
+      ]),
+      "Podstawa podziału na pule",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.suma,
+      o.doWyplaty,
+      o.dorazne,
+      o.razem,
+      o.doskonalenieDni,
+      ...pule.flatMap((p) => {
+        const x = o.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+        return [x.ponadwymiarowe, x.dorazne, x.razem];
+      }),
+      o.zrodloPul ?? "",
+      [
+        ...o.uwagi,
+        o.doDecyzji.length ? `dni do decyzji: ${o.doDecyzji.length}` : "",
+      ]
+        .filter(Boolean)
+        .join("; "),
+    ]),
+  ];
+  const s = rozl.sumy;
+  wyplata.push([
+    "Razem",
+    "",
+    "",
+    "",
+    s.doWyplaty,
+    s.dorazne,
+    s.razem,
+    "",
+    ...pule.flatMap((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+  ]);
+  const zbiorczo = [
+    ["Pula", "Rozdział", "Ponadwymiarowe", "Doraźne", "Razem"],
+    ...pule.map((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [NAZWY_PUL[p], p, x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+    ["Razem", "", s.doWyplaty, s.dorazne, s.razem],
+  ];
+  const tygodnie = [
+    [
+      "Nauczyciel",
+      "Tydzień od",
+      "Dni odliczone (art. 35 ust. 3f)",
+      "Pensum po odliczeniach",
+      "Zrealizowane i zaliczone",
+      "Ponad pensum",
+      "Przydział",
+      "Do rozliczenia",
+    ],
+  ];
+  for (const o of rozl.osoby)
+    for (const t of o.tygodnie)
+      tygodnie.push([
+        o.wyswietlana,
+        pl(t.poniedzialek),
+        t.dni
+          .filter((d) => d.odliczenie)
+          .map(
+            (d) =>
+              `${DNI_TYG[t.dni.indexOf(d) + 1]} ${pl(d.data).slice(0, 5)}: ${POWODY_ODLICZENIA[d.odliczenie] ?? d.odliczenie}${d.uwaga ? ` (${d.uwaga})` : ""}`,
+          )
+          .join("; "),
+        t.pensum,
+        t.suma,
+        t.nadPensum,
+        t.maks,
+        t.doRozliczenia,
+      ]);
+  const dorazne = [
+    ["Nauczyciel", "Data", "Lekcja", "Oddział", "Przedmiot", "Za kogo", "Pula"],
+  ];
+  for (const o of rozl.osoby)
+    for (const z of o.dorazneLista)
+      dorazne.push([
+        o.wyswietlana,
+        pl(z.data),
+        z.nr,
+        z.oddzial,
+        z.przedmiot,
+        z.zaKogo,
+        Object.keys(z.pule)
+          .map((p) => NAZWY_PUL[p])
+          .join(" / "),
+      ]);
+  const konfiguracja = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym.",
+      "Dni pracy",
+      "Tryb",
+      "Godziny dzienne (pn–pt)",
+      "Zatrudnienie od",
+      "Zatrudnienie do",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.konf.dniPracy.map((d) => DNI_TYG[d]).join(", "),
+      o.konf.tryb,
+      o.konf.dzienne
+        ? [1, 2, 3, 4, 5].map((d) => o.konf.dzienne[d] ?? 0).join(" / ")
+        : "",
+      o.konf.od ? pl(o.konf.od) : "",
+      o.konf.do ? pl(o.konf.do) : "",
+      o.konf.uwagi ?? "",
+    ]),
+  ];
+  return [
+    {
+      nazwa: "Do wypłaty",
+      wiersze: wyplata,
+      opcje: { zamrozKolumne: true, szerokosci: [30] },
+    },
+    {
+      nazwa: "Pule",
+      wiersze: zbiorczo,
+      opcje: { szerokosci: [26, 10, 16, 12, 12] },
+    },
+    {
+      nazwa: "Tygodnie",
+      wiersze: tygodnie,
+      opcje: { szerokosci: [30, 12, 60, 14, 14, 12, 10, 14] },
+    },
+    {
+      nazwa: "Doraźne — lista",
+      wiersze: dorazne,
+      opcje: { szerokosci: [30, 11, 7, 14, 30, 30, 20] },
+    },
+    {
+      nazwa: "Konfiguracja",
+      wiersze: konfiguracja,
+      opcje: { szerokosci: [30, 8, 10, 18, 8, 20, 12, 12, 40] },
+    },
   ];
 }

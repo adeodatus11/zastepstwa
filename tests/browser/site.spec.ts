@@ -678,3 +678,111 @@ test("Hours generator builds the matrix locally from diary exports", async ({
   );
   expect(errors).toEqual([]);
 });
+
+test("Hours generator settles a month: pay view, pools, teacher card, config file", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  await page.setInputFiles("#inp", [
+    "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    "tests/fixtures/InformacjeOPrzeniesieniach.xlsx",
+  ]);
+  await expect(page.locator("#wynik")).toBeVisible();
+  // Okres tygodniowy: widok „Do wypłaty” prosi o pełny miesiąc.
+  await page.getByRole("button", { name: "Do wypłaty" }).click();
+  await expect(page.locator("#widok-opis")).toContainText("pełny miesiąc");
+  await page.getByRole("button", { name: "wrzesień 2026" }).click();
+  await expect(page.locator("#tytul")).toHaveText("Do wypłaty — wrzesień 2026");
+  await expect(page.locator("#matryca thead")).toContainText("do wypłaty");
+  await expect(page.locator("#pule-filtr")).toBeVisible();
+  expect(await page.locator("#matryca tbody tr").count()).toBeGreaterThan(30);
+  await expect(page.locator("#konf-info")).toContainText("nie jest ustawiona");
+  // Filtr puli.
+  await page.locator("#pule-filtr button", { hasText: "Technikum" }).click();
+  await expect(page.locator("#matryca thead")).toContainText("Technikum");
+  // Karta nauczyciela: rachunek tygodni, poprawka pensum.
+  await page.locator("#matryca td.nm[data-k]").first().click();
+  await expect(page.locator("#dlg")).toBeVisible();
+  await expect(page.locator("#dlg-b")).toContainText("art. 35 ust. 3f");
+  await expect(page.locator("#dlg-druk")).toBeVisible();
+  await page.locator("#kf-pensum").fill("20");
+  await page.locator("#kf-ok").click();
+  await expect(page.locator("#kf-pensum")).toHaveValue("20");
+  await expect(page.locator("#dlg-b")).toContainText(
+    "poprawione w generatorze",
+  );
+  await page.locator("#dlg-x").click();
+  await expect(page.locator("#konf-info")).toContainText("1 sprawdzonych osób");
+  // Plik konfiguracji: zapis i ponowne wczytanie.
+  const [konf] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#konf-zapisz").click(),
+  ]);
+  expect(konf.suggestedFilename()).toBe(
+    "rozliczenie-konfiguracja-2026-09.json",
+  );
+  const json = JSON.parse(
+    fs.readFileSync((await konf.path()) as string, "utf8"),
+  );
+  expect(json.rodzaj).toBe("rozliczenie-konfiguracja");
+  expect(Object.values(json.konfiguracja)[0]).toMatchObject({ pensum: 20 });
+  await page.setInputFiles("#inp", {
+    name: "rozliczenie-konfiguracja.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(json)),
+  });
+  await expect(page.locator("#konf-info")).toContainText(
+    "plik rozliczenie-konfiguracja.json",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#dl-xlsx").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("rozliczenie-godzin-2026-09.xlsx");
+  expect(errors).toEqual([]);
+});
+
+test("Hours generator remembers each teacher's working days in the browser", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  // Lista z planu jest od razu, wszystkie wiersze do sprawdzenia.
+  const wiersze = page.locator("#konf-lista tbody tr");
+  expect(await wiersze.count()).toBeGreaterThan(30);
+  await expect(page.locator("#konf-brak")).toContainText("Do sprawdzenia");
+  const pierwszy = wiersze.first();
+  const klucz = await pierwszy.getAttribute("data-k");
+  await pierwszy.locator('[data-f="piec"]').click();
+  let w = page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  await w.locator('[data-f="dzien"][data-d="1"]').uncheck();
+  await expect(w.locator(".dzielnik")).toHaveText("1/4");
+  await expect(w).not.toHaveClass(/nies/);
+  await expect(w.locator('[data-f="spr"]')).toBeChecked();
+  // Drugi nauczyciel: inne rozliczenie.
+  const drugi = page.locator("#konf-lista tbody tr.nies").first();
+  const klucz2 = await drugi.getAttribute("data-k");
+  await drugi.locator('[data-f="tryb"]').selectOption("pomin");
+  // Po ponownym otwarciu strony lista jest zapamiętana.
+  await page.reload();
+  w = page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  await expect(w.locator(".dzielnik")).toHaveText("1/4");
+  await expect(w.locator('[data-f="dzien"][data-d="1"]')).not.toBeChecked();
+  await expect(
+    page.locator(`#konf-lista tr[data-k="${klucz2}"] [data-f="tryb"]`),
+  ).toHaveValue("pomin");
+  await expect(page.locator("#konf-info")).toContainText(
+    "zapamiętana w tej przeglądarce",
+  );
+  // Odznaczenie „sprawdzone” wraca do wartości domyślnych.
+  await w.locator('[data-f="spr"]').uncheck();
+  await expect(page.locator(`#konf-lista tr[data-k="${klucz}"]`)).toHaveClass(
+    /nies/,
+  );
+  await page.locator("#konf-tylko").check();
+  expect(await page.locator("#konf-lista tbody tr:not(.nies)").count()).toBe(0);
+  expect(errors).toEqual([]);
+});
