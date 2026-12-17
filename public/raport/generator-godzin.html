@@ -75,11 +75,34 @@ table.d td.yes{color:var(--ok)}
 .sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
 .sum-grid div{background:var(--bg);border-radius:6px;padding:4px 8px;font-size:12.5px}
 .sum-grid b{display:block;font-size:16px}
+table.w td.num{text-align:right}
+table.w td.big{font-weight:700;background:#eaf6ef}
+table.w th.pula,table.w td.pula{background:#f7f5ff}
+table.k{border-collapse:collapse;font-size:13px;width:100%}
+table.k th{text-align:left;background:#eef1f6;padding:4px 6px}
+table.k td{padding:3px 6px;border-top:1px solid #eef0f3}
+table.k input,table.k select,.konf input,.konf select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+table.k input.s{width:64px}
+.konf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;font-size:13px}
+.konf label{display:grid;gap:2px;color:var(--mute)}
+.konf input.s{width:70px}
+.dni-pracy label{display:inline-flex;gap:2px;align-items:center;color:var(--ink);margin-right:6px}
+.big{font-weight:700}
+.legal{font-size:12.5px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px;margin-top:12px}
+#karty{display:none}
+@media print{
+  body.karty main,body.karty dialog{display:none!important}
+  body.karty #karty{display:block}
+  .karta{break-after:page;font-size:11px}
+  .karta h3{font-size:15px;margin:0 0 6px}
+  .karta select,.karta input,.karta button{display:none}
+  .karta .wyb{display:inline!important}
+}
 @media print{
   body{background:#fff;font-size:10px}
   main{max-width:none;padding:0}
   .card{border:0;padding:0;margin:0 0 8px}
-  .noprint,#k1,#k2,#k3,dialog{display:none!important}
+  .noprint,#k1,#k2,#k3,#k4,dialog{display:none!important}
   .tw{overflow:visible;max-height:none;border:0}
   table.m{font-size:8.5px}
   table.m th,table.m td{padding:1px 3px}
@@ -96,9 +119,9 @@ table.d td.yes{color:var(--ok)}
 
   <div class="card" id="k1">
     <h2><span class="n">1</span>Eksporty z dziennika</h2>
-    <p class="hint" style="margin-top:0">Przeciągnij oryginalne pliki z Vulcana: <b>ZbiorczeZestawienieZmian</b> (powody nieobecności, wycieczki oddziałów, formy płatności), <b>InformacjeOZastepstwach</b> i <b>InformacjeOPrzeniesieniach</b>. Rodzaj pliku rozpoznaje się sam; kilka okresów można wgrać naraz. Plik wgrany później zastępuje wcześniejszy za wspólne dni.</p>
+    <p class="hint" style="margin-top:0">Przeciągnij oryginalne pliki z Vulcana: <b>ZbiorczeZestawienieZmian</b> (powody nieobecności, wycieczki oddziałów, formy płatności), <b>InformacjeOZastepstwach</b> i <b>InformacjeOPrzeniesieniach</b>. Możesz tu też upuścić arkusz <b>PLANOWE</b> albo plik konfiguracji rozliczenia (JSON) — zob. sekcja 4. Rodzaj pliku rozpoznaje się sam; kilka okresów można wgrać naraz. Plik wgrany później zastępuje wcześniejszy za wspólne dni.</p>
     <div class="drop" id="drop"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
-    <input type="file" id="inp" multiple accept=".xlsx,.xml" class="hidden">
+    <input type="file" id="inp" multiple accept=".xlsx,.xml,.json" class="hidden">
     <ul class="files" id="files"></ul>
     <div id="msg"></div>
   </div>
@@ -121,6 +144,13 @@ table.d td.yes{color:var(--ok)}
     </div>
     <div class="row" id="presety" style="margin-top:8px"></div>
   </div>
+
+  <div class="card" id="k4">
+    <h2><span class="n">4</span>Pensum i przydział (do rozliczenia miesiąca)</h2>
+    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje pensum i przydzielonych godzin ponadwymiarowych każdego nauczyciela. Wgraj w sekcji 1 <b>arkusz PLANOWE</b> (zakładki „godziny planowe” i „planowe rozl. wg rozdziałów”) albo zapisany wcześniej <b>plik konfiguracji JSON</b>. Bez nich generator przyjmuje pensum 18 i przydział z planu lekcji (oznaczone „domyślne — sprawdź”). Wartości poprawisz w karcie nauczyciela; konfiguracja zostaje tylko na tym komputerze, w pliku, który zapiszesz.</p>
+    <p class="hint" id="konf-info"></p>
+    <div class="row"><button class="btn" id="konf-zapisz">Zapisz konfigurację (JSON)</button></div>
+  </div>
   </div>
 
   <div class="card hidden" id="wynik">
@@ -131,14 +161,16 @@ table.d td.yes{color:var(--ok)}
     <div id="ostrzezenia"></div>
     <div class="kpis" id="kpis"></div>
     <div class="row noprint" id="widoki"></div>
+    <div class="row noprint hidden" id="pule-filtr" style="margin-top:6px"></div>
     <p class="hint" id="widok-opis"></p>
     <div class="row noprint" style="margin:6px 0"><span class="f" style="max-width:280px;flex:1"><input type="search" id="szukaj" placeholder="Szukaj nauczyciela"></span><label class="hint"><input type="checkbox" id="tylko-uwagi"> tylko z uwagami</label></div>
-    <div class="legend"><span><i style="background:var(--less)"></i>mniej niż w planie</span><span><i style="background:var(--more)"></i>więcej niż w planie</span><span><i style="background:var(--abs)"></i>nieobecny cały dzień</span><span><i style="background:var(--off)"></i>dzień wolny</span><span><i style="box-shadow:inset 0 3px 0 var(--nk)"></i>uwaga do sprawdzenia</span><span>kliknij komórkę lub nazwisko — szczegóły</span></div>
+    <div class="legend" id="legenda"><span><i style="background:var(--less)"></i>mniej niż w planie</span><span><i style="background:var(--more)"></i>więcej niż w planie</span><span><i style="background:var(--abs)"></i>nieobecny cały dzień</span><span><i style="background:var(--off)"></i>dzień wolny</span><span><i style="box-shadow:inset 0 3px 0 var(--nk)"></i>uwaga do sprawdzenia</span><span>kliknij komórkę lub nazwisko — szczegóły</span></div>
     <div class="tw"><table class="m" id="matryca"></table></div>
   </div>
 </main>
 
-<dialog id="dlg"><div class="hd"><h3 id="dlg-t"></h3><button class="btn" id="dlg-x">Zamknij</button></div><div class="bd" id="dlg-b"></div></dialog>
+<dialog id="dlg"><div class="hd"><h3 id="dlg-t"></h3><div class="row"><button class="btn hidden" id="dlg-druk">Drukuj kartę</button><button class="btn" id="dlg-x">Zamknij</button></div></div><div class="bd" id="dlg-b"></div></dialog>
+<div id="karty"></div>
 
 <script type="application/json" id="plany">[{"od":"2026-09-07","do":"2026-12-11","zrodlo":"od 07.09.2026 (dyzury-2026-09-07-korekta.xml)","godziny":[[1,"08:00","08:45"],[2,"08:50","09:35"],[3,"09:40","10:25"],[4,"10:35","11:20"],[5,"11:25","12:10"],[6,"12:25","13:10"],[7,"13:15","14:00"],[8,"14:05","14:50"],[9,"14:55","15:40"],[10,"15:45","16:30"],[11,"16:35","17:20"],[12,"17:25","18:10"],[13,"18:15","19:00"],[14,"19:05","19:50"]],"n":{"Aleksandra Karczmarz":[[1,1,"2FC","Język angielski"],[1,2,"2K|gr1","Język angielski"],[1,3,"2FA","Język angielski"],[1,4,"2CA","Język angielski"],[1,5,"2S","Język angielski"],[1,6,"1TFH|gr1","Język angielski"],[2,1,"3FC","Język angielski"],[2,2,"2TFA","Zajęcia z wychowawcą"],[2,4,"2TH","Język angielski"],[2,5,"2FB","Język angielski"],[3,1,"1TFH|gr1","Język angielski"],[3,2,"2CA","Język angielski"],[3,3,"2K|gr1","Język angielski"],[3,4,"2TFA","Język angielski"],[3,5,"5TFB","Język angielski"],[4,2,"2FA","Język angielski"],[4,3,"2TH","Język angielski"],[4,5,"2TFA","Język angielski"],[5,3,"2FB","Język angielski"],[5,4,"2FC","Język angielski"],[5,5,"2S","Język angielski"]],"Beata Krzemińska":[[1,1,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,2,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,3,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,4,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,5,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,6,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,7,"4TFA","Projektowanie fryzur"],[1,8,"4TFA","Projektowanie fryzur"],[2,2,"3FB","Zajęcia z wychowawcą"],[2,3,"5TFB","Projektowanie fryzur"],[2,4,"5TFB","Projektowanie fryzur"],[2,5,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,6,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,7,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,8,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,1,"5TFB","Projektowanie fryzur"],[3,2,"5TFB","Projektowanie fryzur"],[3,3,"5TFB","Projektowanie fryzur"],[3,4,"5TFB","Projektowanie fryzur"],[3,5,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,6,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[3,7,"4TFA","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[4,1,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,2,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,3,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,4,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,5,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,6,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,7,"1TFH|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,1,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[5,2,"5TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[5,3,"3FB","Techniki fryzjerskie"],[5,4,"3FB","Techniki fryzjerskie"],[5,5,"1FB","rozwój kompetencji zawodowych - barber"],[5,6,"4TFA","Projektowanie fryzur"],[5,7,"4TFA","Projektowanie fryzur"]],"Iwona Leńczowska":[[1,1,"3FA","Techniki fryzjerskie"],[1,2,"2FC","Techniki fryzjerskie"],[1,3,"2FC","Techniki fryzjerskie"],[1,4,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,5,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,6,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,7,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,8,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,9,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,10,"2TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,1,"3FA","Techniki fryzjerskie"],[2,4,"3TFA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[3,1,"2FC","Techniki fryzjerskie"],[3,2,"2FC","Techniki fryzjerskie"],[3,3,"2FC","Zajęcia z wychowawcą"],[3,4,"2FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[3,5,"2FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,3,"2FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,4,"2FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,5,"1FA","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,6,"1FC","rozwój kompetencji zawodowych - fryzjerstwo naturalne"],[4,7,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,8,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,9,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,10,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,11,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,12,"3TFA","Zajęcia praktyczne - wykonywanie usług fryzjerskich"]],"Agnieszka Jastrzębska- Majtyka":[[1,1,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,2,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,3,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[1,4,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,5,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,6,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,7,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,8,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,9,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[1,10,"2TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,3,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,4,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,5,"4TFB","Zajęcia praktyczne - projektowanie i wykonywanie fryzur"],[2,6,"4TFB","Projektowanie fryzur"],[2,7,"4TFB","Projektowanie fryzur"],[2,8,"2FB","rozwój kompetencji zawodowych - fryzjerstwo wellness"],[4,7,"1FA","Techniki fryzjerskie"],[4,8,"1FA","Techniki fryzjerskie"],[4,9,"4TFB","Projektowanie fryzur"],[4,10,"4TFB","Projektowanie fryzur"],[5,1,"2FB","rozwój kompetencji zawodowych - fryzjerstwo wellness"],[5,3,"4TFB","Zajęcia z wychowawcą"],[5,5,"2FB","Techniki fryzjerskie"],[5,6,"2FB","Techniki fryzjerskie"],[5,7,"2FB","Techniki fryzjerskie"],[5,8,"2FB","Techniki fryzjerskie"],[5,9,"1FA","Techniki fryzjerskie"],[5,10,"1FA","Techniki fryzjerskie"]],"Krystyna Stępień":[[1,1,"2CA","Technika w produkcji cukierniczej"],[1,2,"2CA","Technika w produkcji cukierniczej"],[1,3,"3CA","Technika w produkcji cukierniczej"],[1,4,"3CA","Technologie produkcji cukierniczej"],[1,5,"1CA","Technika w produkcji cukierniczej"],[1,6,"1CA","Technika w produkcji cukierniczej"],[4,1,"2CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,2,"2CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,3,"2CA","Technologie produkcji cukierniczej"],[4,4,"2CA","Technologie produkcji cukierniczej"],[4,5,"2CA","Technologie produkcji cukierniczej"],[4,6,"2CA","Technologie produkcji cukierniczej"],[5,1,"1CA","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[5,2,"1CA","Technologie produkcji cukierniczej"],[5,3,"1CA","Technologie produkcji cukierniczej"],[5,4,"1CA","Technologie produkcji cukierniczej"],[5,5,"1CA","Technologie produkcji cukierniczej"],[5,6,"1CA","Zajęcia z wychowawcą"]],"Marcin Cieśla":[[1,1,"2S","Zajęcia z wychowawcą"],[1,3,"1WA|WF1","Wychowanie fizyczne"],[1,4,"1WA|WF1","Wychowanie fizyczne"],[1,5,"1WA|WF1","Wychowanie fizyczne"],[1,6,"2S|dz","Wychowanie fizyczne"],[1,7,"2S|dz","Wychowanie fizyczne"],[1,8,"2S|dz","Wychowanie fizyczne"],[2,3,"1TFH|gr1","Wychowanie fizyczne"],[2,4,"1TFH|gr1","Wychowanie fizyczne"],[2,5,"1TFH|gr1","Wychowanie fizyczne"],[2,6,"3CA|ch","Wychowanie fizyczne"],[2,7,"3CA|ch","Wychowanie fizyczne"],[2,8,"3CA|ch","Wychowanie fizyczne"],[3,2,"1TFB|ch","Wychowanie fizyczne"],[3,3,"1TFB|ch","Wychowanie fizyczne"],[3,4,"1TFB|ch","Wychowanie fizyczne"],[3,6,"2WA|ch2","Wychowanie fizyczne"],[3,7,"2WA|ch2","Wychowanie fizyczne"],[3,8,"2WA|ch2","Wychowanie fizyczne"],[4,1,"1WB|gr2","Wychowanie fizyczne"],[4,2,"1WB|gr2","Wychowanie fizyczne"],[4,3,"1WB|gr2","Wychowanie fizyczne"],[4,4,"1S|ch","Wychowanie fizyczne"],[4,5,"1S|ch","Wychowanie fizyczne"],[4,6,"1S|ch","Wychowanie fizyczne"]],"Arkadiusz Mocarski":[[1,1,"3K|kucharz","technologia gastronomiczna z towaroznawstwem"],[1,2,"3K|kucharz","technologia gastronomiczna z towaroznawstwem"],[1,4,"2K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"],[1,5,"2K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"],[2,5,"3K|kucharz","technika w produkcji gastronomicznej"]],"Ewa Ostrowska":[[1,1,"1FB","Matematyka"],[1,2,"1WA","Matematyka"],[1,3,"1CA","Matematyka"],[1,10,"2FA","Matematyka"],[2,7,"2FB","Matematyka"],[2,8,"3FC","Matematyka"],[2,9,"2CB","Matematyka"],[2,10,"1CA","Matematyka"],[2,11,"1FB","Matematyka"],[3,1,"1CB","Matematyka"],[3,2,"2FB","Matematyka"],[3,10,"1WB","Matematyka"],[4,1,"2FA","Matematyka"],[4,10,"2CB","Matematyka"],[4,11,"1K","Matematyka"],[5,7,"1WA","Matematyka"],[5,8,"1CB","Matematyka"],[5,9,"1WB","Matematyka"],[5,10,"1K","Matematyka"]],"Agnieszka Skarupa":[[1,1,"3K|sprzedawca","Organizacja sprzedaży"],[1,2,"3K|sprzedawca","Obsługa klienta"],[1,3,"5TH","Przedsiębiorca w handlu"],[1,4,"5TH","Przedsiębiorca w handlu"],[1,5,"5TH","Symulacyjna firma handlowa"],[1,6,"5TH","Symulacyjna firma handlowa"],[1,7,"5TH","Symulacyjna firma handlowa"],[1,8,"5TH","Symulacyjna firma handlowa"],[1,9,"2TH","Organizacja sprzedaży"],[1,10,"2TH","Organizacja sprzedaży"],[2,1,"1TH|gr1","Pracownia sprzedaży"],[2,2,"1TH|gr1","Pracownia sprzedaży"],[2,3,"1TH|gr1","Pracownia sprzedaży"],[2,4,"1TH|gr1","Pracownia sprzedaży"],[2,5,"1TH|gr1","Pracownia sprzedaży"],[2,6,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[2,7,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[2,8,"3TFB|tech.hand.","Symulacyjna firma handlowa"],[3,1,"5TH","Symulacyjna firma handlowa"],[3,2,"5TH","Symulacyjna firma handlowa"],[3,3,"5TH","Symulacyjna firma handlowa"],[3,4,"5TH","Symulacyjna firma handlowa"],[3,5,"2TH","Obsługa klientów"],[3,6,"2TH","Obsługa klientów"],[3,7,"4TH","Przedsiębiorca w handlu"],[3,8,"4TH","Przedsiębiorca w handlu"],[3,9,"4TH","Przedsiębiorca w handlu"],[4,1,"5TH","Zajęcia z wychowawcą"],[4,3,"1TFH|tech.hand.","Organizacja sprzedaży"],[4,4,"1TFH|tech.hand.","Organizacja sprzedaży"],[4,5,"1TH","Organizacja sprzedaży"],[4,6,"1TH","Organizacja sprzedaży"],[4,7,"4TH|gr1","Symulacyjna firma handlowa"],[4,8,"4TH|gr1","Symulacyjna firma handlowa"],[4,9,"4TH|gr1","Symulacyjna firma handlowa"],[4,10,"4TH|gr1","Symulacyjna firma handlowa"],[4,11,"4TH|gr1","Symulacyjna firma handlowa"]],"Eleonora Smirnow-Zechman":[[1,1,"1TFA","Biznes i Zarządzanie"],[1,2,"1FB","Biznes i Zarządzanie"],[1,4,"1CA","Biznes i Zarządzanie"],[1,5,"1TH","Biznes i Zarządzanie"],[1,6,"1WA","Biznes i Zarządzanie"],[3,1,"1TFB","Biznes i Zarządzanie"],[3,2,"2TFB","Biznes i Zarządzanie"],[3,4,"1CB","Biznes i Zarządzanie"],[3,5,"1FC","Biznes i Zarządzanie"],[3,6,"1S","Biznes i Zarządzanie"],[3,7,"1K","Biznes i Zarządzanie"],[3,8,"1FA","Biznes i Zarządzanie"],[3,9,"2TFA","Biznes i Zarządzanie"],[4,1,"1S","Biznes i Zarządzanie"],[4,2,"1FA","Biznes i Zarządzanie"],[4,3,"1WA","Biznes i Zarządzanie"],[4,4,"2TH","Biznes i Zarządzanie"],[4,5,"1K","Biznes i Zarządzanie"],[4,6,"1WB","Biznes i Zarządzanie"],[4,7,"1WB","Biznes i Zarządzanie"],[5,5,"1FC","Biznes i Zarządzanie"],[5,6,"1FB","Biznes i Zarządzanie"],[5,7,"1CA","Biznes i Zarządzanie"],[5,8,"1TFH","Biznes i Zarządzanie"],[5,9,"1CB","Biznes i Zarządzanie"]],"Magdalena Ulanowska":[[1,1,"2K","Język polski"],[1,2,"4TH","Język polski"],[1,3,"4TH","Język polski"],[1,4,"2S","Język polski"],[1,5,"1TFH","Język polski"],[1,6,"3TFB","Język polski"],[1,7,"3TFB","Język polski"],[2,1,"2WA","Język polski"],[2,2,"1TFH","Język polski"],[2,3,"3TFB","Język polski"],[2,4,"2FB","Język polski"],[2,5,"5TH","Język polski"],[2,6,"5TH","Język polski"],[2,7,"2TFA","Język polski"],[2,8,"2TFA","Język polski"],[2,9,"3TFB","Zajęcia z wychowawcą"],[3,1,"2FB","Język polski"],[3,2,"2S","Język polski"],[3,3,"2TFA","Język polski"],[3,4,"1TFH","Język polski"],[3,6,"4TH","Język polski"],[3,7,"1FC","Język polski"],[3,8,"1FC","Język polski"],[3,9,"2K","Język polski"],[4,2,"2WA","Język polski"]],"Krystyna Dalach":[[1,2,"2TFB|dz","Wychowanie fizyczne"],[1,3,"2TFB|dz","Wychowanie fizyczne"],[1,4,"2TFB|dz","Wychowanie fizyczne"],[1,5,"4TFB|dz","Wychowanie fizyczne"],[1,6,"4TFB|dz","Wychowanie fizyczne"],[1,7,"4TFB|dz","Wychowanie fizyczne"],[1,9,"2FA","Zajęcia z wychowawcą"],[2,3,"3FA","Wychowanie fizyczne"],[2,4,"3FA","Wychowanie fizyczne"],[2,5,"3FA","Wychowanie fizyczne"],[2,7,"1TFA|gr2","Wychowanie fizyczne"],[2,8,"1TFA|gr2","Wychowanie fizyczne"],[2,9,"1TFA|gr2","Wychowanie fizyczne"],[3,6,"2FA","Wychowanie fizyczne"],[3,7,"2FA","Wychowanie fizyczne"],[3,8,"2FA","Wychowanie fizyczne"],[4,3,"1FC|gr2","Wychowanie fizyczne"],[4,4,"1FC|gr2","Wychowanie fizyczne"],[4,5,"1FC|gr2","Wychowanie fizyczne"],[4,6,"4TFA","Wychowanie fizyczne"],[4,7,"4TFA","Wychowanie fizyczne"],[4,8,"4TFA","Wychowanie fizyczne"],[5,4,"5TH|dz","Wychowanie fizyczne"],[5,5,"5TH|dz","Wychowanie fizyczne"],[5,6,"5TH|dz","Wychowanie fizyczne"]],"Ewelina Krycia":[[1,2,"1TFA","Język polski"],[1,3,"1TFA","Język polski"],[1,4,"3WA","Język polski"],[1,5,"1FB","Język polski"],[1,6,"2TFB","Język polski"],[1,7,"1CA","Język polski"],[2,3,"1TFA","Język polski"],[2,4,"2TFB","Język polski"],[2,5,"2TFB","Język polski"],[2,6,"3WA","Język polski"],[2,7,"1CA","Język polski"],[3,1,"4TFB","Język polski"],[3,2,"4TFB","Język polski"],[3,3,"1CB","Język polski"],[3,4,"1S","Język polski"],[4,2,"5TFB","Język polski"],[4,3,"5TFB","Język polski"],[4,4,"1FA","Język polski"],[5,2,"4TFB","Język polski"],[5,3,"1S","Język polski"],[5,4,"1FB","Język polski"],[5,5,"1TFA","Zajęcia z wychowawcą"],[5,6,"1CB","Język polski"],[5,7,"1FA","Język polski"]],"Anna Kosin":[[1,2,"2S","Towar jako przedmiot handlu"],[1,3,"2S","Towar jako przedmiot handlu"],[1,4,"3K|sprzedawca","Towaroznawstwo"],[1,5,"2TH","Towar jako przedmiot handlu"],[1,6,"2TH","Towar jako przedmiot handlu"],[1,8,"1TH","Towar jako przedmiot handlu"],[1,9,"1TH","Towar jako przedmiot handlu"],[2,1,"1TH|gr2","Pracownia sprzedaży"],[2,2,"1TH|gr2","Pracownia sprzedaży"],[2,3,"1TH|gr2","Pracownia sprzedaży"],[2,4,"1TH|gr2","Pracownia sprzedaży"],[2,5,"1TH|gr2","Pracownia sprzedaży"],[3,1,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,2,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,3,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,4,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,5,"3TFB|tech.hand.","Pracownia sprzedaży"],[3,6,"2S","Organizacja sprzedaży"],[3,7,"2S","Organizacja sprzedaży"],[4,1,"1TFH|tech.hand.","Towar jako przedmiot handlu"],[4,2,"1TFH|tech.hand.","Towar jako przedmiot handlu"],[4,3,"1S","Towar jako przedmiot handlu"],[4,5,"3TFB|tech.hand.","Organizacja i technika sprzedaży"],[5,1,"4TH","Zajęcia z wychowawcą"],[5,2,"4TH","Marketing w działalności handlowej"],[5,3,"4TH","Marketing w działalności handlowej"],[5,4,"4TH","Marketing w działalności handlowej"],[5,5,"1S","Organizacja sprzedaży"],[5,6,"1S","Organizacja sprzedaży"]],"Barbara Małecka":[[1,2,"3TFA","Edukacja zdrowotna"],[1,3,"3TFB|tech.fryz.","Biologia"],[1,4,"3TFA","Biologia"],[1,5,"3K","Edukacja zdrowotna"],[1,6,"3K","Zajęcia z wychowawcą"],[1,7,"3WA","Edukacja zdrowotna"],[1,8,"3K","Biologia"],[2,2,"3TFB","Edukacja zdrowotna"],[2,3,"4TFA","Biologia"],[2,4,"4TFA","Biologia"],[2,5,"3FB","Edukacja zdrowotna"],[2,6,"3TFB|tech.fryz.","Biologia"],[2,7,"3TFB|tech.fryz.","Biologia"],[2,8,"3TFA","Biologia"],[3,2,"2TFA","Edukacja zdrowotna"],[3,3,"2FB","Edukacja zdrowotna"],[3,4,"3TFA","Biologia"],[3,5,"3TFA","Biologia"],[3,6,"2CA","Edukacja zdrowotna"],[3,7,"2CA","Biologia"],[3,8,"2TFA","Biologia"],[5,2,"2FB","Biologia"],[5,4,"4TFA","Biologia"],[5,5,"4TFA","Biologia"],[5,7,"3TFB","Biologia"],[5,8,"2TFA","Biologia"]],"Mariola Granatowska":[[1,2,"2K|gr2","Język angielski"],[1,3,"3TFA","Język angielski"],[1,4,"1TFB|gr2","Język angielski"],[2,6,"2CB","Język angielski"],[2,7,"2CB","Zajęcia z wychowawcą"],[2,8,"4TH|gr2","Język angielski"],[2,9,"3B","Język angielski"],[2,10,"3B","Język angielski"],[3,3,"2K|gr2","Język angielski"],[3,4,"4TH|gr2","Język angielski"],[3,5,"4TH|gr2","Język angielski"],[3,6,"3TFA","Język angielski"],[3,7,"2CB","Język angielski"],[4,7,"1TH|gr2","Język angielski"],[4,8,"3TFB|gr2","Język angielski"],[4,10,"1B|gr1","Język angielski"],[5,5,"1TFB|gr2","Język angielski"],[5,6,"3TFB|gr2","Język angielski"],[5,8,"1TH|gr2","Język angielski"],[5,9,"1B|gr1","Język angielski"],[5,10,"1B|gr1","Język angielski"]],"Małgorzata Pietrycha":[[1,2,"2TH|dz","Wychowanie fizyczne"],[1,3,"2TH|dz","Wychowanie fizyczne"],[1,4,"2TH|dz","Wychowanie fizyczne"],[1,5,"4TH|dz","Wychowanie fizyczne"],[1,6,"4TH|dz","Wychowanie fizyczne"],[1,7,"4TH|dz","Wychowanie fizyczne"],[2,5,"3FC","Wychowanie fizyczne"],[2,6,"3FC","Wychowanie fizyczne"],[2,7,"3FC","Wychowanie fizyczne"],[2,8,"3FB|dz","Wychowanie fizyczne"],[2,9,"3FB|dz","Wychowanie fizyczne"],[2,10,"3FB|dz","Wychowanie fizyczne"],[3,1,"1TH|dz","Wychowanie fizyczne"],[3,2,"1TH|dz","Wychowanie fizyczne"],[3,3,"1TH|dz","Wychowanie fizyczne"],[3,4,"2FB|dz","Wychowanie fizyczne"],[3,5,"2FB|dz","Wychowanie fizyczne"],[3,6,"2FB|dz","Wychowanie fizyczne"],[3,7,"2FC","Wychowanie fizyczne"],[3,8,"2FC","Wychowanie fizyczne"],[3,9,"2FC","Wychowanie fizyczne"],[4,2,"3FC","Zajęcia z wychowawcą"],[4,5,"1CB|gr1","Wychowanie fizyczne"],[4,6,"1CB|gr1","Wychowanie fizyczne"],[4,7,"1CB|gr1","Wychowanie fizyczne"]],"Wojciech Biczysko":[[1,2,"3WA","Fizyka"],[1,4,"4TFB","Fizyka"],[1,5,"4TFA","Fizyka"],[1,6,"1TFB","Fizyka"],[1,7,"1TH","Fizyka"],[2,5,"3TFB","Fizyka"],[2,6,"2TH","Fizyka"],[2,7,"3TFA","Fizyka"],[2,8,"2TFB","Fizyka"],[4,7,"2WA","Fizyka"],[4,8,"1WB","Fizyka"],[5,5,"4TH","Fizyka"],[5,7,"2TFA","Fizyka"],[5,8,"1WA","Fizyka"],[5,9,"1TFA","Fizyka"],[5,10,"1TFH","Fizyka"]],"Kamil Wójcik":[[1,2,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,3,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,4,"2TFB|ch;2TH|ch","Wychowanie fizyczne"],[1,5,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[1,6,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[1,7,"4TFB|ch;4TH|ch","Wychowanie fizyczne"],[2,1,"3K|ch","Wychowanie fizyczne"],[2,2,"3K|ch","Wychowanie fizyczne"],[2,3,"3K|ch","Wychowanie fizyczne"],[2,5,"2WA|ch1","Wychowanie fizyczne"],[2,6,"2WA|ch1","Wychowanie fizyczne"],[2,7,"2WA|ch1","Wychowanie fizyczne"],[3,1,"1TH|ch","Wychowanie fizyczne"],[3,2,"1TH|ch","Wychowanie fizyczne"],[3,3,"1TH|ch","Wychowanie fizyczne"],[3,4,"2K|ch","Wychowanie fizyczne"],[3,5,"2K|ch","Wychowanie fizyczne"],[3,6,"2K|ch","Wychowanie fizyczne"],[4,2,"1WB|gr1","Wychowanie fizyczne"],[4,3,"1WB|gr1","Wychowanie fizyczne"],[4,4,"1WB|gr1","Wychowanie fizyczne"],[4,6,"2WA","Zajęcia z wychowawcą"],[5,1,"3TFB|ch","Wychowanie fizyczne"],[5,2,"3TFB|ch","Wychowanie fizyczne"],[5,3,"3TFB|ch","Wychowanie fizyczne"]],"Magdalena Zaleska":[[1,2,"3FA","Historia"],[1,3,"3FA","Zajęcia z wychowawcą"],[1,4,"4TH","Historia"],[1,5,"2FC","Historia"],[1,6,"2FA","Historia"],[1,7,"1TFH","Historia"],[1,8,"2TH","Historia"],[2,2,"3FC","Historia"],[2,3,"3FB","Historia"],[2,4,"1TFA","Historia"],[2,5,"3TFA","Historia"],[2,6,"2FB","Historia"],[2,7,"3K","Historia"],[3,2,"1CB","Historia"],[3,4,"2CA","Historia"],[3,5,"1FA","Historia"],[3,6,"4TFB","Historia"],[3,8,"2TFB","Historia"],[4,3,"5TH","Historia"],[4,4,"5TH","Historia"],[4,5,"5TFB","Historia"],[4,6,"5TFB","Historia"],[4,7,"3TFB","Historia"]],"Agnieszka Hudziec":[[1,3,"2CA","Chemia"],[1,4,"4TFA","Chemia"],[1,5,"3TFA","Chemia"],[1,6,"2K","Chemia"],[1,7,"2TFB","Chemia"],[1,8,"3TFB","Chemia"],[1,9,"1TFB","Chemia"],[2,2,"1TFA","Chemia"],[2,3,"3CB","Chemia"],[2,4,"3K","Chemia"],[2,5,"2TH","Chemia"],[2,6,"3FA","Chemia"],[2,7,"4TH","Chemia"],[2,8,"2CB","Chemia"],[2,9,"3CA","Chemia"],[3,4,"1FA","Chemia"],[3,5,"2CA","Zajęcia z wychowawcą"],[4,4,"4TFB","Chemia"],[4,6,"3FC","Chemia"],[4,7,"1FC","Chemia"],[4,8,"2TFA","Chemia"],[5,2,"1S","Chemia"],[5,3,"1K","Chemia"],[5,5,"1TH","Chemia"],[5,6,"3FB","Chemia"],[5,7,"1TFH","Chemia"]],"Małgorzata Biezmienow":[[1,3,"1FB|gr2","Język angielski"],[1,5,"3FA","Język angielski"],[1,6,"3CA","Język angielski"],[1,7,"3K|gr2","Język angielski"],[2,3,"2TFB","Język angielski"],[2,4,"3CB","Język angielski"],[2,5,"3CA","Zajęcia z wychowawcą"],[2,6,"3FB","Język angielski"],[3,2,"1TFH|gr2","Język angielski"],[3,3,"2TFB","Język angielski"],[3,5,"1CB|gr2","Język angielski"],[3,6,"1K|gr2","Język angielski"],[3,7,"1TH|gr1","Język angielski"],[4,4,"1K|gr2","Język angielski"],[4,5,"1TFA|gr1","Język angielski"],[4,6,"4TFB","Język angielski"],[4,7,"1CB|gr2","Język angielski"],[5,2,"1FB|gr2","Język angielski"],[5,3,"1TFH|gr2","Język angielski"],[5,4,"4TFB","Język angielski"],[5,5,"4TFB","Język angielski"],[5,6,"1TH|gr1","Język angielski"],[5,7,"1TFA|gr1","Język angielski"]],"Anna Galert":[[1,3,"1FB|gr1","Język angielski"],[1,4,"1TFB|gr1","Język angielski"],[1,5,"1TFA|gr2","Język angielski"],[1,8,"1CA|gr1","Język angielski"],[1,9,"3TFB|gr1","Język angielski"],[1,10,"4TFA","Język angielski"],[2,7,"1FB","Zajęcia z wychowawcą"],[2,8,"1CA|gr1","Język angielski"],[3,5,"1CB|gr1","Język angielski"],[3,6,"1FA|gr2","Język angielski"],[4,3,"1FA|gr2","Język angielski"],[4,4,"1K|gr1","Język angielski"],[4,5,"1FC|gr1","Język angielski"],[4,6,"1TFA|gr2","Język angielski"],[4,7,"1S|gr2","Język angielski"],[5,2,"4TFA","Język angielski"],[5,3,"4TFA","Język angielski"],[5,4,"1S|gr2","Język angielski"],[5,5,"1TFB|gr1","Język angielski"],[5,6,"3TFB|gr1","Język angielski"],[5,7,"1CB|gr1","Język angielski"],[5,8,"1K|gr1","Język angielski"],[5,9,"1FC|gr1","Język angielski"],[5,10,"1FB|gr1","Język angielski"]],"Krzysztof Płatek":[[1,3,"1WA|WF2","Wychowanie fizyczne"],[1,4,"1WA|WF2","Wychowanie fizyczne"],[1,5,"1WA|WF2","Wychowanie fizyczne"],[1,6,"2CA|ch;2S|ch","Wychowanie fizyczne"],[1,7,"2CA|ch;2S|ch","Wychowanie fizyczne"],[1,8,"2CA|ch;2S|ch","Wychowanie fizyczne"],[2,6,"1TFA","Edukacja dla bezpieczeństwa"],[2,9,"1CA","Edukacja dla bezpieczeństwa"],[3,4,"2FB|ch","Wychowanie fizyczne"],[3,5,"2FB|ch","Wychowanie fizyczne"],[3,6,"2FB|ch","Wychowanie fizyczne"],[3,7,"1S","Edukacja dla bezpieczeństwa"],[3,8,"1WB","Edukacja dla bezpieczeństwa"],[4,6,"1K|ch","Wychowanie fizyczne"],[4,7,"1K|ch","Wychowanie fizyczne"],[4,8,"1K|ch","Wychowanie fizyczne"],[5,3,"1FC","Edukacja dla bezpieczeństwa"],[5,4,"1K","Edukacja dla bezpieczeństwa"],[5,5,"1TFH","Edukacja dla bezpieczeństwa"],[5,6,"1FA","Edukacja dla bezpieczeństwa"],[5,7,"1FB|ch","Wychowanie fizyczne"],[5,8,"1FB|ch","Wychowanie fizyczne"],[5,9,"1FB|ch","Wychowanie fizyczne"],[5,10,"1CB","Edukacja dla bezpieczeństwa"]],"Waldemar Kaczorowski":[[1,3,"3WA","Historia"],[1,4,"1FB","Historia"],[1,6,"4TFA","Historia"],[1,7,"1TFB","Historia"],[1,8,"3CA","Historia"],[2,2,"3CB","Historia"],[2,3,"2WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[2,4,"2WA","Historia"],[2,5,"2CB","Historia"],[2,6,"1CA","Historia"],[3,5,"1TH","Historia"],[3,6,"1WB","Rozwój zainteresowań i kreatywności - obsługa klienta"],[3,7,"2TFA","Historia"],[3,8,"2K","Historia"],[4,2,"1TH","Zajęcia z wychowawcą"],[4,3,"2WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[4,5,"1WA","Rozwój zainteresowań i kreatywności - obsługa klienta"],[5,5,"1K","Historia"],[5,6,"1FC","Historia"],[5,7,"1S","Historia"],[5,8,"2S","Historia"],[5,9,"1WA","Historia"],[5,10,"1WB","Historia"]],"Magdalena Nowak":[[1,3,"3K","Matematyka"],[1,4,"1TFA","Matematyka"],[1,5,"2CA","Matematyka"],[1,7,"2FC","Matematyka"],[1,8,"3TFA","Matematyka"],[1,9,"3TFA","Matematyka"],[1,10,"1TH","Matematyka"],[2,3,"3TFA","Matematyka"],[2,4,"3CA","Matematyka"],[2,5,"5TFB","Matematyka"],[2,6,"5TFB","Matematyka"],[2,7,"1TFH","Matematyka"],[3,5,"2S","Matematyka"],[3,6,"1FC","Matematyka"],[3,7,"1FA","Matematyka"],[3,8,"2CA","Matematyka"],[4,4,"1TH","Matematyka"],[4,5,"3CB","Matematyka"],[4,6,"2TFA","Matematyka"],[4,7,"2TFA","Matematyka"],[5,3,"2S","Matematyka"],[5,4,"1TFH","Matematyka"],[5,6,"2FC","Matematyka"],[5,7,"1FC","Matematyka"],[5,8,"1FA","Matematyka"],[5,9,"2TFA","Matematyka"],[5,10,"1TFA","Matematyka"]],"Karolina Sałdyka-Rusek":[[1,3,"2K","Zajęcia z wychowawcą"],[1,4,"3FA","Edukacja zdrowotna"],[1,5,"2TFB","Edukacja zdrowotna"],[1,6,"1TH","Biologia"],[1,7,"2K","Edukacja zdrowotna"],[1,8,"2TFB","Biologia"],[1,9,"2S","Edukacja zdrowotna"],[2,1,"1TFA","Biologia"],[2,2,"5TFB","Biologia"],[2,3,"2CB","Edukacja zdrowotna"],[2,4,"2CB","Biologia"],[2,5,"3CB","Edukacja zdrowotna"],[3,2,"2K","Biologia"],[3,3,"4TFB","Biologia"],[3,4,"4TFB","Biologia"],[4,2,"4TFB","Biologia"],[4,3,"4TFB","Biologia"],[4,4,"3FC","Edukacja zdrowotna"],[4,5,"3FC","Biologia"],[4,6,"3CB","Biologia"],[4,7,"2TFB","Biologia"],[5,4,"2S","Biologia"],[5,6,"1TFA","Biologia"],[5,8,"1S","Biologia"],[5,9,"1K","Biologia"],[5,10,"1FC","Biologia"]],"Łukasz Wojciechowski":[[1,3,"3TFB|tech.hand.","Język angielski zawodowy"],[1,4,"3K|kucharz","Język angielski zawodowy"],[1,5,"3CA","Język angielski zawodowy"],[1,6,"3FA","Język angielski zawodowy"],[1,7,"3K|gr1","Język angielski"],[1,8,"1CA|gr2","Język angielski"],[2,2,"4TFA","Język angielski zawodowy"],[2,3,"3FC","Język angielski zawodowy"],[2,5,"3K|sprzedawca","Język angielski zawodowy"],[2,6,"4TH","Język angielski zawodowy"],[3,3,"4TH","Język angielski zawodowy"],[3,5,"4TFB","Język angielski zawodowy"],[4,2,"1FC|gr2","Język angielski"],[4,3,"4TFA","Język angielski zawodowy"],[4,4,"3CB","Język angielski zawodowy"],[4,5,"4TFB","Język angielski zawodowy"],[4,6,"3TFB|tech.hand.","Język angielski zawodowy"],[4,7,"1S|gr1","Język angielski"],[5,5,"3FB","Język angielski zawodowy"],[5,6,"2S","Język angielski zawodowy"],[5,7,"1B","Język angielski zawodowy"],[5,8,"1FC|gr2","Język angielski"],[5,9,"1CA|gr2","Język angielski"],[5,10,"1S|gr1","Język angielski"]],"Anna Mucha":[[1,4,"2FC","Edukacja zdrowotna"],[1,5,"1TFB","Biologia"],[1,6,"2FC","Chemia"],[1,7,"3CA","Edukacja zdrowotna"],[1,8,"4TH","Biologia"],[1,9,"3CA","Biologia"],[2,3,"2TH","Edukacja zdrowotna"],[2,4,"3FB","Biologia"],[2,5,"1FB","Chemia"],[2,6,"1FB","Biologia"],[2,7,"3FA","Biologia"],[2,8,"1TFH|tech.fryz.","Biologia"],[3,2,"2FA","Biologia"],[3,3,"2FA","Edukacja zdrowotna"],[3,5,"2FA","Chemia"],[3,7,"2TH","Biologia"],[4,5,"2WA","Edukacja zdrowotna"],[4,6,"1FA","Biologia"],[4,7,"1TFB","Biologia"],[4,8,"1CB","Chemia"],[4,9,"1CB","Zajęcia z wychowawcą"],[5,5,"1CB","Biologia"],[5,6,"1TFH","Biologia"],[5,7,"2FC","Biologia"],[5,8,"1CA","Chemia"],[5,9,"2S","Chemia"],[5,10,"1CA","Biologia"]],"Iwona Bujanowska":[[1,4,"3TFB","Matematyka"],[1,5,"3TFB","Matematyka"],[1,6,"3WA","Matematyka"],[1,7,"3FA","Matematyka"],[1,8,"2K","Matematyka"],[1,9,"4TH","Matematyka"],[1,10,"4TH","Matematyka"],[1,11,"1TFB","Matematyka"],[3,2,"2WA","Matematyka"],[3,3,"1S","Matematyka"],[3,4,"2TFB","Matematyka"],[3,5,"2TFB","Matematyka"],[3,6,"3TFB","Matematyka"],[3,7,"2K","Matematyka"],[3,8,"2TH","Matematyka"],[3,9,"2TH","Matematyka"],[4,1,"2TFB","Matematyka"],[4,2,"1S","Matematyka"],[4,3,"1TFB","Matematyka"],[4,4,"2WA","Matematyka"],[4,5,"2TH","Matematyka"],[4,6,"4TH","Matematyka"],[5,7,"5TH","Matematyka"],[5,8,"5TH","Matematyka"],[5,9,"1S","Zajęcia z wychowawcą"],[5,10,"3FB","Matematyka"]],"Małgorzata Fiodorów":[[1,4,"1TFH|gr2","Język niemiecki"],[1,5,"3WA|gr2","Język niemiecki"],[1,6,"1TFA|gr2","Język niemiecki"],[1,7,"1WA|gr1","Język niemiecki"],[1,8,"1TFB|gr2","Język niemiecki"],[1,9,"3TFB|gr2","Język niemiecki"],[2,2,"2WA|gr2","Język niemiecki"],[2,3,"1TFH|gr2","Język niemiecki"],[2,4,"3TFB|gr2","Język niemiecki"],[2,5,"1TFA|gr2","Język niemiecki"],[2,7,"2TFB","Język niemiecki"],[2,8,"4TH|gr1","Język niemiecki"],[2,9,"2TFB","Zajęcia z wychowawcą"],[3,3,"2WA|gr2","Język niemiecki"],[3,4,"1TH|gr2","Język niemiecki"],[3,5,"1WB|gr1","Język niemiecki"],[3,6,"1TFB|gr2","Język niemiecki"],[3,7,"2TFB","Język niemiecki"],[3,9,"1WB|gr2","Język niemiecki"],[4,1,"1WB|gr1","Język niemiecki"],[4,2,"1WA|gr1","Język niemiecki"],[4,3,"1TH|gr2","Język niemiecki"],[4,4,"1WB|gr2","Język niemiecki"],[4,5,"5TH","Język niemiecki"]],"Anna Misiąg":[[1,4,"1TFH|gr1","Język niemiecki"],[1,5,"3WA|gr1","Język niemiecki"],[1,6,"1TFA|gr1","Język niemiecki"],[1,7,"2TH","Język niemiecki"],[2,2,"2WA|gr1","Język niemiecki"],[2,3,"2TFA","Język niemiecki"],[2,4,"3TFB|gr1","Język niemiecki"],[2,5,"1TFA|gr1","Język niemiecki"],[2,6,"1TFH|gr1","Język niemiecki"],[2,7,"2TH","Język niemiecki"],[3,2,"3TFA","Język niemiecki"],[3,3,"2WA|gr1","Język niemiecki"],[3,5,"1TFB|gr1","Język niemiecki"],[3,6,"2TFA","Język niemiecki"],[3,7,"3TFB|gr1","Język niemiecki"],[4,2,"1WA|gr2","Język niemiecki"],[4,3,"1TH|gr1","Język niemiecki"],[4,4,"5TFB","Zajęcia z wychowawcą"],[4,5,"4TFA","Język niemiecki"],[4,6,"1TFB|gr1","Język niemiecki"],[4,7,"4TH|gr2","Język niemiecki"],[5,3,"5TFB","Język niemiecki"],[5,4,"3TFA","Język niemiecki"],[5,5,"1WA|gr2","Język niemiecki"],[5,6,"4TFB","Język niemiecki"],[5,8,"1TH|gr1","Język niemiecki"]],"Anna Sobczak":[[1,4,"2FA","Techniki fryzjerskie"],[1,5,"2FA","Techniki fryzjerskie"],[1,6,"1FB","Techniki fryzjerskie"],[1,7,"1FB","Techniki fryzjerskie"],[2,1,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,3,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,4,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,5,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,6,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,7,"1TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,8,"1FB","Techniki fryzjerskie"],[2,9,"1FB","Techniki fryzjerskie"],[2,10,"2TFB","Techniki fryzjerskie"],[4,1,"1CB|fryzjer","Techniki fryzjerskie"],[4,2,"1CB|fryzjer","Techniki fryzjerskie"],[4,3,"2TFB","Techniki fryzjerskie"],[4,4,"2TFB","Techniki fryzjerskie"],[4,5,"2FA","Techniki fryzjerskie"],[4,6,"2FA","Techniki fryzjerskie"],[4,8,"1TFB","Techniki fryzjerskie"],[4,9,"2TFA","Techniki fryzjerskie"],[5,3,"1CB|fryzjer","Techniki fryzjerskie"],[5,4,"1CB|fryzjer","Techniki fryzjerskie"],[5,5,"2TFA","Techniki fryzjerskie"],[5,6,"2TFA","Techniki fryzjerskie"],[5,7,"1TFB","Techniki fryzjerskie"],[5,8,"1TFB","Techniki fryzjerskie"],[5,9,"1TFB","Zajęcia z wychowawcą"]],"Maciej Najwer":[[1,5,"1TFA|gr1","Informatyka"],[1,6,"1TFH|gr2","Informatyka"],[1,8,"1TFB|gr1","Informatyka"],[3,1,"1TFH|gr2","Informatyka"],[3,5,"2TFA","Informatyka"],[3,6,"1TFB|gr1","Informatyka"],[3,7,"3TFB|gr2","Informatyka"],[4,6,"1TFA|gr1","Informatyka"]],"Paweł Danielewski":[[1,6,"3TFA","Techniki fryzjerskie"],[1,7,"3TFA","Techniki fryzjerskie"],[1,8,"1TFH|tech.fryz.","Techniki fryzjerskie"],[1,9,"1TFH|tech.fryz.","Techniki fryzjerskie"],[1,10,"3TFB|tech.fryz.","Techniki fryzjerskie"],[1,11,"3TFB|tech.fryz.","Techniki fryzjerskie"],[3,1,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,2,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,3,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,4,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,5,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,6,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,7,"1TFA|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,8,"3TFB|tech.fryz.","Techniki fryzjerskie"],[3,9,"3TFB|tech.fryz.","Techniki fryzjerskie"],[4,1,"1TFA","Techniki fryzjerskie"],[4,2,"1TFA","Techniki fryzjerskie"],[4,3,"1TFA","Techniki fryzjerskie"],[4,4,"4TFA","Geografia"],[4,5,"3TFA","Techniki fryzjerskie"],[4,6,"3TFA","Techniki fryzjerskie"],[4,9,"3TFB|tech.fryz.","Projektowanie fryzur"],[5,1,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,2,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,3,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,4,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,5,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,6,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,7,"2TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,8,"4TFA","Zajęcia z wychowawcą"],[5,9,"1TFH|tech.fryz.","Techniki fryzjerskie"],[5,10,"3TFA","Projektowanie fryzur"]],"Marcin Kruk":[[1,7,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,8,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,9,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,10,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,11,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[1,12,"3B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,7,"3B","rozwój kompetencji zawodowych - życie jako rozwój osobisty"],[2,8,"3B","rozwój kompetencji zawodowych - życie jako rozwój osobisty"],[2,9,"2FB","Zajęcia z wychowawcą"],[2,10,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,11,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,12,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,13,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[2,14,"1B","Wykonywanie fryzur na podstawie projektów (zajęcia praktyczne)"],[3,1,"1FC","Techniki fryzjerskie"],[3,2,"1FC","Techniki fryzjerskie"],[3,3,"1FC","Techniki fryzjerskie"],[3,4,"1FC","Techniki fryzjerskie"],[3,7,"2FB","Chemia"],[4,7,"3B","Projektowanie fryzur"],[4,8,"3B","Projektowanie fryzur"],[4,9,"3B","Projektowanie fryzur"],[4,10,"3B","Projektowanie fryzur"],[4,11,"3B","Projektowanie fryzur"],[4,12,"1B","Projektowanie fryzur"],[4,13,"1B","Projektowanie fryzur"],[4,14,"1B","Bezpieczeństwo i Higiena Pracy"]],"Sylwia Mikołajczak":[[1,7,"2FA","Podstawy fryzjerstwa"],[1,8,"2FA","Podstawy fryzjerstwa"],[1,9,"3FA","Podstawy fryzjerstwa"],[1,10,"1TFH|tech.fryz.","Podstawy fryzjerstwa"],[2,7,"3FB","Podstawy fryzjerstwa"],[2,8,"3TFB|tech.fryz.","Podstawy fryzjerstwa"],[2,9,"3TFA","Podstawy fryzjerstwa"],[2,10,"2FB","Podstawy fryzjerstwa"],[2,11,"2FB","Podstawy fryzjerstwa"],[4,1,"3FC","Podstawy fryzjerstwa"],[4,2,"1TFB","Podstawy fryzjerstwa"],[4,3,"1CB|fryzjer","Podstawy fryzjerstwa"],[4,4,"1TFA","Podstawy fryzjerstwa"],[4,5,"2TFB","Podstawy fryzjerstwa"],[4,6,"2TFB","Podstawy fryzjerstwa"],[4,7,"3FC","Techniki fryzjerskie"],[4,8,"3FC","Techniki fryzjerskie"],[4,9,"1FA","Podstawy fryzjerstwa"],[4,10,"2TFA","Podstawy fryzjerstwa"],[4,11,"2TFA","Podstawy fryzjerstwa"],[5,1,"2FC","Podstawy fryzjerstwa"],[5,2,"2FC","Podstawy fryzjerstwa"],[5,3,"1FB","Podstawy fryzjerstwa"],[5,4,"1FC","Podstawy fryzjerstwa"],[5,5,"1FA","Zajęcia z wychowawcą"]],"Paweł Młynarczyk":[[1,7,"1WA|gr2","Informatyka"],[1,8,"1WA","Edukacja dla bezpieczeństwa"],[1,9,"1WA","Zajęcia z wychowawcą"],[1,10,"1TFB","Edukacja dla bezpieczeństwa"],[1,11,"1TH","Edukacja dla bezpieczeństwa"],[2,8,"1CA|gr2","Informatyka"],[2,10,"1FB","Edukacja dla bezpieczeństwa"],[5,7,"1CB|gr2","Informatyka"],[5,8,"1K|gr2","Informatyka"],[5,9,"1FC|gr2","Informatyka"],[5,10,"1S|gr2","Informatyka"],[5,11,"1WB|gr2","Informatyka"],[5,12,"3B","Informatyka"]],"Anna Filipek":[[1,8,"3FA","Język polski"],[1,9,"3K","Język polski"],[1,10,"3CA","Język polski"],[2,6,"3K","Język polski"],[2,7,"3CB","Język polski"],[2,8,"3FA","Język polski"],[2,9,"3FC","Język polski"],[2,10,"3CA","Język polski"],[3,6,"2FC","Język polski"],[3,8,"2CB","Język polski"],[3,9,"2CA","Język polski"],[4,1,"1TH","Język polski"],[4,2,"2CB","Język polski"],[4,3,"3FC","Język polski"],[4,4,"1WA","Język polski"],[4,5,"1WB","Język polski"],[4,7,"2CA","Język polski"],[4,8,"3CB","Język polski"],[5,5,"2FC","Język polski"],[5,6,"1WA","Język polski"],[5,7,"1WB","Język polski"],[5,8,"1WB","Zajęcia z wychowawcą"],[5,9,"1TH","Język polski"],[5,10,"1TH","Język polski"]],"Katarzyna Derezińska":[[1,8,"1B","Język polski"],[1,9,"1B","Język polski"],[1,10,"1B","Język polski"],[5,8,"1B","Język polski"],[5,9,"3B","Język polski"],[5,10,"3B","Język polski"],[5,11,"3B","Język polski"]],"Marzena Filusz":[[1,8,"4TFB","rozwój kompetencji zawodowych - matematyka w działalności gospodarczej"],[1,9,"4TFA","rozwój kompetencji zawodowych - matematyka w działalności gospodarczej"],[3,7,"4TFB","Matematyka"],[3,8,"4TFA","Matematyka"],[3,9,"4TFA","Matematyka"],[4,7,"4TFB","Matematyka"],[4,8,"4TFB","Matematyka"],[4,9,"4TFA","Matematyka"]],"Julita Rejno":[[1,9,"1CA|dz","Wychowanie fizyczne"],[1,10,"1CA|dz","Wychowanie fizyczne"],[1,11,"1CA|dz","Wychowanie fizyczne"],[2,1,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,2,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,3,"3WA|dz;3K|dz","Wychowanie fizyczne"],[2,4,"2TFA","Wychowanie fizyczne"],[2,5,"2TFA","Wychowanie fizyczne"],[2,6,"2TFA","Wychowanie fizyczne"],[3,1,"1FA|gr2","Wychowanie fizyczne"],[3,2,"1FA|gr2","Wychowanie fizyczne"],[3,3,"1FA|gr2","Wychowanie fizyczne"],[4,1,"3CB","Wychowanie fizyczne"],[4,2,"3CB","Wychowanie fizyczne"],[4,3,"3CB","Wychowanie fizyczne"],[4,4,"1S|dz","Wychowanie fizyczne"],[4,5,"1S|dz","Wychowanie fizyczne"],[4,6,"1S|dz","Wychowanie fizyczne"],[4,7,"3CB","Zajęcia z wychowawcą"],[4,8,"2WA|dz;2CA|dz","Wychowanie fizyczne"],[4,9,"2WA|dz;2CA|dz","Wychowanie fizyczne"],[4,10,"2WA|dz;2CA|dz","Wychowanie fizyczne"]],"Sławomir Dalach":[[1,9,"1CA|ch","Wychowanie fizyczne"],[1,10,"1CA|ch","Wychowanie fizyczne"],[1,11,"1CA|ch","Wychowanie fizyczne"],[2,8,"3FB|ch","Wychowanie fizyczne"],[2,9,"3FB|ch","Wychowanie fizyczne"],[2,10,"3FB|ch","Wychowanie fizyczne"],[4,4,"1CB|gr2","Wychowanie fizyczne"],[4,5,"1CB|gr2","Wychowanie fizyczne"],[4,6,"1CB|gr2","Wychowanie fizyczne"]],"Krzysztof Krystek":[[1,11,"1B","Matematyka"],[1,12,"1B","Matematyka"],[1,13,"1B","Matematyka"],[4,11,"1B","Matematyka"],[4,12,"3B","Matematyka"],[4,13,"3B","Matematyka"]],"Joanna Antoszewska":[[2,1,"3WA|ch1","Wychowanie fizyczne"],[2,2,"3WA|ch1","Wychowanie fizyczne"],[2,3,"3WA|ch1","Wychowanie fizyczne"],[2,4,"3WA","Zajęcia z wychowawcą"],[2,6,"3CA|dz","Wychowanie fizyczne"],[2,7,"3CA|dz","Wychowanie fizyczne"],[2,8,"3CA|dz","Wychowanie fizyczne"],[3,1,"1FA|gr1","Wychowanie fizyczne"],[3,2,"1FA|gr1","Wychowanie fizyczne"],[3,3,"1FA|gr1","Wychowanie fizyczne"],[3,4,"2K|dz","Wychowanie fizyczne"],[3,5,"2K|dz","Wychowanie fizyczne"],[3,6,"2K|dz","Wychowanie fizyczne"],[4,7,"2CB","Wychowanie fizyczne"],[4,8,"2CB","Wychowanie fizyczne"],[4,9,"2CB","Wychowanie fizyczne"],[5,1,"3TFB|dz","Wychowanie fizyczne"],[5,2,"3TFB|dz","Wychowanie fizyczne"],[5,3,"3TFB|dz","Wychowanie fizyczne"],[5,4,"5TFB|dz","Wychowanie fizyczne"],[5,5,"5TFB|dz","Wychowanie fizyczne"],[5,6,"5TFB|dz","Wychowanie fizyczne"],[5,7,"1FB|dz","Wychowanie fizyczne"],[5,8,"1FB|dz","Wychowanie fizyczne"],[5,9,"1FB|dz","Wychowanie fizyczne"]],"Dariusz Socha":[[2,1,"5TH","Marketing w działalności handlowej"],[2,2,"5TH","Marketing w działalności handlowej"],[2,3,"5TH","Marketing w działalności handlowej"],[2,4,"5TH","Marketing w działalności handlowej"],[2,5,"4TH","rozwój kompetencji zawodowych - kompetencje zawodowe"],[2,6,"1TH","Obsługa klientów"],[2,7,"1TH","Obsługa klientów"],[2,8,"1TFH|tech.hand.","Obsługa klientów"],[2,9,"1TFH|tech.hand.","Obsługa klientów"],[2,10,"3TFB|tech.hand.","Obsługa klientów"],[3,1,"1S","Obsługa klientów"],[3,2,"1S","Obsługa klientów"],[3,3,"2S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,4,"2S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,5,"1S","rozwój kompetencji zawodowych - kompetencje zawodowe"],[3,8,"2S","Obsługa klientów"],[3,9,"2S","Obsługa klientów"]],"Edyta Jaworska":[[2,1,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,2,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,3,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,4,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,5,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,6,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[2,7,"1TFB|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,1,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,2,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,3,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,4,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,5,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,6,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[3,7,"1TFA|gr1","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,1,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,2,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,3,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,4,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,5,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[4,6,"3TFB|tech.fryz.","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,1,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,2,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,3,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,4,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,5,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,6,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"],[5,7,"2TFB|gr2","Zajęcia praktyczne - wykonywanie usług fryzjerskich"]],"Marcin Kopij":[[2,1,"3CB","Edukacja obywatelska"],[2,2,"3FA","Edukacja obywatelska"],[2,3,"3CA","Edukacja obywatelska"],[2,4,"3FC","Edukacja obywatelska"],[2,5,"3WA","Edukacja obywatelska"],[2,6,"3TFA","Edukacja obywatelska"],[2,8,"3K","Edukacja obywatelska"],[3,2,"2CB","Edukacja obywatelska"],[3,3,"2CA","Edukacja obywatelska"],[3,4,"2FA","Edukacja obywatelska"],[3,5,"2WA","Edukacja obywatelska"],[3,6,"2TFB","Edukacja obywatelska"],[5,2,"2TH","Edukacja obywatelska"],[5,3,"2FC","Edukacja obywatelska"],[5,4,"2FB","Edukacja obywatelska"],[5,5,"3TFB","Edukacja obywatelska"],[5,6,"2K","Edukacja obywatelska"],[5,7,"2S","Edukacja obywatelska"],[5,9,"3FB","Edukacja obywatelska"],[5,10,"2TFA","Edukacja obywatelska"]],"ks. Paweł Stypa":[[2,1,"3FB|relu;4TFB|relu;3TFB|relu;5TFB|relu;4TFA|relu","Religia"],[3,1,"2CB|relu;2FA|relu;2WA|relu;2CA|relu;2TFA|relu;2TFB|relu;2S|relu;2TH|relu","Religia"],[5,11,"1TFA|relu;1TFH|relu;1WA|relu;1FB|relu;1TH|relu;1FC|relu;1CB|relu;1TFB|relu;1FA|relu;1K|relu;1CA|relu;1S|relu","Religia"]],"Lidia Nestoruk":[[2,1,"3WA|ch2","Wychowanie fizyczne"],[2,2,"3WA|ch2","Wychowanie fizyczne"],[2,3,"3WA|ch2","Wychowanie fizyczne"],[2,4,"1TFH|gr2","Wychowanie fizyczne"],[2,5,"1TFH|gr2","Wychowanie fizyczne"],[2,6,"1TFH|gr2","Wychowanie fizyczne"],[2,7,"1TFA|gr1","Wychowanie fizyczne"],[2,8,"1TFA|gr1","Wychowanie fizyczne"],[2,9,"1TFA|gr1","Wychowanie fizyczne"],[3,2,"1TFB|dz","Wychowanie fizyczne"],[3,3,"1TFB|dz","Wychowanie fizyczne"],[3,4,"1TFB|dz","Wychowanie fizyczne"],[4,2,"1FC|gr1","Wychowanie fizyczne"],[4,3,"1FC|gr1","Wychowanie fizyczne"],[4,4,"1FC|gr1","Wychowanie fizyczne"],[4,6,"1K|dz","Wychowanie fizyczne"],[4,7,"1K|dz","Wychowanie fizyczne"],[4,8,"1K|dz","Wychowanie fizyczne"],[5,2,"1FC","Zajęcia z wychowawcą"],[5,4,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,5,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,6,"5TH|ch;5TFB|ch","Wychowanie fizyczne"],[5,7,"3TFA","Wychowanie fizyczne"],[5,8,"3TFA","Wychowanie fizyczne"],[5,9,"3TFA","Wychowanie fizyczne"]],"Alicja Smereka":[[2,6,"2TFB","Geografia"],[2,7,"3WA","Geografia"],[2,8,"2TH","Geografia"],[2,9,"4TH","Geografia"],[2,10,"4TH","Geografia"],[2,11,"3TFB|tech.hand.","Geografia"],[3,1,"4TH","Geografia"],[3,2,"4TH","Geografia"],[3,3,"1TFH","Geografia"],[3,4,"2WA","Geografia"],[3,5,"5TH","Geografia"],[3,6,"1TH","Geografia"],[3,7,"1WB","Geografia"],[3,8,"3TFB|tech.hand.","Geografia"],[3,9,"3TFB|tech.hand.","Geografia"],[5,1,"4TFB","Geografia"],[5,2,"1TFH","Zajęcia z wychowawcą"],[5,3,"3TFA","Geografia"],[5,4,"3TFB","Geografia"],[5,5,"2TH","Geografia"],[5,6,"1TFB","Geografia"],[5,7,"1TH","Geografia"],[5,8,"1TFA","Geografia"],[5,9,"1TFH|tech.hand.","Geografia"],[5,10,"1WA","Geografia"],[5,11,"2TFA","Geografia"]],"Małgorzata Kończyńska":[[2,6,"3CB","Technologie produkcji cukierniczej"],[2,8,"3CB","Technika w produkcji cukierniczej"],[3,6,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,7,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,8,"1CB|cukiernik","Technologie produkcji cukierniczej"],[3,9,"1CB|cukiernik","Technologie produkcji cukierniczej"],[4,3,"1CB|cukiernik","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"]],"Renata Marzec":[[3,1,"2K","technika w produkcji gastronomicznej"],[3,3,"2CB","Technika w produkcji cukierniczej"],[3,4,"2CB","Technika w produkcji cukierniczej"],[3,5,"2CB","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[3,6,"2CB","rozwój kompetencji zawodowych - dekoracje w cukiernictwie"],[4,1,"1CB|cukiernik","Technika w produkcji cukierniczej"],[4,2,"1CB|cukiernik","Technika w produkcji cukierniczej"],[4,3,"2CB","Technologie produkcji cukierniczej"],[4,4,"2CB","Technologie produkcji cukierniczej"],[4,5,"2CB","Technologie produkcji cukierniczej"],[4,6,"2CB","Technologie produkcji cukierniczej"]],"Katarzyna Świerzewicz":[[3,1,"1K","technologia gastronomiczna z towaroznawstwem"],[3,2,"1K","technologia gastronomiczna z towaroznawstwem"],[3,3,"1K","technologia gastronomiczna z towaroznawstwem"],[3,4,"1K","technologia gastronomiczna z towaroznawstwem"],[3,5,"1K","technika w produkcji gastronomicznej"],[5,1,"2K","technologia gastronomiczna z towaroznawstwem"],[5,2,"2K","technologia gastronomiczna z towaroznawstwem"],[5,3,"2K","technologia gastronomiczna z towaroznawstwem"],[5,4,"2K","technologia gastronomiczna z towaroznawstwem"],[5,5,"2K","technologia gastronomiczna z towaroznawstwem"],[5,6,"1K","Zajęcia z wychowawcą"],[5,7,"1K","rozwój kompetencji zawodowych - zasady zdrowego żywienia"]],"Bożena Czukiewska":[[3,2,"2TH","Pracownia sprzedaży"],[3,3,"2TH","Pracownia sprzedaży"],[3,4,"2TH","Pracownia sprzedaży"],[3,5,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,6,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,7,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,8,"1TFH|tech.hand.","Pracownia sprzedaży"],[3,9,"1TFH|tech.hand.","Pracownia sprzedaży"],[4,1,"4TH|gr2","Symulacyjna firma handlowa"],[4,2,"4TH|gr2","Symulacyjna firma handlowa"],[4,3,"4TH|gr2","Symulacyjna firma handlowa"],[4,4,"4TH|gr2","Symulacyjna firma handlowa"],[4,5,"4TH|gr2","Symulacyjna firma handlowa"],[4,7,"2TH","Pracownia sprzedaży"],[4,8,"2TH","Pracownia sprzedaży"],[4,9,"2TH","Pracownia sprzedaży"],[4,10,"2TH","Zajęcia z wychowawcą"]],"Magdalena Taszycka":[[3,2,"1TFH|gr1","Informatyka"],[3,3,"3TFA","Informatyka"],[3,4,"1TH|gr1","Informatyka"],[3,5,"1TFB|gr2","Informatyka"],[3,6,"1K|gr1","Informatyka"],[3,7,"1TH|gr2","Informatyka"],[3,8,"3TFA","Zajęcia z wychowawcą"],[3,9,"1WB|gr1","Informatyka"],[4,1,"1FA|gr2","Informatyka"],[4,2,"2TFB","Informatyka"],[4,3,"1FA|gr1","Informatyka"],[4,4,"1CB|gr1","Informatyka"],[4,5,"1TFA|gr2","Informatyka"],[4,6,"1TFB|gr2","Informatyka"],[4,7,"1TH|gr1","Informatyka"],[4,8,"3TFB|gr1","Informatyka"],[5,1,"2TH","Informatyka"],[5,2,"1FB|gr1","Informatyka"],[5,3,"1TFH|gr1","Informatyka"],[5,4,"1S|gr1","Informatyka"],[5,5,"1WA|gr1","Informatyka"],[5,6,"1TH|gr2","Informatyka"],[5,7,"1TFA|gr2","Informatyka"],[5,8,"1FC|gr1","Informatyka"],[5,9,"1CA|gr1","Informatyka"],[5,10,"1FB|gr2","Informatyka"]],"Bożena Piątek-Pawłowska":[[3,3,"4TFA","Język polski"],[3,4,"4TFA","Język polski"],[3,7,"3TFA","Język polski"],[4,4,"1TFB","Język polski"],[4,5,"1TFB","Język polski"],[4,6,"2TH","Język polski"],[4,7,"2FA","Język polski"],[4,8,"2FA","Język polski"],[4,9,"1K","Język polski"],[4,10,"1K","Język polski"],[5,3,"2TH","Język polski"],[5,4,"2TH","Język polski"],[5,5,"3TFA","Język polski"],[5,6,"3TFA","Język polski"],[5,7,"3FB","Język polski"],[5,8,"3FB","Język polski"],[5,9,"4TFA","Język polski"],[5,10,"1TFB","Język polski"]],"Donata Staliś":[[3,4,"4TH|gr1","Język angielski"],[3,5,"4TH|gr1","Język angielski"],[3,6,"1FA|gr1","Język angielski"],[4,1,"1FA|gr1","Język angielski"],[4,2,"5TH","Język angielski"],[4,5,"4TH|gr1","Język angielski"],[5,9,"1B|gr2","Język angielski"],[5,10,"1B|gr2","Język angielski"],[5,11,"1B|gr2","Język angielski"]]}}]</script>
 <script type="application/json" id="kalendarz">{"rok":"2026/2027","wolne":{"2026-09-01":"dzień wolny od zajęć dydaktyczno-wychowawczych","2026-10-14":"Dzień Edukacji Narodowej – dzień wolny od zajęć dydaktyczno-wychowawczych (KLASY 1-3...","2026-11-11":"Narodowe Święto Niepodległości - dzień wolny","2026-12-23":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-24":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-25":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-28":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-29":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-30":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2026-12-31":"Zimowa przerwa świąteczna – 23.12.2026–31.12.2026","2027-01-01":"Nowy Rok - dzień ustawowo wolny","2027-01-06":"Trzech Króli - dzień wolny","2027-01-18":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-19":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-20":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-21":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-22":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-25":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-26":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-27":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-28":"Ferie zimowe – 18.01.2027–31.01.2027","2027-01-29":"Ferie zimowe – 18.01.2027–31.01.2027","2027-03-25":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-26":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-29":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-03-30":"Wiosenna przerwa świąteczna – 25.03.2027–30.03.2027","2027-05-03":"Święto Konstytucji 3 Maja","2027-05-27":"Boże Ciało","2027-05-28":"dzień wolny do odpracowania: SOBOTA 22 maja 2027 r.","2027-06-03":"dzień wolny od zajęć dydaktycznych","2027-06-04":"dzień wolny od zajęć dydaktycznych","2027-06-25":"dzień wolny od zajęć dydaktyczno-wychowawczych"},"czesciowo":{"2027-01-08":"KLASY 1-5 TECHNIKUM, KLASY 1-3 BS I st.: dzień wolny od zajęć dydaktycznych","2027-05-04":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych","2027-05-05":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych","2027-05-06":"KLASY 1-4 TECHNIKUM: dzień wolny od zajęć dydaktycznych"}}</script>
@@ -1865,10 +1897,96 @@ const PRAKTYKI = PRACTICE.map((p) => ({
 
 return { PRAKTYKI };
 })();
-// src/lib/godziny/silnik.mjs
+// src/lib/godziny/pule.mjs
 const __m7 = (() => {
+
+// Pule wypłat (rozdziały klasyfikacji budżetowej), tak jak w arkuszu PLANOWE
+// („planowe rozl. wg rozdziałów”) i w aplikacji rozliczanie-godzin:
+//   80115 — technikum (oddziały „1TFA”, „2TH”…),
+//   80117 — branżowa szkoła I stopnia (oddziały „1FA”, „2K”, „1WA”…),
+//   80118 — branżowa szkoła II stopnia (oddziały „1B”, „3B”), przedmioty ogólnokształcące,
+//   KKZ   — branżowa szkoła II stopnia, przedmioty zawodowe; także kursy KKZ.
+
+const PULE = ["80115", "80117", "80118", "KKZ"];
+const NIEPRZYPISANE = "?";
+const NAZWY_PUL = {
+  80115: "Technikum",
+  80117: "BS I",
+  80118: "BS II – ogólne",
+  KKZ: "BS II – zawodowe (KKZ)",
+  [NIEPRZYPISANE]: "nieprzypisane",
+};
+
+/** Nazwa puli z numerem rozdziału: „Technikum (80115)”, „BS II – zawodowe (KKZ)”. */
+const etykietaPuli = (p) =>
+  /^\d+$/.test(p) ? `${NAZWY_PUL[p]} (${p})` : NAZWY_PUL[p];
+
+const OGOLNE =
+  /^(język (?!.*zawodow)|matematyka|biologia|chemia|fizyka|geografia|historia|informatyka|wychowanie|edukacja|biznes|wiedza o|podstawy przedsiębiorczości|filozofia|plastyka|muzyka|etyka|religia|zajęcia z wychowawcą)/i;
+
+/** Przedmiot ogólnokształcący (nie zawodowy). */
+const przedmiotOgolny = (przedmiot) =>
+  OGOLNE.test(String(przedmiot ?? "").trim());
+
+/** Pula lekcji z kodu oddziału (skrót z planu) i przedmiotu; null — nie da się ustalić (np. IND). */
+function pulaOddzialu(oddzial, przedmiot = "") {
+  const o = String(oddzial ?? "").trim();
+  if (!o || /^IND$/i.test(o)) return null;
+  if (/KKZ/i.test(o)) return "KKZ";
+  if (/^\d+\s*T/i.test(o)) return "80115";
+  if (/^\d+\s*B/i.test(o)) return przedmiotOgolny(przedmiot) ? "80118" : "KKZ";
+  if (/^\d+\s*[A-ZĄĆĘŁŃÓŚŹŻ]/i.test(o)) return "80117";
+  return null;
+}
+
+/**
+ * Wagi pul jednej godziny lekcyjnej: lekcja kilku oddziałów z różnych pul
+ * dzieli się po równo (np. 1FA + 1TFA → po 0,5). Bez pul — „?”.
+ */
+function pulaLekcji(oddzialy, przedmiot = "") {
+  const pule = [
+    ...new Set(oddzialy.map((o) => pulaOddzialu(o, przedmiot)).filter(Boolean)),
+  ];
+  if (!pule.length) return { [NIEPRZYPISANE]: 1 };
+  return Object.fromEntries(pule.map((p) => [p, 1 / pule.length]));
+}
+
+/** Dodaje wagi do licznika pul. */
+function dodajPule(cel, wagi, ile = 1) {
+  for (const [p, w] of Object.entries(wagi)) cel[p] = (cel[p] ?? 0) + w * ile;
+  return cel;
+}
+
+/** Dzieli godziny proporcjonalnie do wag metodą największych reszt (części sumują się do całości). */
+function podzielProporcjonalnie(godziny, wagi) {
+  const klucze = Object.keys(wagi).filter((k) => wagi[k] > 0);
+  const suma = klucze.reduce((s, k) => s + wagi[k], 0);
+  if (!suma || !godziny) return {};
+  const calkowite = Number.isInteger(godziny);
+  const surowe = klucze.map((k) => [k, (godziny * wagi[k]) / suma]);
+  if (!calkowite)
+    return Object.fromEntries(
+      surowe.map(([k, v]) => [k, Math.round(v * 100) / 100]),
+    );
+  const wynik = Object.fromEntries(surowe.map(([k, v]) => [k, Math.floor(v)]));
+  let reszta = godziny - Object.values(wynik).reduce((s, v) => s + v, 0);
+  for (const [k] of surowe
+    .slice()
+    .sort((a, b) => (b[1] % 1) - (a[1] % 1) || wagi[b[0]] - wagi[a[0]])) {
+    if (reszta <= 0) break;
+    wynik[k]++;
+    reszta--;
+  }
+  return wynik;
+}
+
+return { PULE, NIEPRZYPISANE, NAZWY_PUL, etykietaPuli, przedmiotOgolny, pulaOddzialu, pulaLekcji, dodajPule, podzielProporcjonalnie };
+})();
+// src/lib/godziny/silnik.mjs
+const __m8 = (() => {
 const { guessPerson, personKey } = __m4;
 const { PRAKTYKI } = __m6;
+const { pulaLekcji, dodajPule } = __m7;
 // Matryca godzin nauczycieli za okres: plan lekcji dnia, przeniesienia,
 // nieobecności nauczycieli (z powodem), nieobecności oddziałów (wycieczki),
 // praktyki zawodowe i zastępstwa z formą płatności. Zasady jak w module
@@ -1886,6 +2004,7 @@ const { PRAKTYKI } = __m6;
 
 
 
+
 const STATUSY = {
   odbyta: "odbyta",
   oddzial: "oddział nieobecny — liczy się (art. 35 ust. 3e)",
@@ -1893,6 +2012,7 @@ const STATUSY = {
   doskonalenie: "nieobecność — doskonalenie zawodowe (płatne jak urlop)",
   nieobecnosc: "nieobecność — nie liczy się",
   praktyki: "praktyki zawodowe — lekcja nie odbywa się",
+  ind: "zajęcia indywidualne (IND) — rozliczane osobno, poza generatorem",
 };
 const LICZONE = new Set(["odbyta", "oddzial", "zadanie"]);
 const POWOD_ZADANIE =
@@ -2146,7 +2266,11 @@ function policz({
       doZliczenia: 0,
       dorazne: 0,
       bezplatne: 0,
+      ind: 0,
       calyDzien: false,
+      // Godziny liczone w podziale na pule (rozdziały) i doraźne z pulą — do rozliczenia miesiąca.
+      pule: {},
+      dorazneLekcje: [],
     };
     const zastDnia = zast.get(`${klucz}|${data}`) ?? [];
     if (c.wolne) {
@@ -2170,7 +2294,9 @@ function policz({
         przedmiot: l[3],
         zrodlo: "plan",
       }));
-    c.plan = new Set(bazowe.map((l) => l.nr)).size;
+    const jestInd = (l) =>
+      l.units.length > 0 && l.units.every((u) => u.oddzial === "IND");
+    c.plan = new Set(bazowe.filter((l) => !jestInd(l)).map((l) => l.nr)).size;
     const lekcje = [...bazowe];
     const p = przen.get(`${klucz}|${data}`);
     // Przeniesienie liczy się nauczycielowi, gdy lekcja źródłowa jest w jego planie
@@ -2220,7 +2346,13 @@ function policz({
     const nieobDnia = nieob.get(`${klucz}|${data}`) ?? [];
     const znaneZestawienie = ov.obejmuje(data);
     const sloty = new Map(); // nr → status
+    const slotLekcja = new Map(); // nr → lekcja, która ustaliła status
     for (const l of lekcje.sort((a, b) => a.nr - b.nr)) {
+      if (jestInd(l)) {
+        c.ind++;
+        c.lekcje.push({ ...l, status: "ind", powod: "", opis: l.opis ?? "" });
+        continue;
+      }
       let status,
         powod = "";
       const pr = praktykiLekcji(data, l.units, praktyki);
@@ -2251,8 +2383,10 @@ function policz({
         !was ||
         (LICZONE.has(status) && !LICZONE.has(was)) ||
         (status === "odbyta" && was !== "odbyta")
-      )
+      ) {
         sloty.set(l.nr, status);
+        slotLekcja.set(l.nr, l);
+      }
     }
     c.lekcje.sort((a, b) => a.nr - b.nr);
     for (const s of sloty.values()) c[s === "odbyta" ? "odbyte" : s]++;
@@ -2299,7 +2433,8 @@ function policz({
               : "Bezpłatne";
         let liczona = zDziennika,
           uwaga = "";
-        if (slot === "praktyki") {
+        if (wiersze.every((z) => z.oddzial === "IND")) liczona = "IND";
+        else if (slot === "praktyki") {
           liczona = PLATNE;
           if (!ma(PLATNE))
             uwaga = `w tym czasie klasa zastępcy jest na praktykach — powinno być „${PLATNE}”`;
@@ -2329,11 +2464,29 @@ function policz({
             .join("; ");
         return { nr, wiersze, slot, formy, liczona, uwaga };
       });
+    const pulaZast = (z) =>
+      pulaLekcji(
+        z.wiersze.map((w) => w.oddzial).filter((o) => o && o !== "IND"),
+        z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+      );
     for (const z of pozycje) {
       let skutek;
-      if (z.liczona === PLATNE) {
+      if (z.liczona === "IND") {
+        c.ind++;
+        skutek =
+          "zajęcia indywidualne — rozliczane osobno, nie liczą się tutaj";
+      } else if (z.liczona === PLATNE) {
         c.dorazne++;
         skutek = "doraźne (+1)";
+        c.dorazneLekcje.push({
+          nr: z.nr,
+          oddzial: [...new Set(z.wiersze.map((w) => w.oddzial))].join(", "),
+          przedmiot: z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+          zaKogo: [
+            ...new Set(z.wiersze.map((w) => w.zaKogo).filter(Boolean)),
+          ].join(", "),
+          pule: pulaZast(z),
+        });
       } else if (z.liczona === DO_ZLICZENIA && z.slot === "oddzial")
         skutek = "w czasie odwołanej lekcji — godzina już liczona";
       else if (z.liczona === DO_ZLICZENIA && !z.slot && pula.size) {
@@ -2347,6 +2500,7 @@ function policz({
       ) {
         c.doliczone++;
         liczone.add(z.nr);
+        dodajPule(c.pule, pulaZast(z));
         skutek =
           z.liczona === PENSUM
             ? "w ramach pensum — do zliczenia (+1)"
@@ -2383,6 +2537,17 @@ function policz({
       if (z.uwaga) c.uwagi.push(`lekcja ${z.nr}: ${z.uwaga}`);
     }
     c.doZliczenia = liczone.size;
+    for (const [nr, s] of sloty)
+      if (LICZONE.has(s)) {
+        const l = slotLekcja.get(nr);
+        dodajPule(
+          c.pule,
+          pulaLekcji(
+            l.units.map((u) => u.oddzial),
+            l.przedmiot,
+          ),
+        );
+      }
     return c;
   }
 
@@ -2431,7 +2596,7 @@ function policz({
     )
   )
     ostrzezenia.push(
-      "Zajęcia indywidualne (IND) i inne zajęcia spoza planu lekcji nie są w matrycy planu; zastępstwa za nie liczą się według formy płatności.",
+      "Zajęcia indywidualne (IND) nie są liczone w matrycy ani w rozliczeniu — rozlicza je osobno kadra (także zastępstwa za IND).",
     );
 
   return {
@@ -2456,6 +2621,7 @@ const POLA = [
   "doZliczenia",
   "dorazne",
   "bezplatne",
+  "ind",
 ];
 function sumuj(list) {
   const s = Object.fromEntries(POLA.map((k) => [k, 0]));
@@ -2502,12 +2668,458 @@ function zakresy(daty) {
 
 return { STATUSY, LICZONE, kategoriaPowodu, dzienTygodnia, dodajDni, dniRobocze, poniedzialek, nazwaWyswietlana, praktykiLekcji, policz, zakresy };
 })();
+// src/lib/godziny/rozliczenie.mjs
+const __m9 = (() => {
+const { dodajDni, dniRobocze, dzienTygodnia } = __m8;
+const { PULE, NIEPRZYPISANE, podzielProporcjonalnie, dodajPule, pulaLekcji } = __m7;
+// Rozliczenie miesiąca: godziny ponadwymiarowe (art. 35 ust. 2, 3d–3f, 3h KN
+// w brzmieniu ustawy z 21.11.2025, Dz.U. 2025 poz. 1849) i doraźne zastępstwa
+// (art. 35 ust. 2a), w podziale na pule (rozdziały). Silnik tygodnia i miesiąca
+// pochodzi z aplikacji rozliczanie-godzin (testy na przykładach z załączników
+// MEN); wejściem są komórki matrycy z policz() i konfiguracja nauczycieli
+// (pensum, przydział) z arkusza PLANOWE albo wpisana ręcznie.
+
+
+
+/** Usuwa szum zmiennoprzecinkowy (7.199999… → 7.2). */
+const r2 = (x) => Math.round(x * 100) / 100;
+
+/** Godziny do wypłaty (art. 35 ust. 3h): do 0,5 w dół, powyżej 0,5 w górę. */
+function godzinyDoWyplaty(x) {
+  const v = r2(x);
+  const cale = Math.floor(v);
+  return r2(v - cale) > 0.5 ? cale + 1 : cale;
+}
+
+/**
+ * Powody, dla których dzień pomniejsza pensum o 1/5 (1/4) — art. 35 ust. 3f.
+ * Prywatnego dnia wolnego tu nie ma: taki dzień się odpracowuje albo jest
+ * urlopem bezpłatnym (decyzja dyrektora), pensum się nie zmienia.
+ */
+const POWODY_ODLICZENIA = {
+  nieobecnosc:
+    "usprawiedliwiona nieobecność (L4, urlop, opieka nad dzieckiem…)",
+  doskonalenie:
+    "doskonalenie zawodowe z polecenia dyrektora (wynagrodzenie jak za urlop)",
+  innyMiesiac: "dzień w tygodniu przypadający w innym miesiącu",
+  wolne: "dzień ustawowo wolny albo wolny od zajęć dydaktycznych",
+  bezZajec: "dzień, w którym nie zaplanowano zajęć z art. 42 ust. 2 pkt 1",
+  przedZatrudnieniem: "przed zatrudnieniem albo po jego ustaniu",
+};
+
+/**
+ * Konfiguracja nauczyciela:
+ *  pensum   — tygodniowy obowiązkowy wymiar (u kadry kierowniczej po zniżce),
+ *  dniPracy — dni tygodnia (1 = pn … 5 = pt), na które rozkłada się pensum:
+ *             5 dni, 4 przy czterodniowym tygodniu, u dyrekcji dni z lekcjami,
+ *  maks     — przydzielone godziny ponadwymiarowe w tygodniu (górny limit),
+ *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione)
+ *             albo "staly" (stały tygodniowy plan, np. specjaliści),
+ *  dzienne  — przy trybie "srednia" i "staly": godziny w danym dniu tygodnia,
+ *  od, do   — okres zatrudnienia (opcjonalnie).
+ */
+const pensumNaDzien = (n) => n.pensum / n.dniPracy.length;
+
+/**
+ * Rozlicza jeden tydzień nauczyciela w obrębie miesiąca.
+ *  realizacja — {data: godziny} zrealizowane i zaliczone (tryb "tematy"),
+ *  kalendarz  — {data: opis} dni wolne od zajęć w szkole,
+ *  decyzje    — {data: {odliczenie?, godziny?, uwaga?}} — nadpisują resztę.
+ */
+function rozliczTydzien(
+  n,
+  { poniedzialekIso, miesiac, realizacja = {}, kalendarz = {}, decyzje = {} },
+) {
+  const naDzien = pensumNaDzien(n);
+  const dni = [];
+  let suma = 0;
+  let pensum = 0;
+  for (let i = 0; i < 5; i++) {
+    const data = dodajDni(poniedzialekIso, i);
+    const dt = i + 1;
+    const decyzja = decyzje[data] ?? {};
+    let odliczenie = decyzja.odliczenie || null;
+    if (!odliczenie && !data.startsWith(miesiac)) odliczenie = "innyMiesiac";
+    if (!odliczenie && kalendarz[data]) odliczenie = "wolne";
+    if (!odliczenie && ((n.od && data < n.od) || (n.do && data > n.do)))
+      odliczenie = "przedZatrudnieniem";
+    const dzienPracy = n.dniPracy.includes(dt);
+    let godziny = 0;
+    if (!odliczenie) {
+      if (decyzja.godziny != null) godziny = decyzja.godziny;
+      else if (n.tryb === "tematy") godziny = realizacja[data] ?? 0;
+      else godziny = n.dzienne?.[dt] ?? 0;
+      if (dzienPracy) pensum += naDzien;
+    }
+    suma += godziny;
+    dni.push({
+      data,
+      godziny,
+      odliczenie,
+      dzienPracy,
+      uwaga: decyzja.uwaga ?? null,
+    });
+  }
+  suma = r2(suma);
+  pensum = r2(pensum);
+  const nadPensum = r2(suma - pensum);
+  const doRozliczenia = r2(Math.min(Math.max(0, nadPensum), n.maks));
+  return {
+    poniedzialek: poniedzialekIso,
+    dni,
+    suma,
+    pensum,
+    maks: n.maks,
+    nadPensum,
+    doRozliczenia,
+  };
+}
+
+/** Poniedziałki tygodni, które mają choć jeden dzień roboczy w miesiącu "RRRR-MM". */
+function tygodnieMiesiaca(miesiac) {
+  const out = [];
+  for (const d of dniRobocze(`${miesiac}-01`, ostatniDzien(miesiac))) {
+    const pn = dodajDni(d, 1 - dzienTygodnia(d));
+    if (!out.includes(pn)) out.push(pn);
+  }
+  return out;
+}
+
+const ostatniDzien = (miesiac) =>
+  dodajDni(`${dodajDni(`${miesiac}-28`, 7).slice(0, 7)}-01`, -1);
+
+/** Rozliczenie miesiąca: tygodnie, suma i godziny do wypłaty. */
+function rozliczMiesiac(n, { miesiac, ...dane }) {
+  const tygodnie = tygodnieMiesiaca(miesiac).map((pn) =>
+    rozliczTydzien(n, { poniedzialekIso: pn, miesiac, ...dane }),
+  );
+  const suma = r2(tygodnie.reduce((s, t) => s + t.doRozliczenia, 0));
+  return { tygodnie, suma, doWyplaty: godzinyDoWyplaty(suma) };
+}
+
+/** Sam rachunek tygodnia z gotowych liczb. */
+function rachunekTygodnia({ suma, pensum, maks }) {
+  const nadPensum = r2(suma - pensum);
+  return {
+    nadPensum,
+    doRozliczenia: r2(Math.min(Math.max(0, nadPensum), maks)),
+  };
+}
+
+/** "RRRR-MM", gdy okres to dokładnie jeden pełny miesiąc; inaczej null. */
+function pelnyMiesiac(od, doDnia) {
+  if (!od || !doDnia || !od.endsWith("-01")) return null;
+  const m = od.slice(0, 7);
+  return doDnia === ostatniDzien(m) ? m : null;
+}
+
+/** Lekcje osoby z planu obowiązującego w miesiącu (bez IND): [[dzień, nr, "KL|gr;…", przedmiot]]. */
+function lekcjePlanu(plany, nazwa, miesiac) {
+  const p =
+    plany
+      .filter(
+        (x) =>
+          x.od <= ostatniDzien(miesiac) && (!x.do || x.do >= `${miesiac}-01`),
+      )
+      .at(-1) ?? null;
+  return (p?.n[nazwa] ?? []).filter(
+    (l) =>
+      !String(l[2])
+        .split(";")
+        .every((u) => u.split("|")[0] === "IND"),
+  );
+}
+
+/**
+ * Konfiguracja domyślna z planu, gdy nie ma jej w pliku ani w arkuszu PLANOWE:
+ * pensum 18, przydział = godziny tygodniowo w planie − 18; czterodniowy tydzień
+ * pracy (1/4), gdy plan ma lekcje dokładnie w 4 dni, w innym razie 5 dni (1/5).
+ * Do sprawdzenia przez kadry (niepełny etat, zniżki, pensum 22 lub 30).
+ */
+function konfiguracjaDomyslna(nazwa, plany, miesiac) {
+  const lekcje = lekcjePlanu(plany, nazwa, miesiac);
+  const sloty = new Set(lekcje.map((l) => `${l[0]}|${l[1]}`));
+  const dni = [...new Set(lekcje.map((l) => l[0]))]
+    .filter((d) => d >= 1 && d <= 5)
+    .sort();
+  const pensum = 18;
+  return {
+    pensum,
+    maks: Math.max(0, sloty.size - pensum),
+    dniPracy: dni.length === 4 ? dni : [1, 2, 3, 4, 5],
+    tryb: "tematy",
+    domyslna: true,
+    uwagi: "domyślne z planu — sprawdź pensum i przydział",
+  };
+}
+
+/** Wagi pul z planu (gdy w miesiącu nie ma żadnej liczonej godziny). */
+function pulePlanu(plany, nazwa, miesiac) {
+  const w = {};
+  for (const l of lekcjePlanu(plany, nazwa, miesiac))
+    dodajPule(
+      w,
+      pulaLekcji(
+        String(l[2])
+          .split(";")
+          .map((u) => u.split("|")[0]),
+        l[3],
+      ),
+    );
+  return w;
+}
+
+const NIEOBECNE = new Set(["nieobecnosc", "doskonalenie"]);
+const sumaWag = (w) => Object.values(w).reduce((s, x) => s + x, 0);
+
+/**
+ * Odliczenie dnia z danych dziennika (art. 35 ust. 3f): nauczyciel był
+ * nieobecny na wszystkich swoich lekcjach (L4, urlop, doskonalenie…) i tego
+ * dnia nic nie realizował. Zadanie szkoły (wycieczka, delegacja) się liczy,
+ * więc nie odlicza dnia. Zwraca {odliczenie, opis} albo null.
+ */
+function odliczenieZDziennika(c) {
+  const lekcje = c.lekcje.filter(
+    (l) => l.status !== "przeniesiona" && l.status !== "ind",
+  );
+  if (!lekcje.length || c.doZliczenia || c.dorazne) return null;
+  if (!lekcje.every((l) => NIEOBECNE.has(l.status))) return null;
+  const powody = [...new Set(lekcje.map((l) => l.powod).filter(Boolean))];
+  return {
+    odliczenie: lekcje.some((l) => l.status === "doskonalenie")
+      ? "doskonalenie"
+      : "nieobecnosc",
+    opis: powody.join(", ") || "nieobecność (powód nieznany)",
+  };
+}
+
+/**
+ * Rozliczenie miesiąca wszystkich osób z wyniku policz() za pełny miesiąc.
+ *  konfiguracja — {klucz osoby: konfiguracja} (z PLANOWE albo pliku JSON),
+ *  decyzje      — {klucz: {data: {odliczenie: klucz | "", uwaga?}}}: "" znosi
+ *                 odliczenie wyliczone z dziennika,
+ *  kalendarz    — {wolne: {data: opis}, czesciowo: {data: opis}},
+ *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin).
+ */
+function rozliczOkres({
+  wynik,
+  konfiguracja = {},
+  decyzje = {},
+  kalendarz = {},
+  plany = [],
+}) {
+  const miesiac = pelnyMiesiac(wynik.od, wynik.do);
+  if (!miesiac) return null;
+  const wolne = kalendarz.wolne ?? {};
+  const osoby = [];
+  for (const n of wynik.nauczyciele) {
+    const zapisana = konfiguracja[n.klucz];
+    const konf = zapisana ?? konfiguracjaDomyslna(n.nazwa, plany, miesiac);
+    const dec = decyzje[n.klucz] ?? {};
+    const realizacja = {};
+    const auto = {};
+    const doDecyzji = [];
+    const dni = wynik.dni.filter((d) => d.startsWith(miesiac));
+    for (const d of dni) {
+      const c = n.komorki[d];
+      realizacja[d] = c.doZliczenia;
+      if (c.wolne) continue;
+      const a = odliczenieZDziennika(c);
+      if (a) auto[d] = a;
+      else if (kalendarz.czesciowo?.[d] && c.plan)
+        doDecyzji.push({
+          data: d,
+          opis: `${kalendarz.czesciowo[d]} — jeśli tego dnia nauczyciel nie miał zajęć, odlicz dzień (bez zajęć); jeśli miał, zostaw`,
+          propozycja: "bezZajec",
+        });
+      else if (c.lekcje.some((l) => l.status === "nieobecnosc")) {
+        const powody = [
+          ...new Set(
+            c.lekcje
+              .filter((l) => l.status === "nieobecnosc")
+              .map((l) => l.powod || "powód nieznany"),
+          ),
+        ].join(", ");
+        doDecyzji.push({
+          data: d,
+          opis: `nieobecność na części lekcji (${powody}) — pensum bez zmian, godziny się odpracowuje; odlicz dzień tylko, jeśli zwolnienie albo urlop obejmuje cały dzień`,
+          propozycja: null,
+        });
+      } else if (
+        !c.lekcje.length &&
+        !c.doZliczenia &&
+        konf.dniPracy.includes(dzienTygodnia(d))
+      ) {
+        // Dzień bez lekcji między dniami nieobecności całodziennej (np. L4 pn–śr przy wolnym wtorku).
+        const sasiad = (krok) => {
+          let x = dodajDni(d, krok);
+          while (dzienTygodnia(x) % 6 === 0) x = dodajDni(x, krok);
+          const cs = n.komorki[x];
+          return cs && odliczenieZDziennika(cs);
+        };
+        const przed = sasiad(-1),
+          po = sasiad(1);
+        if (przed && po)
+          doDecyzji.push({
+            data: d,
+            opis: `dzień bez lekcji między dniami nieobecności (${przed.opis}) — jeśli zwolnienie albo urlop obejmuje ten dzień, odlicz go`,
+            propozycja: przed.odliczenie,
+          });
+      }
+    }
+    const decyzjeSilnika = {};
+    for (const d of dni) {
+      const reczna = dec[d];
+      if (reczna && "odliczenie" in reczna)
+        decyzjeSilnika[d] = {
+          odliczenie: reczna.odliczenie || null,
+          uwaga: reczna.uwaga ?? "decyzja w generatorze",
+        };
+      else if (auto[d])
+        decyzjeSilnika[d] = {
+          odliczenie: auto[d].odliczenie,
+          uwaga: auto[d].opis,
+        };
+    }
+    const m = rozliczMiesiac(konf, {
+      miesiac,
+      realizacja,
+      kalendarz: wolne,
+      decyzje: decyzjeSilnika,
+    });
+    const odliczone = new Set(
+      m.tygodnie
+        .flatMap((t) => t.dni)
+        .filter((x) => x.odliczenie)
+        .map((x) => x.data),
+    );
+    const liczone = dni.filter((d) => !odliczone.has(d));
+
+    // Doraźne zastępstwa (art. 35 ust. 2a, 3d): tylko zrealizowane, z dni nieodliczonych, z pulą oddziału.
+    const dorazneLista = liczone.flatMap((d) =>
+      n.komorki[d].dorazneLekcje.map((z) => ({ data: d, ...z })),
+    );
+    const dorazne = dorazneLista.length;
+    const dorazneWPulach = {};
+    for (const z of dorazneLista) dodajPule(dorazneWPulach, z.pule);
+
+    // Pule godzin ponadwymiarowych: proporcjonalnie do godzin liczonych w miesiącu.
+    let podstawa = {};
+    let zrodloPul = "godziny liczone w miesiącu";
+    if (konf.tryb === "tematy")
+      for (const d of liczone) dodajPule(podstawa, n.komorki[d].pule);
+    if (!sumaWag(podstawa)) {
+      podstawa = { ...(konf.rozdzialy ?? {}) };
+      zrodloPul = "podział z arkusza PLANOWE";
+    }
+    if (!sumaWag(podstawa)) {
+      podstawa = pulePlanu(plany, n.nazwa, miesiac);
+      zrodloPul = "plan lekcji";
+    }
+    if (!sumaWag(podstawa)) zrodloPul = null;
+    const ponad = sumaWag(podstawa)
+      ? podzielProporcjonalnie(m.doWyplaty, podstawa)
+      : m.doWyplaty
+        ? { [NIEPRZYPISANE]: m.doWyplaty }
+        : {};
+    const pule = {};
+    for (const p of [...PULE, NIEPRZYPISANE]) {
+      const x = {
+        ponadwymiarowe: ponad[p] ?? 0,
+        dorazne: r2(dorazneWPulach[p] ?? 0),
+      };
+      x.razem = r2(x.ponadwymiarowe + x.dorazne);
+      if (p !== NIEPRZYPISANE || x.razem) pule[p] = x;
+    }
+
+    const doskonalenieDni = m.tygodnie
+      .flatMap((t) => t.dni)
+      .filter((x) => x.odliczenie === "doskonalenie").length;
+    const doskonalenieGodz = dni.reduce(
+      (s, d) => s + n.komorki[d].doskonalenie,
+      0,
+    );
+    const uwagi = [];
+    if (konf.domyslna) uwagi.push(konf.uwagi);
+    if (!n.wPlanie && !zapisana)
+      uwagi.push("osoby nie ma w planie lekcji — tylko doraźne zastępstwa");
+    const ponadPrzydzial = m.tygodnie.filter((t) => t.nadPensum > t.maks);
+    if (ponadPrzydzial.length && konf.maks === 0 && n.wPlanie)
+      uwagi.push(
+        "godziny ponad pensum bez przydziału ponadwymiarowych — nie są płatne (sprawdź przydział)",
+      );
+    osoby.push({
+      klucz: n.klucz,
+      nazwa: n.nazwa,
+      wyswietlana: n.wyswietlana,
+      konf,
+      ...m,
+      dorazne,
+      dorazneLista,
+      doskonalenieDni,
+      doskonalenieGodz,
+      razem: r2(m.doWyplaty + dorazne),
+      pule,
+      podstawaPul: podstawa,
+      zrodloPul,
+      odliczeniaAuto: auto,
+      doDecyzji: doDecyzji.filter((x) => !(x.data in dec)),
+      decyzje: dec,
+      uwagi,
+    });
+  }
+  const sumy = { doWyplaty: 0, dorazne: 0, razem: 0, pule: {} };
+  for (const o of osoby) {
+    sumy.doWyplaty += o.doWyplaty;
+    sumy.dorazne += o.dorazne;
+    sumy.razem = r2(sumy.razem + o.razem);
+    for (const [p, x] of Object.entries(o.pule)) {
+      const s = (sumy.pule[p] ??= { ponadwymiarowe: 0, dorazne: 0, razem: 0 });
+      s.ponadwymiarowe = r2(s.ponadwymiarowe + x.ponadwymiarowe);
+      s.dorazne = r2(s.dorazne + x.dorazne);
+      s.razem = r2(s.razem + x.razem);
+    }
+  }
+  return { miesiac, osoby, sumy };
+}
+
+/** Wiersz rachunku tygodnia do wyświetlenia: „18 − 1 × 18/5 = 14,4”. */
+function opisTygodnia(t, konf) {
+  const f = (x) => String(r2(x)).replace(".", ",");
+  const odl = t.dni.filter((d) => d.odliczenie && d.dzienPracy);
+  const naDzien = `${f(konf.pensum)}/${konf.dniPracy.length}`;
+  const pensum = odl.length
+    ? `${f(konf.pensum)} − ${odl.length} × ${naDzien} = ${f(t.pensum)}`
+    : f(t.pensum);
+  return {
+    pensum,
+    odliczenia: odl.map((d) => ({
+      data: d.data,
+      powod: d.odliczenie,
+      uwaga: d.uwaga,
+    })),
+    nadPensum: `${f(t.suma)} − ${f(t.pensum)} = ${f(t.nadPensum)}`,
+    doRozliczenia:
+      t.nadPensum > t.maks
+        ? `${f(t.doRozliczenia)} (ograniczone do przydziału ${f(t.maks)})`
+        : t.nadPensum < 0
+          ? "0 (poniżej pensum)"
+          : f(t.doRozliczenia),
+  };
+}
+
+return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, konfiguracjaDomyslna, odliczenieZDziennika, rozliczOkres, opisTygodnia };
+})();
 // src/lib/godziny/eksport.mjs
-const __m8 = (() => {
+const __m10 = (() => {
 const { writeZip } = __m0;
-const { LICZONE, STATUSY, poniedzialek } = __m7;
+const { LICZONE, STATUSY, poniedzialek } = __m8;
+const { POWODY_ODLICZENIA } = __m9;
+const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Zapis wyniku do XLSX bez bibliotek: arkusze z tablic (tekst albo liczba),
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
+
+
 
 
 
@@ -2786,18 +3398,458 @@ function arkuszeRaportu(r) {
   ];
 }
 
-return { zapiszXlsx, WIDOKI, arkuszeRaportu };
+const DNI_TYG = ["", "pn", "wt", "śr", "cz", "pt"];
+const MIESIACE = [
+  "styczeń",
+  "luty",
+  "marzec",
+  "kwiecień",
+  "maj",
+  "czerwiec",
+  "lipiec",
+  "sierpień",
+  "wrzesień",
+  "październik",
+  "listopad",
+  "grudzień",
+];
+const nazwaMiesiaca = (m) =>
+  `${MIESIACE[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+
+/** Arkusze rozliczenia miesiąca: do wypłaty z pulami, tygodnie, doraźne, konfiguracja. */
+function arkuszeRozliczenia(rozl) {
+  const pule = [...PULE, NIEPRZYPISANE].filter(
+    (p) => p !== NIEPRZYPISANE || rozl.sumy.pule[p],
+  );
+  const wyplata = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym. (tydz.)",
+      "Suma tygodni (przed zaokr.)",
+      "Ponadwymiarowe do wypłaty",
+      "Doraźne zastępstwa",
+      "Razem godzin do wypłaty",
+      "Doskonalenie — dni (płatne jak urlop)",
+      ...pule.flatMap((p) => [
+        `${etykietaPuli(p)} — ponadwym.`,
+        `${etykietaPuli(p)} — doraźne`,
+        `${etykietaPuli(p)} — razem`,
+      ]),
+      "Podstawa podziału na pule",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.suma,
+      o.doWyplaty,
+      o.dorazne,
+      o.razem,
+      o.doskonalenieDni,
+      ...pule.flatMap((p) => {
+        const x = o.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+        return [x.ponadwymiarowe, x.dorazne, x.razem];
+      }),
+      o.zrodloPul ?? "",
+      [
+        ...o.uwagi,
+        o.doDecyzji.length ? `dni do decyzji: ${o.doDecyzji.length}` : "",
+      ]
+        .filter(Boolean)
+        .join("; "),
+    ]),
+  ];
+  const s = rozl.sumy;
+  wyplata.push([
+    "Razem",
+    "",
+    "",
+    "",
+    s.doWyplaty,
+    s.dorazne,
+    s.razem,
+    "",
+    ...pule.flatMap((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+  ]);
+  const zbiorczo = [
+    ["Pula", "Rozdział", "Ponadwymiarowe", "Doraźne", "Razem"],
+    ...pule.map((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [NAZWY_PUL[p], p, x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+    ["Razem", "", s.doWyplaty, s.dorazne, s.razem],
+  ];
+  const tygodnie = [
+    [
+      "Nauczyciel",
+      "Tydzień od",
+      "Dni odliczone (art. 35 ust. 3f)",
+      "Pensum po odliczeniach",
+      "Zrealizowane i zaliczone",
+      "Ponad pensum",
+      "Przydział",
+      "Do rozliczenia",
+    ],
+  ];
+  for (const o of rozl.osoby)
+    for (const t of o.tygodnie)
+      tygodnie.push([
+        o.wyswietlana,
+        pl(t.poniedzialek),
+        t.dni
+          .filter((d) => d.odliczenie)
+          .map(
+            (d) =>
+              `${DNI_TYG[t.dni.indexOf(d) + 1]} ${pl(d.data).slice(0, 5)}: ${POWODY_ODLICZENIA[d.odliczenie] ?? d.odliczenie}${d.uwaga ? ` (${d.uwaga})` : ""}`,
+          )
+          .join("; "),
+        t.pensum,
+        t.suma,
+        t.nadPensum,
+        t.maks,
+        t.doRozliczenia,
+      ]);
+  const dorazne = [
+    ["Nauczyciel", "Data", "Lekcja", "Oddział", "Przedmiot", "Za kogo", "Pula"],
+  ];
+  for (const o of rozl.osoby)
+    for (const z of o.dorazneLista)
+      dorazne.push([
+        o.wyswietlana,
+        pl(z.data),
+        z.nr,
+        z.oddzial,
+        z.przedmiot,
+        z.zaKogo,
+        Object.keys(z.pule)
+          .map((p) => NAZWY_PUL[p])
+          .join(" / "),
+      ]);
+  const konfiguracja = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym.",
+      "Dni pracy",
+      "Tryb",
+      "Godziny dzienne (pn–pt)",
+      "Zatrudnienie od",
+      "Zatrudnienie do",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.konf.dniPracy.map((d) => DNI_TYG[d]).join(", "),
+      o.konf.tryb,
+      o.konf.dzienne
+        ? [1, 2, 3, 4, 5].map((d) => o.konf.dzienne[d] ?? 0).join(" / ")
+        : "",
+      o.konf.od ? pl(o.konf.od) : "",
+      o.konf.do ? pl(o.konf.do) : "",
+      o.konf.uwagi ?? "",
+    ]),
+  ];
+  return [
+    {
+      nazwa: "Do wypłaty",
+      wiersze: wyplata,
+      opcje: { zamrozKolumne: true, szerokosci: [30] },
+    },
+    {
+      nazwa: "Pule",
+      wiersze: zbiorczo,
+      opcje: { szerokosci: [26, 10, 16, 12, 12] },
+    },
+    {
+      nazwa: "Tygodnie",
+      wiersze: tygodnie,
+      opcje: { szerokosci: [30, 12, 60, 14, 14, 12, 10, 14] },
+    },
+    {
+      nazwa: "Doraźne — lista",
+      wiersze: dorazne,
+      opcje: { szerokosci: [30, 11, 7, 14, 30, 30, 20] },
+    },
+    {
+      nazwa: "Konfiguracja",
+      wiersze: konfiguracja,
+      opcje: { szerokosci: [30, 8, 10, 18, 8, 20, 12, 12, 40] },
+    },
+  ];
+}
+
+return { zapiszXlsx, WIDOKI, arkuszeRaportu, nazwaMiesiaca, arkuszeRozliczenia };
+})();
+// src/lib/godziny/konfiguracja.mjs
+const __m11 = (() => {
+const { personKey, guessPerson } = __m4;
+const { r2, rozliczMiesiac, pensumNaDzien } = __m9;
+const { dzienTygodnia } = __m8;
+// Konfiguracja nauczycieli do rozliczenia (pensum, przydział godzin
+// ponadwymiarowych, dni pracy, uśrednienie, podział na rozdziały) odtworzona
+// z arkusza PLANOWE / ROZLICZONE szkoły — jak w aplikacji rozliczanie-godzin.
+// Arkusz ma wiersze = dni i bloki tygodniowe, kolumny = nauczyciele (od G).
+// Konfiguracja zostaje na komputerze użytkownika (plik JSON), nie na stronie.
+
+
+
+
+const liczba = (v) =>
+  v === "" || v == null || isNaN(Number(String(v).replace(",", ".")))
+    ? null
+    : Number(String(v).replace(",", "."));
+const DNI = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek"];
+
+function dataIso(v) {
+  const s = String(v ?? "").trim();
+  if (/^\d+(\.\d+)?$/.test(s))
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 864e5)
+      .toISOString()
+      .slice(0, 10);
+  const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+}
+
+/** Nagłówek kolumny („Nazwisko Imię\nPLAN LEKCJI (zniżka)”) → „Nazwisko Imię”. */
+const nazwaZNaglowka = (h) =>
+  String(h)
+    .split("\n")[0]
+    .replace(/\(.*?\)|\[.*?\]/g, "")
+    .replace(/\s+(PLAN LEKCJI|UŚREDNIENIE)\s*$/i, "")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Arkusz z dniami i blokami tygodni → {osoby: [{naglowek, nazwa, tygodnie}], wolne}. */
+function czytajArkusz(wiersze, { miesiac }) {
+  const naglowek = wiersze[0] ?? [];
+  const kolumny = [];
+  for (let c = 6; c < naglowek.length; c++)
+    if (String(naglowek[c] ?? "").trim()) kolumny.push(c);
+  const osoby = kolumny.map((c) => ({
+    kol: c,
+    naglowek: String(naglowek[c]),
+    nazwa: nazwaZNaglowka(naglowek[c]),
+    tygodnie: [],
+  }));
+  const wolne = {};
+  let dni = [];
+  let tydz = null;
+  for (const w of wiersze.slice(1)) {
+    const etykieta = String(w[2] ?? "").trim();
+    const data = dataIso(w[1]);
+    if (data && DNI.includes(etykieta.toLowerCase())) {
+      if (!data.startsWith(miesiac)) break;
+      if (String(w[4] ?? "").trim() === "nie")
+        wolne[data] = String(w[5] || "wolne").trim();
+      dni.push({ data, w });
+      continue;
+    }
+    if (etykieta === "SUMA") {
+      tydz = osoby.map((o) => ({
+        dni: dni.map((d) => ({ data: d.data, wartosc: d.w[o.kol] ?? "" })),
+        suma: liczba(w[o.kol]),
+      }));
+      tydz.forEach((t, i) => osoby[i].tygodnie.push(t));
+      dni = [];
+      continue;
+    }
+    if (!tydz) continue;
+    const pole = {
+      PENSUM: "pensum",
+      "MAKS. PONADWYM.": "maks",
+      UŚREDNIENIE: "usrednienie",
+      "godziny wg pabs [wiersz kontrolny]": "plan",
+    }[etykieta];
+    if (pole) tydz.forEach((t, i) => (t[pole] = liczba(w[osoby[i].kol])));
+    if (etykieta === "PONADWYMIAROWE DO WYPŁATY") break;
+  }
+  return { osoby, wolne };
+}
+
+const najczestsza = (xs) => {
+  const c = new Map();
+  for (const x of xs.filter((x) => typeof x === "number"))
+    c.set(x, (c.get(x) ?? 0) + 1);
+  return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+};
+
+/** Dni pracy: 5 albo dni z lekcjami w planie — wariant zgodny z pensum tygodni w arkuszu. */
+function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami }) {
+  const zLekcjami = dniZLekcjami ?? [];
+  const warianty = [[1, 2, 3, 4, 5]];
+  if (zLekcjami.length && zLekcjami.length < 5) warianty.push(zLekcjami);
+  const ocena = (dniPracy) => {
+    const m = rozliczMiesiac({ ...n, dniPracy }, { miesiac, kalendarz });
+    return m.tygodnie.filter((t, i) => {
+      const p = o.tygodnie[i]?.pensum;
+      if (typeof p !== "number") return false;
+      const k = (t.pensum - p) / pensumNaDzien({ ...n, dniPracy });
+      return Math.abs(k - Math.round(k)) < 0.02 && k > -0.01;
+    }).length;
+  };
+  return warianty.map((d) => [d, ocena(d)]).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+/**
+ * Skoroszyt PLANOWE (albo ROZLICZONE) → {konfiguracja: {klucz: konf}, nierozpoznane, miesiac}.
+ *  nazwy     — nazwiska z planu lekcji („Imię Nazwisko”), do dopasowania kluczy,
+ *  dniLekcji — (nazwa z planu) → dni tygodnia z lekcjami.
+ */
+function konfiguracjaZArkusza(arkusze, { nazwy = [], dniLekcji } = {}) {
+  const wiersze = arkusze["godziny rozliczone"] ?? arkusze["godziny planowe"];
+  if (!wiersze)
+    throw Error(
+      "to nie jest arkusz PLANOWE ani ROZLICZONE (brak zakładki „godziny planowe”).",
+    );
+  const pierwszaData = wiersze
+    .slice(1)
+    .map((w) => w[1])
+    .find((v) => /^\d{5}$/.test(String(v ?? "").trim()) || dataIso(v));
+  const miesiac = dataIso(pierwszaData)?.slice(0, 7);
+  if (!miesiac) throw Error("nie znaleziono dat w kolumnie B arkusza.");
+  const { osoby, wolne } = czytajArkusz(wiersze, { miesiac });
+  const kalendarz = Object.fromEntries(
+    Object.keys(wolne).map((d) => [d, "wolne"]),
+  );
+  const specjalisci = new Set(
+    (arkusze["plan psycholog-pedagog"] ?? [])
+      .flat()
+      .map((v) => nazwaZNaglowka(v ?? ""))
+      .filter(Boolean),
+  );
+  const dopasuj = (nazwa) => {
+    const k = personKey(nazwa);
+    const zPlanu =
+      nazwy.find((x) => personKey(x) === k) ?? guessPerson(nazwa, nazwy);
+    return zPlanu
+      ? { klucz: personKey(zPlanu), zPlanu }
+      : { klucz: k, zPlanu: null };
+  };
+  const konfiguracja = {};
+  const nierozpoznane = [];
+  for (const o of osoby) {
+    if (/PLAN LEKCJI/i.test(o.naglowek)) continue;
+    const maks = najczestsza(o.tygodnie.map((t) => t.maks)) ?? 0;
+    const planGodz = najczestsza(o.tygodnie.map((t) => t.plan));
+    const usr = najczestsza(o.tygodnie.map((t) => t.usrednienie));
+    const srednia = /UŚREDNIENIE/i.test(o.naglowek);
+    const pelnePensum = o.tygodnie
+      .filter(
+        (t) => t.dni.length === 5 && !t.dni.some((d) => kalendarz[d.data]),
+      )
+      .map((t) => t.pensum);
+    const pensum =
+      maks > 0 && (srednia ? usr : planGodz) != null
+        ? r2((srednia ? usr : planGodz) - maks)
+        : (najczestsza(pelnePensum) ?? 18);
+    const tryb = srednia
+      ? "srednia"
+      : specjalisci.has(o.nazwa) || pensum >= 22
+        ? "staly"
+        : "tematy";
+    const pelny = o.tygodnie.find(
+      (t) =>
+        t.dni.length === 5 && t.dni.every((d) => liczba(d.wartosc) != null),
+    );
+    const dzienne =
+      tryb === "tematy" || !pelny
+        ? undefined
+        : Object.fromEntries(
+            pelny.dni.map((d) => [dzienTygodnia(d.data), liczba(d.wartosc)]),
+          );
+    const od = o.tygodnie
+      .flatMap((t) => t.dni)
+      .find((d) => d.wartosc !== "x" && !kalendarz[d.data])?.data;
+    const { klucz, zPlanu } = dopasuj(o.nazwa);
+    if (!zPlanu) nierozpoznane.push(o.nazwa);
+    const n = {
+      nazwa: o.nazwa,
+      tryb,
+      pensum,
+      maks,
+      dniPracy: [1, 2, 3, 4, 5],
+      ...(dzienne && { dzienne }),
+      ...(od > `${miesiac}-02` && { od }),
+    };
+    if (tryb === "tematy")
+      n.dniPracy = wybierzDniPracy(o, n, {
+        miesiac,
+        kalendarz,
+        dniZLekcjami: zPlanu && dniLekcji ? dniLekcji(zPlanu) : null,
+      });
+    if (/zniżka/i.test(o.naglowek)) n.uwagi = "zniżka — kadra kierownicza";
+    konfiguracja[klucz] = n;
+  }
+  // Podział na rozdziały z „planowe rozl. wg rozdziałów” — dla osób bez lekcji w planie (specjaliści).
+  const rozdz = arkusze["planowe rozl. wg rozdziałów"];
+  if (rozdz) {
+    const nag = (rozdz[0] ?? []).map((x) => String(x ?? "").trim());
+    const kolumny = ["80115", "80117", "80118", "KKZ"]
+      .map((r) => [r, nag.indexOf(r)])
+      .filter(([, i]) => i >= 0);
+    for (const w of rozdz.slice(1)) {
+      if (!String(w[0] ?? "").trim()) continue;
+      const { klucz } = dopasuj(nazwaZNaglowka(w[0]));
+      const wagi = Object.fromEntries(
+        kolumny
+          .map(([r, i]) => [r, liczba(w[i]) ?? 0])
+          .filter(([, v]) => v > 0),
+      );
+      if (konfiguracja[klucz] && Object.keys(wagi).length)
+        konfiguracja[klucz].rozdzialy = wagi;
+    }
+  }
+  return { konfiguracja, nierozpoznane, miesiac };
+}
+
+/** Plik konfiguracji (JSON na komputerze użytkownika). */
+const WERSJA_PLIKU = 1;
+function plikKonfiguracji(konfiguracja, decyzje) {
+  return JSON.stringify(
+    {
+      rodzaj: "rozliczenie-konfiguracja",
+      wersja: WERSJA_PLIKU,
+      konfiguracja,
+      decyzje,
+    },
+    null,
+    1,
+  );
+}
+function czytajPlikKonfiguracji(tekst) {
+  const j = JSON.parse(tekst);
+  if (j?.rodzaj !== "rozliczenie-konfiguracja")
+    throw Error("to nie jest plik konfiguracji rozliczenia.");
+  return { konfiguracja: j.konfiguracja ?? {}, decyzje: j.decyzje ?? {} };
+}
+
+return { nazwaZNaglowka, czytajArkusz, konfiguracjaZArkusza, WERSJA_PLIKU, plikKonfiguracji, czytajPlikKonfiguracji };
 })();
 // src/lib/godziny/app.mjs
-const __m9 = (() => {
+const __m12 = (() => {
 const { readWorkbook } = __m1;
 const { planZXml, xmlText } = __m2;
 const { czytajSkoroszyt, RODZAJE } = __m5;
-const { policz, poniedzialek, dodajDni, LICZONE, STATUSY } = __m7;
-const { arkuszeRaportu, zapiszXlsx, WIDOKI } = __m8;
+const { policz, poniedzialek, dodajDni, LICZONE, STATUSY } = __m8;
+const { arkuszeRaportu, arkuszeRozliczenia, nazwaMiesiaca, zapiszXlsx, WIDOKI } = __m10;
+const { rozliczOkres, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
+const { konfiguracjaZArkusza, plikKonfiguracji, czytajPlikKonfiguracji } = __m11;
+const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Interfejs generatora godzin (public/raport/generator-godzin.html). Wszystko
 // dzieje się w tej karcie przeglądarki: pliki z dziennika są czytane lokalnie,
 // strona nie ma dostępu do sieci (CSP), wyniki nie są nigdzie zapisywane.
+
+
+
 
 
 
@@ -2838,7 +3890,19 @@ const stan = {
   plany: wbudowane.map((p) => ({ ...p, wbudowany: true })),
   wynik: null,
   widok: "doZliczenia",
+  // Rozliczenie miesiąca: konfiguracja z PLANOWE / pliku JSON i decyzje dni.
+  konfiguracja: {},
+  decyzje: {},
+  konfZrodla: [],
+  rozl: null,
+  pula: "",
+  karta: null,
 };
+const WYPLATA = {
+  nazwa: "Do wypłaty",
+  opis: "rozliczenie miesiąca według art. 35 KN: godziny ponadwymiarowe (tydzień po tygodniu, pensum pomniejszone o 1/5 lub 1/4 za dni odliczane, najwyżej przydział; suma miesiąca zaokrąglona — do 0,5 w dół, powyżej w górę) i doraźne zastępstwa, w podziale na pule. Kliknij nazwisko — karta rozliczenia",
+};
+const fmt = (x) => String(r2(x)).replace(".", ",");
 
 function planInfo() {
   $("plan-info").innerHTML =
@@ -2867,7 +3931,19 @@ async function wczytaj(files) {
         dodajPlan(buf, f.name);
         continue;
       }
+      if (/\.json$/i.test(f.name)) {
+        const k = czytajPlikKonfiguracji(new TextDecoder().decode(buf));
+        Object.assign(stan.konfiguracja, k.konfiguracja);
+        for (const [kl, d] of Object.entries(k.decyzje))
+          stan.decyzje[kl] = { ...stan.decyzje[kl], ...d };
+        stan.konfZrodla.push(`plik ${f.name}`);
+        continue;
+      }
       const { sheets } = await readWorkbook(buf, DOMParser);
+      if (sheets["godziny planowe"] || sheets["godziny rozliczone"]) {
+        wczytajPlanowe(sheets, f.name);
+        continue;
+      }
       const dane = czytajSkoroszyt(sheets);
       stan.pliki.push({ nazwa: f.name, dane });
     } catch (e) {
@@ -2878,6 +3954,45 @@ async function wczytaj(files) {
   ustawOkres();
   przelicz();
 }
+
+/** Arkusz PLANOWE → konfiguracja (pensum, przydział, dni pracy, rozdziały). */
+function wczytajPlanowe(sheets, nazwa) {
+  const nazwy = [...new Set(stan.plany.flatMap((p) => Object.keys(p.n)))];
+  const plan = stan.plany.at(-1);
+  const dniLekcji = (osoba) =>
+    [...new Set((plan?.n[osoba] ?? []).map((l) => l[0]))]
+      .filter((d) => d >= 1 && d <= 5)
+      .sort();
+  const k = konfiguracjaZArkusza(sheets, { nazwy, dniLekcji });
+  Object.assign(stan.konfiguracja, k.konfiguracja);
+  stan.konfZrodla.push(
+    `arkusz ${nazwa} (${nazwaMiesiaca(k.miesiac)}, ${Object.keys(k.konfiguracja).length} osób)`,
+  );
+  if (k.nierozpoznane.length)
+    komunikat(
+      `${esc(nazwa)}: tych osób nie dopasowano do planu lekcji — ich konfiguracja dotyczy tylko zastępstw: ${k.nierozpoznane.map(esc).join(", ")}`,
+      "warn",
+    );
+}
+
+function konfInfo() {
+  const n = Object.keys(stan.konfiguracja).length;
+  const dom = stan.rozl?.osoby.filter((o) => o.konf.domyslna).length ?? 0;
+  $("konf-info").innerHTML = n
+    ? `Konfiguracja: ${n} osób — ${stan.konfZrodla.map(esc).join("; ") || "wpisana w generatorze"}.${dom ? ` Domyślne (do sprawdzenia): ${dom}.` : ""}`
+    : "Brak wgranej konfiguracji — rozliczenie użyje wartości domyślnych z planu lekcji.";
+}
+$("konf-zapisz").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([plikKonfiguracji(stan.konfiguracja, stan.decyzje)], {
+      type: "application/json",
+    }),
+  );
+  a.download = `rozliczenie-konfiguracja-${stan.rozl?.miesiac ?? new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
 
 function dodajPlan(buf, nazwa) {
   const od = $("plan-od").value || /(\d{4}-\d{2}-\d{2})/.exec(nazwa)?.[1];
@@ -2987,7 +4102,21 @@ function przelicz() {
     return;
   }
   $("wynik").classList.remove("hidden");
+  przeliczRozliczenie();
   rysuj();
+}
+
+function przeliczRozliczenie() {
+  stan.rozl = stan.wynik
+    ? rozliczOkres({
+        wynik: stan.wynik,
+        konfiguracja: stan.konfiguracja,
+        decyzje: stan.decyzje,
+        kalendarz,
+        plany: stan.plany,
+      })
+    : null;
+  konfInfo();
 }
 
 function rysuj() {
@@ -2998,29 +4127,75 @@ function rysuj() {
     : "";
   const s = r.suma;
   const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
-  $("kpis").innerHTML = [
-    kpi(r.nauczyciele.length, "nauczycieli"),
-    kpi(s.plan, "godzin w planie"),
-    kpi(s.doZliczenia, "godzin do zliczenia"),
-    kpi(s.dorazne, "doraźnych zastępstw"),
-    kpi(s.nieobecnosc, "godzin nieobecności (nie liczą się)"),
-    kpi(s.praktyki, "lekcji odpadłych przez praktyki"),
-    kpi(s.uwagi, "uwag do sprawdzenia"),
-  ].join("");
-  $("widoki").innerHTML = Object.entries(WIDOKI)
+  const wyplata = stan.widok === "wyplata";
+  $("legenda").classList.toggle("hidden", wyplata);
+  $("pule-filtr").classList.toggle("hidden", !wyplata || !stan.rozl);
+  if (wyplata) {
+    $("tytul").textContent = stan.rozl
+      ? `Do wypłaty — ${nazwaMiesiaca(stan.rozl.miesiac)}`
+      : "Do wypłaty";
+    const S = stan.rozl?.sumy;
+    $("kpis").innerHTML = S
+      ? [
+          kpi(S.doWyplaty, "godzin ponadwymiarowych do wypłaty"),
+          kpi(S.dorazne, "godzin doraźnych zastępstw"),
+          kpi(fmt(S.razem), "razem godzin"),
+          ...[...PULE, NIEPRZYPISANE]
+            .filter((p) => S.pule[p])
+            .map((p) => kpi(fmt(S.pule[p].razem), etykietaPuli(p))),
+        ].join("")
+      : "";
+  } else
+    $("kpis").innerHTML = [
+      kpi(r.nauczyciele.length, "nauczycieli"),
+      kpi(s.plan, "godzin w planie"),
+      kpi(s.doZliczenia, "godzin do zliczenia"),
+      kpi(s.dorazne, "doraźnych zastępstw"),
+      kpi(s.nieobecnosc, "godzin nieobecności (nie liczą się)"),
+      kpi(s.praktyki, "lekcji odpadłych przez praktyki"),
+      kpi(s.uwagi, "uwag do sprawdzenia"),
+    ].join("");
+  const widoki = { ...WIDOKI, wyplata: WYPLATA };
+  $("widoki").innerHTML = Object.entries(widoki)
     .map(
       ([k, w]) =>
         `<button class="btn${k === stan.widok ? " on" : ""}" data-w="${k}">${esc(w.nazwa)}</button>`,
     )
     .join("");
   $("widok-opis").textContent =
-    `Widok „${WIDOKI[stan.widok].nazwa}”: ${WIDOKI[stan.widok].opis}.`;
+    wyplata && !stan.rozl
+      ? "Rozliczenie liczy się za pełny miesiąc kalendarzowy — wybierz miesiąc w sekcji 3 (przyciski z nazwą miesiąca)."
+      : `Widok „${widoki[stan.widok].nazwa}”: ${widoki[stan.widok].opis}.`;
+  if (wyplata && stan.rozl) {
+    const S = stan.rozl.sumy;
+    $("pule-filtr").innerHTML =
+      `<span class="hint">Pula:</span>` +
+      [
+        ["", "wszystkie"],
+        ...[...PULE, NIEPRZYPISANE]
+          .filter((p) => S.pule[p])
+          .map((p) => [p, etykietaPuli(p)]),
+      ]
+        .map(
+          ([k, t]) =>
+            `<button class="btn${k === stan.pula ? " on" : ""}" data-p="${k}">${esc(t)}</button>`,
+        )
+        .join("") +
+      `<button class="btn" id="karty-wszystkich" title="Karta rozliczenia każdej osoby (z filtra) na osobnej stronie">Drukuj karty</button>`;
+  }
   rysujMatryce();
 }
 $("widoki").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   stan.widok = b.dataset.w;
+  rysuj();
+});
+$("pule-filtr").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "karty-wszystkich") return drukujKarty(listaWyplaty());
+  stan.pula = b.dataset.p;
   rysuj();
 });
 $("szukaj").addEventListener("input", rysujMatryce);
@@ -3036,9 +4211,86 @@ function tygodnie(dni) {
   return out;
 }
 
+function listaWyplaty() {
+  const q = $("szukaj").value.trim().toLocaleLowerCase("pl");
+  return (stan.rozl?.osoby ?? []).filter(
+    (o) =>
+      (!q || o.wyswietlana.toLocaleLowerCase("pl").includes(q)) &&
+      (!$("tylko-uwagi").checked || o.uwagi.length || o.doDecyzji.length) &&
+      (!stan.pula || o.pule[stan.pula]?.razem),
+  );
+}
+
+function rysujWyplate() {
+  const R = stan.rozl;
+  if (!R) {
+    $("matryca").innerHTML = "";
+    return;
+  }
+  const lista = listaWyplaty();
+  const tyg = R.osoby[0]?.tygodnie.map((t) => t.poniedzialek) ?? [];
+  const pule = stan.pula
+    ? [stan.pula]
+    : [...PULE, NIEPRZYPISANE].filter((p) => R.sumy.pule[p]);
+  let h = `<thead><tr><th class="nm">Nauczyciel</th><th title="tygodniowy obowiązkowy wymiar">Pensum</th><th title="przydzielone godziny ponadwymiarowe w tygodniu">Przydz.</th>`;
+  for (const pn of tyg)
+    h += `<th class="wk" title="do rozliczenia w tygodniu od ${pl(pn)}">tydz.<br>${pl(pn).slice(0, 5)}</th>`;
+  h += `<th title="suma tygodni przed zaokrągleniem">Suma</th><th class="tot" title="art. 35 ust. 3h: do 0,5 w dół, powyżej w górę">Ponadwym.<br>do wypłaty</th><th class="tot">Doraźne</th><th class="tot">Razem</th><th title="dni doskonalenia zawodowego — wynagrodzenie jak za urlop liczy księgowość">Dosk.<br>dni</th>`;
+  for (const p of pule)
+    h += stan.pula
+      ? `<th class="pula">${esc(NAZWY_PUL[p])}<br>ponadwym.</th><th class="pula">${esc(NAZWY_PUL[p])}<br>doraźne</th><th class="pula tot">${esc(NAZWY_PUL[p])}<br>razem</th>`
+      : `<th class="pula" title="${esc(etykietaPuli(p))} — ponadwymiarowe + doraźne">${esc(NAZWY_PUL[p])}${/^\d+$/.test(p) ? `<br>${p}` : ""}</th>`;
+  h += "</tr></thead><tbody>";
+  const sum = { doWyplaty: 0, dorazne: 0, razem: 0, pule: {} };
+  for (const o of lista) {
+    const znaczniki = [
+      o.konf.domyslna
+        ? '<span class="tag" title="konfiguracja domyślna — sprawdź pensum i przydział">D</span>'
+        : "",
+      o.doDecyzji.length
+        ? `<span class="tag" title="dni do decyzji">${o.doDecyzji.length}</span>`
+        : "",
+    ].join(" ");
+    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td>${fmt(o.konf.maks)}</td>`;
+    for (const t of o.tygodnie) {
+      const odl = t.dni.filter(
+        (d) => d.odliczenie && d.dzienPracy && d.data.startsWith(R.miesiac),
+      ).length;
+      h += `<td class="wk${odl ? " less" : ""}" title="${esc(`zrealizowane i zaliczone ${fmt(t.suma)}, pensum ${fmt(t.pensum)}${odl ? ` (odliczone dni: ${odl})` : ""}, ponad pensum ${fmt(t.nadPensum)}, przydział ${fmt(t.maks)}`)}">${fmt(t.doRozliczenia)}</td>`;
+    }
+    h += `<td>${fmt(o.suma)}</td><td class="tot">${o.doWyplaty}</td><td class="tot">${o.dorazne}</td><td class="tot">${fmt(o.razem)}</td><td>${o.doskonalenieDni || ""}</td>`;
+    for (const p of pule) {
+      const x = o.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      h += stan.pula
+        ? `<td class="pula">${fmt(x.ponadwymiarowe)}</td><td class="pula">${fmt(x.dorazne)}</td><td class="pula tot">${fmt(x.razem)}</td>`
+        : `<td class="pula">${x.razem ? fmt(x.razem) : ""}</td>`;
+      const s = (sum.pule[p] ??= { ponadwymiarowe: 0, dorazne: 0, razem: 0 });
+      s.ponadwymiarowe += x.ponadwymiarowe;
+      s.dorazne += x.dorazne;
+      s.razem += x.razem;
+    }
+    sum.doWyplaty += o.doWyplaty;
+    sum.dorazne += o.dorazne;
+    sum.razem += o.razem;
+    h += "</tr>";
+  }
+  h += `</tbody><tfoot><tr><td class="nm">Razem (${lista.length})</td><td></td><td></td>${tyg.map(() => "<td></td>").join("")}<td></td><td class="tot">${sum.doWyplaty}</td><td class="tot">${sum.dorazne}</td><td class="tot">${fmt(sum.razem)}</td><td></td>`;
+  for (const p of pule) {
+    const x = sum.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+    h += stan.pula
+      ? `<td>${fmt(x.ponadwymiarowe)}</td><td>${fmt(x.dorazne)}</td><td>${fmt(x.razem)}</td>`
+      : `<td>${fmt(x.razem)}</td>`;
+  }
+  h += "</tr></tfoot>";
+  $("matryca").innerHTML = h;
+  $("matryca").classList.add("w");
+}
+
 function rysujMatryce() {
   const r = stan.wynik;
   if (!r) return;
+  if (stan.widok === "wyplata") return rysujWyplate();
+  $("matryca").classList.remove("w");
   const w = WIDOKI[stan.widok];
   const q = $("szukaj").value.trim().toLocaleLowerCase("pl");
   const lista = r.nauczyciele.filter(
@@ -3107,6 +4359,8 @@ function rysujMatryce() {
 }
 
 $("matryca").addEventListener("click", (e) => {
+  const k = e.target.closest("td[data-k]")?.dataset.k;
+  if (k) return kartaRozliczenia(k);
   const td = e.target.closest("td[data-n]");
   if (!td) return;
   const n = stan.wynik.nauczyciele.find((x) => x.klucz === td.dataset.n);
@@ -3158,6 +4412,8 @@ function szczegolyOsoby(n) {
   if (!n.wPlanie)
     h +=
       '<p class="warn">Tej osoby nie ma w planie lekcji — w matrycy są tylko jej zastępstwa.</p>';
+  if (stan.rozl)
+    h += `<p><button class="btn pri" id="do-karty" data-k="${esc(n.klucz)}">Rozliczenie ${esc(nazwaMiesiaca(stan.rozl.miesiac))} — karta</button></p>`;
   const tyg = tygodnie(stan.wynik.dni);
   h += `<h4>Tygodnie</h4><table class="d"><tr><th>Tydzień</th><th>Plan</th><th>Do zliczenia</th><th>Doraźne</th><th>Nieobecność</th><th>Dni wolne</th></tr>${tyg
     .map((t) => {
@@ -3172,7 +4428,219 @@ function szczegolyOsoby(n) {
   $("dlg-b").innerHTML = h;
   $("dlg").showModal();
 }
+const DNI_KR = ["", "pn", "wt", "śr", "cz", "pt"];
+const WYBOR_ODLICZEN = ["nieobecnosc", "doskonalenie", "bezZajec", "wolne"];
+const TRYBY = {
+  tematy: "godziny z matrycy",
+  srednia: "pensum uśrednione",
+  staly: "stały plan tygodnia (specjaliści)",
+};
+
+/** Karta rozliczenia miesiąca nauczyciela (dialog i wydruk). */
+function kartaHtml(o, { druk = false } = {}) {
+  const R = stan.rozl;
+  const k = o.konf;
+  let h = druk
+    ? `<h3>${esc(o.wyswietlana)} — rozliczenie godzin, ${esc(nazwaMiesiaca(R.miesiac))}</h3>`
+    : "";
+  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${fmt(k.maks)}</b>pensum / przydział tyg.</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
+  if (o.uwagi.length)
+    h += `<div class="warn"><ul>${o.uwagi.map((u) => `<li>${esc(u)}</li>`).join("")}</ul></div>`;
+  // Konfiguracja.
+  h += `<h4>Pensum i przydział</h4>`;
+  if (druk)
+    h += `<p>Pensum ${fmt(k.pensum)}, przydział godzin ponadwymiarowych ${fmt(k.maks)} tygodniowo, dni pracy: ${k.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / k.dniPracy.length)}), tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
+  else
+    h += `<div class="konf" id="konf-form">
+      <label>Pensum<input class="s" type="number" step="0.01" min="0" id="kf-pensum" value="${k.pensum}"></label>
+      <label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" id="kf-maks" value="${k.maks}"></label>
+      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span>
+      <label>Tryb<select id="kf-tryb">${Object.entries(TRYBY)
+        .map(
+          ([v, t]) =>
+            `<option value="${v}"${v === k.tryb ? " selected" : ""}>${t}</option>`,
+        )
+        .join("")}</select></label>
+      <span${k.tryb === "tematy" ? ' class="hidden"' : ""} id="kf-dzienne"><span class="hint">Godziny dzienne pn–pt</span><br>${[1, 2, 3, 4, 5].map((d) => `<input class="s" type="number" step="0.001" min="0" data-dz="${d}" value="${k.dzienne?.[d] ?? 0}" title="${DNI_KR[d]}">`).join(" ")}</span>
+      <label>Zatrudnienie od<input type="date" id="kf-od" value="${k.od ?? ""}"></label>
+      <label>do<input type="date" id="kf-do" value="${k.do ?? ""}"></label>
+      <button class="btn pri" id="kf-ok">Zastosuj</button>
+    </div><p class="hint">${k.domyslna ? "Wartości domyślne z planu lekcji (pensum 18) — sprawdź z arkuszem organizacyjnym." : esc(k.uwagi ?? "")}</p>`;
+  // Tygodnie.
+  h += `<h4>Tygodnie (art. 35 ust. 3f KN)</h4><table class="d"><tr><th>Tydzień</th><th>Dni odliczone</th><th>Pensum po odliczeniach</th><th>Zrealizowane i zaliczone</th><th>Ponad pensum</th><th>Do rozliczenia</th></tr>`;
+  for (const t of o.tygodnie) {
+    const op = opisTygodnia(t, k);
+    const odl = t.dni.filter((d) => d.odliczenie);
+    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}</td><td>${
+      odl
+        .map(
+          (d) =>
+            `${DNI_KR[t.dni.indexOf(d) + 1]} ${pl(d.data).slice(0, 5)}: ${esc(POWODY_ODLICZENIA[d.odliczenie] ?? d.odliczenie)}${d.uwaga && d.odliczenie !== "innyMiesiac" && d.odliczenie !== "wolne" ? ` <span class="hint">(${esc(d.uwaga)})</span>` : ""}${d.dzienPracy ? "" : ' <span class="hint">(nie jest dniem pracy — pensum bez zmian)</span>'}`,
+        )
+        .join("<br>") || "—"
+    }</td><td>${op.pensum}</td><td>${fmt(t.suma)}</td><td>${op.nadPensum}</td><td><b>${op.doRozliczenia}</b></td></tr>`;
+  }
+  h += `<tr><td colspan="5"><b>Suma tygodni</b> → po zaokrągleniu (art. 35 ust. 3h: do 0,5 w dół, powyżej 0,5 w górę)</td><td><b>${fmt(o.suma)} → ${o.doWyplaty}</b></td></tr></table>`;
+  // Pule.
+  h += `<h4>Podział na pule</h4><table class="d"><tr><th>Pula</th><th>Ponadwymiarowe</th><th>Doraźne</th><th>Razem</th></tr>${
+    Object.entries(o.pule)
+      .filter(([, x]) => x.razem)
+      .map(
+        ([p, x]) =>
+          `<tr><td>${esc(etykietaPuli(p))}</td><td>${fmt(x.ponadwymiarowe)}</td><td>${fmt(x.dorazne)}</td><td><b>${fmt(x.razem)}</b></td></tr>`,
+      )
+      .join("") || '<tr><td colspan="4">—</td></tr>'
+  }</table><p class="hint">Godziny ponadwymiarowe podzielone proporcjonalnie (metoda największych reszt) według: ${esc(o.zrodloPul ?? "brak podstawy")}${
+    Object.keys(o.podstawaPul).length
+      ? ` — ${Object.entries(o.podstawaPul)
+          .map(([p, w]) => `${NAZWY_PUL[p]} ${fmt(w)}`)
+          .join(", ")}`
+      : ""
+  }. Doraźne według oddziału, w którym odbyło się zastępstwo.</p>`;
+  // Doraźne.
+  if (o.dorazneLista.length)
+    h += `<h4>Doraźne zastępstwa (art. 35 ust. 2a KN)</h4><table class="d"><tr><th>Data</th><th>Lekcja</th><th>Oddział</th><th>Przedmiot</th><th>Za kogo</th><th>Pula</th></tr>${o.dorazneLista
+      .map(
+        (z) =>
+          `<tr><td>${pl(z.data)}</td><td>${z.nr}</td><td>${esc(z.oddzial)}</td><td>${esc(z.przedmiot)}</td><td>${esc(z.zaKogo)}</td><td>${Object.keys(
+            z.pule,
+          )
+            .map((p) => esc(NAZWY_PUL[p]))
+            .join(" / ")}</td></tr>`,
+      )
+      .join("")}</table>`;
+  // Dni odliczane z dziennika i do decyzji.
+  const dni = [
+    ...new Set([
+      ...Object.keys(o.odliczeniaAuto),
+      ...o.doDecyzji.map((x) => x.data),
+      ...Object.keys(o.decyzje),
+    ]),
+  ].sort();
+  if (dni.length) {
+    h += `<h4>Dni odliczane i do decyzji</h4><table class="d"><tr><th>Dzień</th><th>Z dziennika</th><th>Rozstrzygnięcie</th></tr>`;
+    for (const d of dni) {
+      const a = o.odliczeniaAuto[d];
+      const pyt = o.doDecyzji.find((x) => x.data === d);
+      const rec = o.decyzje[d];
+      const wart = rec ? rec.odliczenie : "auto";
+      const opcje = [
+        [
+          "auto",
+          a
+            ? `jak z dziennika: odlicz (${POWODY_ODLICZENIA[a.odliczenie]})`
+            : "jak z dziennika: bez odliczenia",
+        ],
+        ["", "nie odliczaj — pensum bez zmian"],
+        ...WYBOR_ODLICZEN.map((v) => [v, `odlicz: ${POWODY_ODLICZENIA[v]}`]),
+      ];
+      const wybrana = opcje.find(([v]) => v === wart)?.[1] ?? "";
+      h += `<tr><td>${dzienKr(d)} ${pl(d)}</td><td>${esc(a ? `cały dzień nieobecny: ${a.opis}` : (pyt?.opis ?? ""))}</td><td>${
+        druk
+          ? esc(wybrana)
+          : `<select data-dec="${d}">${opcje
+              .map(
+                ([v, t]) =>
+                  `<option value="${v}"${v === wart ? " selected" : ""}>${esc(t)}</option>`,
+              )
+              .join("")}</select>`
+      }${pyt?.propozycja && wart === "auto" ? `<br><span class="hint">podpowiedź: ${esc(POWODY_ODLICZENIA[pyt.propozycja])}</span>` : ""}</td></tr>`;
+    }
+    h += "</table>";
+  }
+  h += `<p class="legal">Podstawa: art. 35 ust. 2, 2a, 3d–3f i 3h Karty Nauczyciela (Dz.U. 2026 poz. 515) w brzmieniu ustawy z 21.11.2025 (Dz.U. 2025 poz. 1849) oraz wyjaśnienia MEN z 29.12.2025. Liczą się godziny zrealizowane i te, które nie odbyły się z przyczyn niedotyczących nauczyciela (wycieczka oddziału, zadanie szkoły, praktyki) przy gotowości do pracy. Za dzień usprawiedliwionej nieobecności, dzień wolny i dzień tygodnia przypadający w innym miesiącu pensum maleje o 1/5 (przy czterodniowym tygodniu o 1/4). Doraźne zastępstwa płatne tylko zrealizowane. Kwoty wylicza księgowość według stawki osobistego zaszeregowania. Zajęcia indywidualne (IND) rozliczane osobno.</p>`;
+  return h;
+}
+
+function kartaRozliczenia(klucz) {
+  const o = stan.rozl?.osoby.find((x) => x.klucz === klucz);
+  if (!o) return;
+  stan.karta = klucz;
+  $("dlg-t").textContent =
+    `${o.wyswietlana} — rozliczenie ${nazwaMiesiaca(stan.rozl.miesiac)}`;
+  $("dlg-b").innerHTML = kartaHtml(o);
+  $("dlg-druk").classList.remove("hidden");
+  if (!$("dlg").open) $("dlg").showModal();
+}
+
+function odswiezPoZmianie() {
+  const k = stan.karta;
+  przeliczRozliczenie();
+  rysuj();
+  if (k) kartaRozliczenia(k);
+}
+
+$("dlg-b").addEventListener("change", (e) => {
+  const sel = e.target.closest("select[data-dec]");
+  if (sel && stan.karta) {
+    const d = sel.dataset.dec;
+    const dec = (stan.decyzje[stan.karta] ??= {});
+    if (sel.value === "auto") delete dec[d];
+    else dec[d] = { odliczenie: sel.value, uwaga: "decyzja w generatorze" };
+    odswiezPoZmianie();
+  }
+  if (e.target.id === "kf-tryb")
+    $("kf-dzienne").classList.toggle("hidden", e.target.value === "tematy");
+});
+$("dlg-b").addEventListener("click", (e) => {
+  if (e.target.id === "do-karty") return kartaRozliczenia(e.target.dataset.k);
+  if (e.target.id !== "kf-ok" || !stan.karta) return;
+  const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
+  const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;
+  const dniPracy = [...$("dlg-b").querySelectorAll("[data-dp]")]
+    .filter((x) => x.checked)
+    .map((x) => Number(x.dataset.dp));
+  if (!dniPracy.length) return alert("Zaznacz co najmniej jeden dzień pracy.");
+  const tryb = $("kf-tryb").value;
+  stan.konfiguracja[stan.karta] = {
+    nazwa: o.nazwa,
+    pensum: num("kf-pensum"),
+    maks: num("kf-maks"),
+    dniPracy,
+    tryb,
+    ...(tryb !== "tematy" && {
+      dzienne: Object.fromEntries(
+        [...$("dlg-b").querySelectorAll("[data-dz]")].map((x) => [
+          Number(x.dataset.dz),
+          Number(String(x.value).replace(",", ".")) || 0,
+        ]),
+      ),
+    }),
+    ...($("kf-od").value && { od: $("kf-od").value }),
+    ...($("kf-do").value && { do: $("kf-do").value }),
+    ...(o.konf.rozdzialy && { rozdzialy: o.konf.rozdzialy }),
+    uwagi: "poprawione w generatorze",
+  };
+  stan.konfZrodla = [
+    ...new Set([...stan.konfZrodla, "poprawki w generatorze"]),
+  ];
+  odswiezPoZmianie();
+});
+
+function drukujKarty(osoby) {
+  if (!osoby.length) return;
+  $("karty").innerHTML = osoby
+    .map(
+      (o) => `<section class="karta">${kartaHtml(o, { druk: true })}</section>`,
+    )
+    .join("");
+  document.body.classList.add("karty");
+  window.print();
+}
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("karty");
+  $("karty").innerHTML = "";
+});
+$("dlg-druk").addEventListener("click", () => {
+  const o = stan.rozl?.osoby.find((x) => x.klucz === stan.karta);
+  if (o) drukujKarty([o]);
+});
+
 $("dlg-x").addEventListener("click", () => $("dlg").close());
+$("dlg").addEventListener("close", () => {
+  stan.karta = null;
+  $("dlg-druk").classList.add("hidden");
+});
 $("dlg").addEventListener(
   "click",
   (e) => e.target === $("dlg") && $("dlg").close(),
@@ -3180,14 +4648,19 @@ $("dlg").addEventListener(
 
 $("dl-xlsx").addEventListener("click", async () => {
   const r = stan.wynik;
-  const bytes = await zapiszXlsx(arkuszeRaportu(r));
+  const bytes = await zapiszXlsx([
+    ...(stan.rozl ? arkuszeRozliczenia(stan.rozl) : []),
+    ...arkuszeRaportu(r),
+  ]);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([bytes], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
   );
-  a.download = `godziny-nauczycieli-${r.od}-${r.do}.xlsx`;
+  a.download = stan.rozl
+    ? `rozliczenie-godzin-${stan.rozl.miesiac}.xlsx`
+    : `godziny-nauczycieli-${r.od}-${r.do}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
@@ -3222,6 +4695,7 @@ $("inp-plan").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 planInfo();
+konfInfo();
 
 return {  };
 })();

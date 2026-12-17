@@ -14,7 +14,7 @@
   {
     "plik": "generator-godzin.html",
     "tytul": "Generator raportu godzin nauczycieli",
-    "opis": "Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zastępstwach, przeniesieniach, nieobecnościach, wycieczkach i praktykach oraz ile ma doraźnych zastępstw. Z eksportów dziennika Vulcan (ZbiorczeZestawienieZmian, InformacjeOZastepstwach, InformacjeOPrzeniesieniach); wynik do pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "opis": "Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zastępstwach, przeniesieniach, nieobecnościach, wycieczkach i praktykach oraz ile ma doraźnych zastępstw. Za pełny miesiąc rozlicza godziny do wypłaty według art. 35 Karty Nauczyciela (ponadwymiarowe tydzień po tygodniu, doraźne) w podziale na pule: Technikum, BS I, BS II; pensum i przydział z arkusza PLANOWE. Z eksportów dziennika Vulcan (ZbiorczeZestawienieZmian, InformacjeOZastepstwach, InformacjeOPrzeniesieniach); wynik do pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
     "bloki": ["plany", "kalendarz"]
   }
 ]

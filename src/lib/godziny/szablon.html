@@ -75,11 +75,34 @@ table.d td.yes{color:var(--ok)}
 .sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
 .sum-grid div{background:var(--bg);border-radius:6px;padding:4px 8px;font-size:12.5px}
 .sum-grid b{display:block;font-size:16px}
+table.w td.num{text-align:right}
+table.w td.big{font-weight:700;background:#eaf6ef}
+table.w th.pula,table.w td.pula{background:#f7f5ff}
+table.k{border-collapse:collapse;font-size:13px;width:100%}
+table.k th{text-align:left;background:#eef1f6;padding:4px 6px}
+table.k td{padding:3px 6px;border-top:1px solid #eef0f3}
+table.k input,table.k select,.konf input,.konf select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+table.k input.s{width:64px}
+.konf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;font-size:13px}
+.konf label{display:grid;gap:2px;color:var(--mute)}
+.konf input.s{width:70px}
+.dni-pracy label{display:inline-flex;gap:2px;align-items:center;color:var(--ink);margin-right:6px}
+.big{font-weight:700}
+.legal{font-size:12.5px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px;margin-top:12px}
+#karty{display:none}
+@media print{
+  body.karty main,body.karty dialog{display:none!important}
+  body.karty #karty{display:block}
+  .karta{break-after:page;font-size:11px}
+  .karta h3{font-size:15px;margin:0 0 6px}
+  .karta select,.karta input,.karta button{display:none}
+  .karta .wyb{display:inline!important}
+}
 @media print{
   body{background:#fff;font-size:10px}
   main{max-width:none;padding:0}
   .card{border:0;padding:0;margin:0 0 8px}
-  .noprint,#k1,#k2,#k3,dialog{display:none!important}
+  .noprint,#k1,#k2,#k3,#k4,dialog{display:none!important}
   .tw{overflow:visible;max-height:none;border:0}
   table.m{font-size:8.5px}
   table.m th,table.m td{padding:1px 3px}
@@ -96,9 +119,9 @@ table.d td.yes{color:var(--ok)}
 
   <div class="card" id="k1">
     <h2><span class="n">1</span>Eksporty z dziennika</h2>
-    <p class="hint" style="margin-top:0">Przeciągnij oryginalne pliki z Vulcana: <b>ZbiorczeZestawienieZmian</b> (powody nieobecności, wycieczki oddziałów, formy płatności), <b>InformacjeOZastepstwach</b> i <b>InformacjeOPrzeniesieniach</b>. Rodzaj pliku rozpoznaje się sam; kilka okresów można wgrać naraz. Plik wgrany później zastępuje wcześniejszy za wspólne dni.</p>
+    <p class="hint" style="margin-top:0">Przeciągnij oryginalne pliki z Vulcana: <b>ZbiorczeZestawienieZmian</b> (powody nieobecności, wycieczki oddziałów, formy płatności), <b>InformacjeOZastepstwach</b> i <b>InformacjeOPrzeniesieniach</b>. Możesz tu też upuścić arkusz <b>PLANOWE</b> albo plik konfiguracji rozliczenia (JSON) — zob. sekcja 4. Rodzaj pliku rozpoznaje się sam; kilka okresów można wgrać naraz. Plik wgrany później zastępuje wcześniejszy za wspólne dni.</p>
     <div class="drop" id="drop"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
-    <input type="file" id="inp" multiple accept=".xlsx,.xml" class="hidden">
+    <input type="file" id="inp" multiple accept=".xlsx,.xml,.json" class="hidden">
     <ul class="files" id="files"></ul>
     <div id="msg"></div>
   </div>
@@ -121,6 +144,13 @@ table.d td.yes{color:var(--ok)}
     </div>
     <div class="row" id="presety" style="margin-top:8px"></div>
   </div>
+
+  <div class="card" id="k4">
+    <h2><span class="n">4</span>Pensum i przydział (do rozliczenia miesiąca)</h2>
+    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje pensum i przydzielonych godzin ponadwymiarowych każdego nauczyciela. Wgraj w sekcji 1 <b>arkusz PLANOWE</b> (zakładki „godziny planowe” i „planowe rozl. wg rozdziałów”) albo zapisany wcześniej <b>plik konfiguracji JSON</b>. Bez nich generator przyjmuje pensum 18 i przydział z planu lekcji (oznaczone „domyślne — sprawdź”). Wartości poprawisz w karcie nauczyciela; konfiguracja zostaje tylko na tym komputerze, w pliku, który zapiszesz.</p>
+    <p class="hint" id="konf-info"></p>
+    <div class="row"><button class="btn" id="konf-zapisz">Zapisz konfigurację (JSON)</button></div>
+  </div>
   </div>
 
   <div class="card hidden" id="wynik">
@@ -131,14 +161,16 @@ table.d td.yes{color:var(--ok)}
     <div id="ostrzezenia"></div>
     <div class="kpis" id="kpis"></div>
     <div class="row noprint" id="widoki"></div>
+    <div class="row noprint hidden" id="pule-filtr" style="margin-top:6px"></div>
     <p class="hint" id="widok-opis"></p>
     <div class="row noprint" style="margin:6px 0"><span class="f" style="max-width:280px;flex:1"><input type="search" id="szukaj" placeholder="Szukaj nauczyciela"></span><label class="hint"><input type="checkbox" id="tylko-uwagi"> tylko z uwagami</label></div>
-    <div class="legend"><span><i style="background:var(--less)"></i>mniej niż w planie</span><span><i style="background:var(--more)"></i>więcej niż w planie</span><span><i style="background:var(--abs)"></i>nieobecny cały dzień</span><span><i style="background:var(--off)"></i>dzień wolny</span><span><i style="box-shadow:inset 0 3px 0 var(--nk)"></i>uwaga do sprawdzenia</span><span>kliknij komórkę lub nazwisko — szczegóły</span></div>
+    <div class="legend" id="legenda"><span><i style="background:var(--less)"></i>mniej niż w planie</span><span><i style="background:var(--more)"></i>więcej niż w planie</span><span><i style="background:var(--abs)"></i>nieobecny cały dzień</span><span><i style="background:var(--off)"></i>dzień wolny</span><span><i style="box-shadow:inset 0 3px 0 var(--nk)"></i>uwaga do sprawdzenia</span><span>kliknij komórkę lub nazwisko — szczegóły</span></div>
     <div class="tw"><table class="m" id="matryca"></table></div>
   </div>
 </main>
 
-<dialog id="dlg"><div class="hd"><h3 id="dlg-t"></h3><button class="btn" id="dlg-x">Zamknij</button></div><div class="bd" id="dlg-b"></div></dialog>
+<dialog id="dlg"><div class="hd"><h3 id="dlg-t"></h3><div class="row"><button class="btn hidden" id="dlg-druk">Drukuj kartę</button><button class="btn" id="dlg-x">Zamknij</button></div></div><div class="bd" id="dlg-b"></div></dialog>
+<div id="karty"></div>
 
 <script type="application/json" id="plany">__PLANY__</script>
 <script type="application/json" id="kalendarz">__KALENDARZ__</script>

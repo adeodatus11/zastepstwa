@@ -5,7 +5,26 @@ import { readWorkbook } from "../update/xlsx.mjs";
 import { planZXml, xmlText } from "./plan.mjs";
 import { czytajSkoroszyt, RODZAJE } from "./zrodla.mjs";
 import { policz, poniedzialek, dodajDni, LICZONE, STATUSY } from "./silnik.mjs";
-import { arkuszeRaportu, zapiszXlsx, WIDOKI } from "./eksport.mjs";
+import {
+  arkuszeRaportu,
+  arkuszeRozliczenia,
+  nazwaMiesiaca,
+  zapiszXlsx,
+  WIDOKI,
+} from "./eksport.mjs";
+import {
+  rozliczOkres,
+  opisTygodnia,
+  POWODY_ODLICZENIA,
+  pelnyMiesiac,
+  r2,
+} from "./rozliczenie.mjs";
+import {
+  konfiguracjaZArkusza,
+  plikKonfiguracji,
+  czytajPlikKonfiguracji,
+} from "./konfiguracja.mjs";
+import { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } from "./pule.mjs";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -41,7 +60,19 @@ const stan = {
   plany: wbudowane.map((p) => ({ ...p, wbudowany: true })),
   wynik: null,
   widok: "doZliczenia",
+  // Rozliczenie miesiąca: konfiguracja z PLANOWE / pliku JSON i decyzje dni.
+  konfiguracja: {},
+  decyzje: {},
+  konfZrodla: [],
+  rozl: null,
+  pula: "",
+  karta: null,
 };
+const WYPLATA = {
+  nazwa: "Do wypłaty",
+  opis: "rozliczenie miesiąca według art. 35 KN: godziny ponadwymiarowe (tydzień po tygodniu, pensum pomniejszone o 1/5 lub 1/4 za dni odliczane, najwyżej przydział; suma miesiąca zaokrąglona — do 0,5 w dół, powyżej w górę) i doraźne zastępstwa, w podziale na pule. Kliknij nazwisko — karta rozliczenia",
+};
+const fmt = (x) => String(r2(x)).replace(".", ",");
 
 function planInfo() {
   $("plan-info").innerHTML =
@@ -70,7 +101,19 @@ async function wczytaj(files) {
         dodajPlan(buf, f.name);
         continue;
       }
+      if (/\.json$/i.test(f.name)) {
+        const k = czytajPlikKonfiguracji(new TextDecoder().decode(buf));
+        Object.assign(stan.konfiguracja, k.konfiguracja);
+        for (const [kl, d] of Object.entries(k.decyzje))
+          stan.decyzje[kl] = { ...stan.decyzje[kl], ...d };
+        stan.konfZrodla.push(`plik ${f.name}`);
+        continue;
+      }
       const { sheets } = await readWorkbook(buf, DOMParser);
+      if (sheets["godziny planowe"] || sheets["godziny rozliczone"]) {
+        wczytajPlanowe(sheets, f.name);
+        continue;
+      }
       const dane = czytajSkoroszyt(sheets);
       stan.pliki.push({ nazwa: f.name, dane });
     } catch (e) {
@@ -81,6 +124,45 @@ async function wczytaj(files) {
   ustawOkres();
   przelicz();
 }
+
+/** Arkusz PLANOWE → konfiguracja (pensum, przydział, dni pracy, rozdziały). */
+function wczytajPlanowe(sheets, nazwa) {
+  const nazwy = [...new Set(stan.plany.flatMap((p) => Object.keys(p.n)))];
+  const plan = stan.plany.at(-1);
+  const dniLekcji = (osoba) =>
+    [...new Set((plan?.n[osoba] ?? []).map((l) => l[0]))]
+      .filter((d) => d >= 1 && d <= 5)
+      .sort();
+  const k = konfiguracjaZArkusza(sheets, { nazwy, dniLekcji });
+  Object.assign(stan.konfiguracja, k.konfiguracja);
+  stan.konfZrodla.push(
+    `arkusz ${nazwa} (${nazwaMiesiaca(k.miesiac)}, ${Object.keys(k.konfiguracja).length} osób)`,
+  );
+  if (k.nierozpoznane.length)
+    komunikat(
+      `${esc(nazwa)}: tych osób nie dopasowano do planu lekcji — ich konfiguracja dotyczy tylko zastępstw: ${k.nierozpoznane.map(esc).join(", ")}`,
+      "warn",
+    );
+}
+
+function konfInfo() {
+  const n = Object.keys(stan.konfiguracja).length;
+  const dom = stan.rozl?.osoby.filter((o) => o.konf.domyslna).length ?? 0;
+  $("konf-info").innerHTML = n
+    ? `Konfiguracja: ${n} osób — ${stan.konfZrodla.map(esc).join("; ") || "wpisana w generatorze"}.${dom ? ` Domyślne (do sprawdzenia): ${dom}.` : ""}`
+    : "Brak wgranej konfiguracji — rozliczenie użyje wartości domyślnych z planu lekcji.";
+}
+$("konf-zapisz").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([plikKonfiguracji(stan.konfiguracja, stan.decyzje)], {
+      type: "application/json",
+    }),
+  );
+  a.download = `rozliczenie-konfiguracja-${stan.rozl?.miesiac ?? new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
 
 function dodajPlan(buf, nazwa) {
   const od = $("plan-od").value || /(\d{4}-\d{2}-\d{2})/.exec(nazwa)?.[1];
@@ -190,7 +272,21 @@ function przelicz() {
     return;
   }
   $("wynik").classList.remove("hidden");
+  przeliczRozliczenie();
   rysuj();
+}
+
+function przeliczRozliczenie() {
+  stan.rozl = stan.wynik
+    ? rozliczOkres({
+        wynik: stan.wynik,
+        konfiguracja: stan.konfiguracja,
+        decyzje: stan.decyzje,
+        kalendarz,
+        plany: stan.plany,
+      })
+    : null;
+  konfInfo();
 }
 
 function rysuj() {
@@ -201,29 +297,75 @@ function rysuj() {
     : "";
   const s = r.suma;
   const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
-  $("kpis").innerHTML = [
-    kpi(r.nauczyciele.length, "nauczycieli"),
-    kpi(s.plan, "godzin w planie"),
-    kpi(s.doZliczenia, "godzin do zliczenia"),
-    kpi(s.dorazne, "doraźnych zastępstw"),
-    kpi(s.nieobecnosc, "godzin nieobecności (nie liczą się)"),
-    kpi(s.praktyki, "lekcji odpadłych przez praktyki"),
-    kpi(s.uwagi, "uwag do sprawdzenia"),
-  ].join("");
-  $("widoki").innerHTML = Object.entries(WIDOKI)
+  const wyplata = stan.widok === "wyplata";
+  $("legenda").classList.toggle("hidden", wyplata);
+  $("pule-filtr").classList.toggle("hidden", !wyplata || !stan.rozl);
+  if (wyplata) {
+    $("tytul").textContent = stan.rozl
+      ? `Do wypłaty — ${nazwaMiesiaca(stan.rozl.miesiac)}`
+      : "Do wypłaty";
+    const S = stan.rozl?.sumy;
+    $("kpis").innerHTML = S
+      ? [
+          kpi(S.doWyplaty, "godzin ponadwymiarowych do wypłaty"),
+          kpi(S.dorazne, "godzin doraźnych zastępstw"),
+          kpi(fmt(S.razem), "razem godzin"),
+          ...[...PULE, NIEPRZYPISANE]
+            .filter((p) => S.pule[p])
+            .map((p) => kpi(fmt(S.pule[p].razem), etykietaPuli(p))),
+        ].join("")
+      : "";
+  } else
+    $("kpis").innerHTML = [
+      kpi(r.nauczyciele.length, "nauczycieli"),
+      kpi(s.plan, "godzin w planie"),
+      kpi(s.doZliczenia, "godzin do zliczenia"),
+      kpi(s.dorazne, "doraźnych zastępstw"),
+      kpi(s.nieobecnosc, "godzin nieobecności (nie liczą się)"),
+      kpi(s.praktyki, "lekcji odpadłych przez praktyki"),
+      kpi(s.uwagi, "uwag do sprawdzenia"),
+    ].join("");
+  const widoki = { ...WIDOKI, wyplata: WYPLATA };
+  $("widoki").innerHTML = Object.entries(widoki)
     .map(
       ([k, w]) =>
         `<button class="btn${k === stan.widok ? " on" : ""}" data-w="${k}">${esc(w.nazwa)}</button>`,
     )
     .join("");
   $("widok-opis").textContent =
-    `Widok „${WIDOKI[stan.widok].nazwa}”: ${WIDOKI[stan.widok].opis}.`;
+    wyplata && !stan.rozl
+      ? "Rozliczenie liczy się za pełny miesiąc kalendarzowy — wybierz miesiąc w sekcji 3 (przyciski z nazwą miesiąca)."
+      : `Widok „${widoki[stan.widok].nazwa}”: ${widoki[stan.widok].opis}.`;
+  if (wyplata && stan.rozl) {
+    const S = stan.rozl.sumy;
+    $("pule-filtr").innerHTML =
+      `<span class="hint">Pula:</span>` +
+      [
+        ["", "wszystkie"],
+        ...[...PULE, NIEPRZYPISANE]
+          .filter((p) => S.pule[p])
+          .map((p) => [p, etykietaPuli(p)]),
+      ]
+        .map(
+          ([k, t]) =>
+            `<button class="btn${k === stan.pula ? " on" : ""}" data-p="${k}">${esc(t)}</button>`,
+        )
+        .join("") +
+      `<button class="btn" id="karty-wszystkich" title="Karta rozliczenia każdej osoby (z filtra) na osobnej stronie">Drukuj karty</button>`;
+  }
   rysujMatryce();
 }
 $("widoki").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   stan.widok = b.dataset.w;
+  rysuj();
+});
+$("pule-filtr").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "karty-wszystkich") return drukujKarty(listaWyplaty());
+  stan.pula = b.dataset.p;
   rysuj();
 });
 $("szukaj").addEventListener("input", rysujMatryce);
@@ -239,9 +381,86 @@ function tygodnie(dni) {
   return out;
 }
 
+function listaWyplaty() {
+  const q = $("szukaj").value.trim().toLocaleLowerCase("pl");
+  return (stan.rozl?.osoby ?? []).filter(
+    (o) =>
+      (!q || o.wyswietlana.toLocaleLowerCase("pl").includes(q)) &&
+      (!$("tylko-uwagi").checked || o.uwagi.length || o.doDecyzji.length) &&
+      (!stan.pula || o.pule[stan.pula]?.razem),
+  );
+}
+
+function rysujWyplate() {
+  const R = stan.rozl;
+  if (!R) {
+    $("matryca").innerHTML = "";
+    return;
+  }
+  const lista = listaWyplaty();
+  const tyg = R.osoby[0]?.tygodnie.map((t) => t.poniedzialek) ?? [];
+  const pule = stan.pula
+    ? [stan.pula]
+    : [...PULE, NIEPRZYPISANE].filter((p) => R.sumy.pule[p]);
+  let h = `<thead><tr><th class="nm">Nauczyciel</th><th title="tygodniowy obowiązkowy wymiar">Pensum</th><th title="przydzielone godziny ponadwymiarowe w tygodniu">Przydz.</th>`;
+  for (const pn of tyg)
+    h += `<th class="wk" title="do rozliczenia w tygodniu od ${pl(pn)}">tydz.<br>${pl(pn).slice(0, 5)}</th>`;
+  h += `<th title="suma tygodni przed zaokrągleniem">Suma</th><th class="tot" title="art. 35 ust. 3h: do 0,5 w dół, powyżej w górę">Ponadwym.<br>do wypłaty</th><th class="tot">Doraźne</th><th class="tot">Razem</th><th title="dni doskonalenia zawodowego — wynagrodzenie jak za urlop liczy księgowość">Dosk.<br>dni</th>`;
+  for (const p of pule)
+    h += stan.pula
+      ? `<th class="pula">${esc(NAZWY_PUL[p])}<br>ponadwym.</th><th class="pula">${esc(NAZWY_PUL[p])}<br>doraźne</th><th class="pula tot">${esc(NAZWY_PUL[p])}<br>razem</th>`
+      : `<th class="pula" title="${esc(etykietaPuli(p))} — ponadwymiarowe + doraźne">${esc(NAZWY_PUL[p])}${/^\d+$/.test(p) ? `<br>${p}` : ""}</th>`;
+  h += "</tr></thead><tbody>";
+  const sum = { doWyplaty: 0, dorazne: 0, razem: 0, pule: {} };
+  for (const o of lista) {
+    const znaczniki = [
+      o.konf.domyslna
+        ? '<span class="tag" title="konfiguracja domyślna — sprawdź pensum i przydział">D</span>'
+        : "",
+      o.doDecyzji.length
+        ? `<span class="tag" title="dni do decyzji">${o.doDecyzji.length}</span>`
+        : "",
+    ].join(" ");
+    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td>${fmt(o.konf.maks)}</td>`;
+    for (const t of o.tygodnie) {
+      const odl = t.dni.filter(
+        (d) => d.odliczenie && d.dzienPracy && d.data.startsWith(R.miesiac),
+      ).length;
+      h += `<td class="wk${odl ? " less" : ""}" title="${esc(`zrealizowane i zaliczone ${fmt(t.suma)}, pensum ${fmt(t.pensum)}${odl ? ` (odliczone dni: ${odl})` : ""}, ponad pensum ${fmt(t.nadPensum)}, przydział ${fmt(t.maks)}`)}">${fmt(t.doRozliczenia)}</td>`;
+    }
+    h += `<td>${fmt(o.suma)}</td><td class="tot">${o.doWyplaty}</td><td class="tot">${o.dorazne}</td><td class="tot">${fmt(o.razem)}</td><td>${o.doskonalenieDni || ""}</td>`;
+    for (const p of pule) {
+      const x = o.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      h += stan.pula
+        ? `<td class="pula">${fmt(x.ponadwymiarowe)}</td><td class="pula">${fmt(x.dorazne)}</td><td class="pula tot">${fmt(x.razem)}</td>`
+        : `<td class="pula">${x.razem ? fmt(x.razem) : ""}</td>`;
+      const s = (sum.pule[p] ??= { ponadwymiarowe: 0, dorazne: 0, razem: 0 });
+      s.ponadwymiarowe += x.ponadwymiarowe;
+      s.dorazne += x.dorazne;
+      s.razem += x.razem;
+    }
+    sum.doWyplaty += o.doWyplaty;
+    sum.dorazne += o.dorazne;
+    sum.razem += o.razem;
+    h += "</tr>";
+  }
+  h += `</tbody><tfoot><tr><td class="nm">Razem (${lista.length})</td><td></td><td></td>${tyg.map(() => "<td></td>").join("")}<td></td><td class="tot">${sum.doWyplaty}</td><td class="tot">${sum.dorazne}</td><td class="tot">${fmt(sum.razem)}</td><td></td>`;
+  for (const p of pule) {
+    const x = sum.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+    h += stan.pula
+      ? `<td>${fmt(x.ponadwymiarowe)}</td><td>${fmt(x.dorazne)}</td><td>${fmt(x.razem)}</td>`
+      : `<td>${fmt(x.razem)}</td>`;
+  }
+  h += "</tr></tfoot>";
+  $("matryca").innerHTML = h;
+  $("matryca").classList.add("w");
+}
+
 function rysujMatryce() {
   const r = stan.wynik;
   if (!r) return;
+  if (stan.widok === "wyplata") return rysujWyplate();
+  $("matryca").classList.remove("w");
   const w = WIDOKI[stan.widok];
   const q = $("szukaj").value.trim().toLocaleLowerCase("pl");
   const lista = r.nauczyciele.filter(
@@ -310,6 +529,8 @@ function rysujMatryce() {
 }
 
 $("matryca").addEventListener("click", (e) => {
+  const k = e.target.closest("td[data-k]")?.dataset.k;
+  if (k) return kartaRozliczenia(k);
   const td = e.target.closest("td[data-n]");
   if (!td) return;
   const n = stan.wynik.nauczyciele.find((x) => x.klucz === td.dataset.n);
@@ -361,6 +582,8 @@ function szczegolyOsoby(n) {
   if (!n.wPlanie)
     h +=
       '<p class="warn">Tej osoby nie ma w planie lekcji — w matrycy są tylko jej zastępstwa.</p>';
+  if (stan.rozl)
+    h += `<p><button class="btn pri" id="do-karty" data-k="${esc(n.klucz)}">Rozliczenie ${esc(nazwaMiesiaca(stan.rozl.miesiac))} — karta</button></p>`;
   const tyg = tygodnie(stan.wynik.dni);
   h += `<h4>Tygodnie</h4><table class="d"><tr><th>Tydzień</th><th>Plan</th><th>Do zliczenia</th><th>Doraźne</th><th>Nieobecność</th><th>Dni wolne</th></tr>${tyg
     .map((t) => {
@@ -375,7 +598,219 @@ function szczegolyOsoby(n) {
   $("dlg-b").innerHTML = h;
   $("dlg").showModal();
 }
+const DNI_KR = ["", "pn", "wt", "śr", "cz", "pt"];
+const WYBOR_ODLICZEN = ["nieobecnosc", "doskonalenie", "bezZajec", "wolne"];
+const TRYBY = {
+  tematy: "godziny z matrycy",
+  srednia: "pensum uśrednione",
+  staly: "stały plan tygodnia (specjaliści)",
+};
+
+/** Karta rozliczenia miesiąca nauczyciela (dialog i wydruk). */
+function kartaHtml(o, { druk = false } = {}) {
+  const R = stan.rozl;
+  const k = o.konf;
+  let h = druk
+    ? `<h3>${esc(o.wyswietlana)} — rozliczenie godzin, ${esc(nazwaMiesiaca(R.miesiac))}</h3>`
+    : "";
+  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${fmt(k.maks)}</b>pensum / przydział tyg.</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
+  if (o.uwagi.length)
+    h += `<div class="warn"><ul>${o.uwagi.map((u) => `<li>${esc(u)}</li>`).join("")}</ul></div>`;
+  // Konfiguracja.
+  h += `<h4>Pensum i przydział</h4>`;
+  if (druk)
+    h += `<p>Pensum ${fmt(k.pensum)}, przydział godzin ponadwymiarowych ${fmt(k.maks)} tygodniowo, dni pracy: ${k.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / k.dniPracy.length)}), tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
+  else
+    h += `<div class="konf" id="konf-form">
+      <label>Pensum<input class="s" type="number" step="0.01" min="0" id="kf-pensum" value="${k.pensum}"></label>
+      <label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" id="kf-maks" value="${k.maks}"></label>
+      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span>
+      <label>Tryb<select id="kf-tryb">${Object.entries(TRYBY)
+        .map(
+          ([v, t]) =>
+            `<option value="${v}"${v === k.tryb ? " selected" : ""}>${t}</option>`,
+        )
+        .join("")}</select></label>
+      <span${k.tryb === "tematy" ? ' class="hidden"' : ""} id="kf-dzienne"><span class="hint">Godziny dzienne pn–pt</span><br>${[1, 2, 3, 4, 5].map((d) => `<input class="s" type="number" step="0.001" min="0" data-dz="${d}" value="${k.dzienne?.[d] ?? 0}" title="${DNI_KR[d]}">`).join(" ")}</span>
+      <label>Zatrudnienie od<input type="date" id="kf-od" value="${k.od ?? ""}"></label>
+      <label>do<input type="date" id="kf-do" value="${k.do ?? ""}"></label>
+      <button class="btn pri" id="kf-ok">Zastosuj</button>
+    </div><p class="hint">${k.domyslna ? "Wartości domyślne z planu lekcji (pensum 18) — sprawdź z arkuszem organizacyjnym." : esc(k.uwagi ?? "")}</p>`;
+  // Tygodnie.
+  h += `<h4>Tygodnie (art. 35 ust. 3f KN)</h4><table class="d"><tr><th>Tydzień</th><th>Dni odliczone</th><th>Pensum po odliczeniach</th><th>Zrealizowane i zaliczone</th><th>Ponad pensum</th><th>Do rozliczenia</th></tr>`;
+  for (const t of o.tygodnie) {
+    const op = opisTygodnia(t, k);
+    const odl = t.dni.filter((d) => d.odliczenie);
+    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}</td><td>${
+      odl
+        .map(
+          (d) =>
+            `${DNI_KR[t.dni.indexOf(d) + 1]} ${pl(d.data).slice(0, 5)}: ${esc(POWODY_ODLICZENIA[d.odliczenie] ?? d.odliczenie)}${d.uwaga && d.odliczenie !== "innyMiesiac" && d.odliczenie !== "wolne" ? ` <span class="hint">(${esc(d.uwaga)})</span>` : ""}${d.dzienPracy ? "" : ' <span class="hint">(nie jest dniem pracy — pensum bez zmian)</span>'}`,
+        )
+        .join("<br>") || "—"
+    }</td><td>${op.pensum}</td><td>${fmt(t.suma)}</td><td>${op.nadPensum}</td><td><b>${op.doRozliczenia}</b></td></tr>`;
+  }
+  h += `<tr><td colspan="5"><b>Suma tygodni</b> → po zaokrągleniu (art. 35 ust. 3h: do 0,5 w dół, powyżej 0,5 w górę)</td><td><b>${fmt(o.suma)} → ${o.doWyplaty}</b></td></tr></table>`;
+  // Pule.
+  h += `<h4>Podział na pule</h4><table class="d"><tr><th>Pula</th><th>Ponadwymiarowe</th><th>Doraźne</th><th>Razem</th></tr>${
+    Object.entries(o.pule)
+      .filter(([, x]) => x.razem)
+      .map(
+        ([p, x]) =>
+          `<tr><td>${esc(etykietaPuli(p))}</td><td>${fmt(x.ponadwymiarowe)}</td><td>${fmt(x.dorazne)}</td><td><b>${fmt(x.razem)}</b></td></tr>`,
+      )
+      .join("") || '<tr><td colspan="4">—</td></tr>'
+  }</table><p class="hint">Godziny ponadwymiarowe podzielone proporcjonalnie (metoda największych reszt) według: ${esc(o.zrodloPul ?? "brak podstawy")}${
+    Object.keys(o.podstawaPul).length
+      ? ` — ${Object.entries(o.podstawaPul)
+          .map(([p, w]) => `${NAZWY_PUL[p]} ${fmt(w)}`)
+          .join(", ")}`
+      : ""
+  }. Doraźne według oddziału, w którym odbyło się zastępstwo.</p>`;
+  // Doraźne.
+  if (o.dorazneLista.length)
+    h += `<h4>Doraźne zastępstwa (art. 35 ust. 2a KN)</h4><table class="d"><tr><th>Data</th><th>Lekcja</th><th>Oddział</th><th>Przedmiot</th><th>Za kogo</th><th>Pula</th></tr>${o.dorazneLista
+      .map(
+        (z) =>
+          `<tr><td>${pl(z.data)}</td><td>${z.nr}</td><td>${esc(z.oddzial)}</td><td>${esc(z.przedmiot)}</td><td>${esc(z.zaKogo)}</td><td>${Object.keys(
+            z.pule,
+          )
+            .map((p) => esc(NAZWY_PUL[p]))
+            .join(" / ")}</td></tr>`,
+      )
+      .join("")}</table>`;
+  // Dni odliczane z dziennika i do decyzji.
+  const dni = [
+    ...new Set([
+      ...Object.keys(o.odliczeniaAuto),
+      ...o.doDecyzji.map((x) => x.data),
+      ...Object.keys(o.decyzje),
+    ]),
+  ].sort();
+  if (dni.length) {
+    h += `<h4>Dni odliczane i do decyzji</h4><table class="d"><tr><th>Dzień</th><th>Z dziennika</th><th>Rozstrzygnięcie</th></tr>`;
+    for (const d of dni) {
+      const a = o.odliczeniaAuto[d];
+      const pyt = o.doDecyzji.find((x) => x.data === d);
+      const rec = o.decyzje[d];
+      const wart = rec ? rec.odliczenie : "auto";
+      const opcje = [
+        [
+          "auto",
+          a
+            ? `jak z dziennika: odlicz (${POWODY_ODLICZENIA[a.odliczenie]})`
+            : "jak z dziennika: bez odliczenia",
+        ],
+        ["", "nie odliczaj — pensum bez zmian"],
+        ...WYBOR_ODLICZEN.map((v) => [v, `odlicz: ${POWODY_ODLICZENIA[v]}`]),
+      ];
+      const wybrana = opcje.find(([v]) => v === wart)?.[1] ?? "";
+      h += `<tr><td>${dzienKr(d)} ${pl(d)}</td><td>${esc(a ? `cały dzień nieobecny: ${a.opis}` : (pyt?.opis ?? ""))}</td><td>${
+        druk
+          ? esc(wybrana)
+          : `<select data-dec="${d}">${opcje
+              .map(
+                ([v, t]) =>
+                  `<option value="${v}"${v === wart ? " selected" : ""}>${esc(t)}</option>`,
+              )
+              .join("")}</select>`
+      }${pyt?.propozycja && wart === "auto" ? `<br><span class="hint">podpowiedź: ${esc(POWODY_ODLICZENIA[pyt.propozycja])}</span>` : ""}</td></tr>`;
+    }
+    h += "</table>";
+  }
+  h += `<p class="legal">Podstawa: art. 35 ust. 2, 2a, 3d–3f i 3h Karty Nauczyciela (Dz.U. 2026 poz. 515) w brzmieniu ustawy z 21.11.2025 (Dz.U. 2025 poz. 1849) oraz wyjaśnienia MEN z 29.12.2025. Liczą się godziny zrealizowane i te, które nie odbyły się z przyczyn niedotyczących nauczyciela (wycieczka oddziału, zadanie szkoły, praktyki) przy gotowości do pracy. Za dzień usprawiedliwionej nieobecności, dzień wolny i dzień tygodnia przypadający w innym miesiącu pensum maleje o 1/5 (przy czterodniowym tygodniu o 1/4). Doraźne zastępstwa płatne tylko zrealizowane. Kwoty wylicza księgowość według stawki osobistego zaszeregowania. Zajęcia indywidualne (IND) rozliczane osobno.</p>`;
+  return h;
+}
+
+function kartaRozliczenia(klucz) {
+  const o = stan.rozl?.osoby.find((x) => x.klucz === klucz);
+  if (!o) return;
+  stan.karta = klucz;
+  $("dlg-t").textContent =
+    `${o.wyswietlana} — rozliczenie ${nazwaMiesiaca(stan.rozl.miesiac)}`;
+  $("dlg-b").innerHTML = kartaHtml(o);
+  $("dlg-druk").classList.remove("hidden");
+  if (!$("dlg").open) $("dlg").showModal();
+}
+
+function odswiezPoZmianie() {
+  const k = stan.karta;
+  przeliczRozliczenie();
+  rysuj();
+  if (k) kartaRozliczenia(k);
+}
+
+$("dlg-b").addEventListener("change", (e) => {
+  const sel = e.target.closest("select[data-dec]");
+  if (sel && stan.karta) {
+    const d = sel.dataset.dec;
+    const dec = (stan.decyzje[stan.karta] ??= {});
+    if (sel.value === "auto") delete dec[d];
+    else dec[d] = { odliczenie: sel.value, uwaga: "decyzja w generatorze" };
+    odswiezPoZmianie();
+  }
+  if (e.target.id === "kf-tryb")
+    $("kf-dzienne").classList.toggle("hidden", e.target.value === "tematy");
+});
+$("dlg-b").addEventListener("click", (e) => {
+  if (e.target.id === "do-karty") return kartaRozliczenia(e.target.dataset.k);
+  if (e.target.id !== "kf-ok" || !stan.karta) return;
+  const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
+  const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;
+  const dniPracy = [...$("dlg-b").querySelectorAll("[data-dp]")]
+    .filter((x) => x.checked)
+    .map((x) => Number(x.dataset.dp));
+  if (!dniPracy.length) return alert("Zaznacz co najmniej jeden dzień pracy.");
+  const tryb = $("kf-tryb").value;
+  stan.konfiguracja[stan.karta] = {
+    nazwa: o.nazwa,
+    pensum: num("kf-pensum"),
+    maks: num("kf-maks"),
+    dniPracy,
+    tryb,
+    ...(tryb !== "tematy" && {
+      dzienne: Object.fromEntries(
+        [...$("dlg-b").querySelectorAll("[data-dz]")].map((x) => [
+          Number(x.dataset.dz),
+          Number(String(x.value).replace(",", ".")) || 0,
+        ]),
+      ),
+    }),
+    ...($("kf-od").value && { od: $("kf-od").value }),
+    ...($("kf-do").value && { do: $("kf-do").value }),
+    ...(o.konf.rozdzialy && { rozdzialy: o.konf.rozdzialy }),
+    uwagi: "poprawione w generatorze",
+  };
+  stan.konfZrodla = [
+    ...new Set([...stan.konfZrodla, "poprawki w generatorze"]),
+  ];
+  odswiezPoZmianie();
+});
+
+function drukujKarty(osoby) {
+  if (!osoby.length) return;
+  $("karty").innerHTML = osoby
+    .map(
+      (o) => `<section class="karta">${kartaHtml(o, { druk: true })}</section>`,
+    )
+    .join("");
+  document.body.classList.add("karty");
+  window.print();
+}
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("karty");
+  $("karty").innerHTML = "";
+});
+$("dlg-druk").addEventListener("click", () => {
+  const o = stan.rozl?.osoby.find((x) => x.klucz === stan.karta);
+  if (o) drukujKarty([o]);
+});
+
 $("dlg-x").addEventListener("click", () => $("dlg").close());
+$("dlg").addEventListener("close", () => {
+  stan.karta = null;
+  $("dlg-druk").classList.add("hidden");
+});
 $("dlg").addEventListener(
   "click",
   (e) => e.target === $("dlg") && $("dlg").close(),
@@ -383,14 +818,19 @@ $("dlg").addEventListener(
 
 $("dl-xlsx").addEventListener("click", async () => {
   const r = stan.wynik;
-  const bytes = await zapiszXlsx(arkuszeRaportu(r));
+  const bytes = await zapiszXlsx([
+    ...(stan.rozl ? arkuszeRozliczenia(stan.rozl) : []),
+    ...arkuszeRaportu(r),
+  ]);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([bytes], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
   );
-  a.download = `godziny-nauczycieli-${r.od}-${r.do}.xlsx`;
+  a.download = stan.rozl
+    ? `rozliczenie-godzin-${stan.rozl.miesiac}.xlsx`
+    : `godziny-nauczycieli-${r.od}-${r.do}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
@@ -425,3 +865,4 @@ $("inp-plan").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 planInfo();
+konfInfo();
