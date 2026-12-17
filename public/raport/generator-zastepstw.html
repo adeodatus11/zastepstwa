@@ -1461,10 +1461,96 @@ const PRAKTYKI = PRACTICE.map((p) => ({
 
 return { PRAKTYKI };
 })();
-// src/lib/godziny/silnik.mjs
+// src/lib/godziny/pule.mjs
 const __m5 = (() => {
+
+// Pule wypłat (rozdziały klasyfikacji budżetowej), tak jak w arkuszu PLANOWE
+// („planowe rozl. wg rozdziałów”) i w aplikacji rozliczanie-godzin:
+//   80115 — technikum (oddziały „1TFA”, „2TH”…),
+//   80117 — branżowa szkoła I stopnia (oddziały „1FA”, „2K”, „1WA”…),
+//   80118 — branżowa szkoła II stopnia (oddziały „1B”, „3B”), przedmioty ogólnokształcące,
+//   KKZ   — branżowa szkoła II stopnia, przedmioty zawodowe; także kursy KKZ.
+
+const PULE = ["80115", "80117", "80118", "KKZ"];
+const NIEPRZYPISANE = "?";
+const NAZWY_PUL = {
+  80115: "Technikum",
+  80117: "BS I",
+  80118: "BS II – ogólne",
+  KKZ: "BS II – zawodowe (KKZ)",
+  [NIEPRZYPISANE]: "nieprzypisane",
+};
+
+/** Nazwa puli z numerem rozdziału: „Technikum (80115)”, „BS II – zawodowe (KKZ)”. */
+const etykietaPuli = (p) =>
+  /^\d+$/.test(p) ? `${NAZWY_PUL[p]} (${p})` : NAZWY_PUL[p];
+
+const OGOLNE =
+  /^(język (?!.*zawodow)|matematyka|biologia|chemia|fizyka|geografia|historia|informatyka|wychowanie|edukacja|biznes|wiedza o|podstawy przedsiębiorczości|filozofia|plastyka|muzyka|etyka|religia|zajęcia z wychowawcą)/i;
+
+/** Przedmiot ogólnokształcący (nie zawodowy). */
+const przedmiotOgolny = (przedmiot) =>
+  OGOLNE.test(String(przedmiot ?? "").trim());
+
+/** Pula lekcji z kodu oddziału (skrót z planu) i przedmiotu; null — nie da się ustalić (np. IND). */
+function pulaOddzialu(oddzial, przedmiot = "") {
+  const o = String(oddzial ?? "").trim();
+  if (!o || /^IND$/i.test(o)) return null;
+  if (/KKZ/i.test(o)) return "KKZ";
+  if (/^\d+\s*T/i.test(o)) return "80115";
+  if (/^\d+\s*B/i.test(o)) return przedmiotOgolny(przedmiot) ? "80118" : "KKZ";
+  if (/^\d+\s*[A-ZĄĆĘŁŃÓŚŹŻ]/i.test(o)) return "80117";
+  return null;
+}
+
+/**
+ * Wagi pul jednej godziny lekcyjnej: lekcja kilku oddziałów z różnych pul
+ * dzieli się po równo (np. 1FA + 1TFA → po 0,5). Bez pul — „?”.
+ */
+function pulaLekcji(oddzialy, przedmiot = "") {
+  const pule = [
+    ...new Set(oddzialy.map((o) => pulaOddzialu(o, przedmiot)).filter(Boolean)),
+  ];
+  if (!pule.length) return { [NIEPRZYPISANE]: 1 };
+  return Object.fromEntries(pule.map((p) => [p, 1 / pule.length]));
+}
+
+/** Dodaje wagi do licznika pul. */
+function dodajPule(cel, wagi, ile = 1) {
+  for (const [p, w] of Object.entries(wagi)) cel[p] = (cel[p] ?? 0) + w * ile;
+  return cel;
+}
+
+/** Dzieli godziny proporcjonalnie do wag metodą największych reszt (części sumują się do całości). */
+function podzielProporcjonalnie(godziny, wagi) {
+  const klucze = Object.keys(wagi).filter((k) => wagi[k] > 0);
+  const suma = klucze.reduce((s, k) => s + wagi[k], 0);
+  if (!suma || !godziny) return {};
+  const calkowite = Number.isInteger(godziny);
+  const surowe = klucze.map((k) => [k, (godziny * wagi[k]) / suma]);
+  if (!calkowite)
+    return Object.fromEntries(
+      surowe.map(([k, v]) => [k, Math.round(v * 100) / 100]),
+    );
+  const wynik = Object.fromEntries(surowe.map(([k, v]) => [k, Math.floor(v)]));
+  let reszta = godziny - Object.values(wynik).reduce((s, v) => s + v, 0);
+  for (const [k] of surowe
+    .slice()
+    .sort((a, b) => (b[1] % 1) - (a[1] % 1) || wagi[b[0]] - wagi[a[0]])) {
+    if (reszta <= 0) break;
+    wynik[k]++;
+    reszta--;
+  }
+  return wynik;
+}
+
+return { PULE, NIEPRZYPISANE, NAZWY_PUL, etykietaPuli, przedmiotOgolny, pulaOddzialu, pulaLekcji, dodajPule, podzielProporcjonalnie };
+})();
+// src/lib/godziny/silnik.mjs
+const __m6 = (() => {
 const { guessPerson, personKey } = __m3;
 const { PRAKTYKI } = __m4;
+const { pulaLekcji, dodajPule } = __m5;
 // Matryca godzin nauczycieli za okres: plan lekcji dnia, przeniesienia,
 // nieobecności nauczycieli (z powodem), nieobecności oddziałów (wycieczki),
 // praktyki zawodowe i zastępstwa z formą płatności. Zasady jak w module
@@ -1482,6 +1568,7 @@ const { PRAKTYKI } = __m4;
 
 
 
+
 const STATUSY = {
   odbyta: "odbyta",
   oddzial: "oddział nieobecny — liczy się (art. 35 ust. 3e)",
@@ -1489,6 +1576,7 @@ const STATUSY = {
   doskonalenie: "nieobecność — doskonalenie zawodowe (płatne jak urlop)",
   nieobecnosc: "nieobecność — nie liczy się",
   praktyki: "praktyki zawodowe — lekcja nie odbywa się",
+  ind: "zajęcia indywidualne (IND) — rozliczane osobno, poza generatorem",
 };
 const LICZONE = new Set(["odbyta", "oddzial", "zadanie"]);
 const POWOD_ZADANIE =
@@ -1742,7 +1830,11 @@ function policz({
       doZliczenia: 0,
       dorazne: 0,
       bezplatne: 0,
+      ind: 0,
       calyDzien: false,
+      // Godziny liczone w podziale na pule (rozdziały) i doraźne z pulą — do rozliczenia miesiąca.
+      pule: {},
+      dorazneLekcje: [],
     };
     const zastDnia = zast.get(`${klucz}|${data}`) ?? [];
     if (c.wolne) {
@@ -1766,7 +1858,9 @@ function policz({
         przedmiot: l[3],
         zrodlo: "plan",
       }));
-    c.plan = new Set(bazowe.map((l) => l.nr)).size;
+    const jestInd = (l) =>
+      l.units.length > 0 && l.units.every((u) => u.oddzial === "IND");
+    c.plan = new Set(bazowe.filter((l) => !jestInd(l)).map((l) => l.nr)).size;
     const lekcje = [...bazowe];
     const p = przen.get(`${klucz}|${data}`);
     // Przeniesienie liczy się nauczycielowi, gdy lekcja źródłowa jest w jego planie
@@ -1816,7 +1910,13 @@ function policz({
     const nieobDnia = nieob.get(`${klucz}|${data}`) ?? [];
     const znaneZestawienie = ov.obejmuje(data);
     const sloty = new Map(); // nr → status
+    const slotLekcja = new Map(); // nr → lekcja, która ustaliła status
     for (const l of lekcje.sort((a, b) => a.nr - b.nr)) {
+      if (jestInd(l)) {
+        c.ind++;
+        c.lekcje.push({ ...l, status: "ind", powod: "", opis: l.opis ?? "" });
+        continue;
+      }
       let status,
         powod = "";
       const pr = praktykiLekcji(data, l.units, praktyki);
@@ -1847,8 +1947,10 @@ function policz({
         !was ||
         (LICZONE.has(status) && !LICZONE.has(was)) ||
         (status === "odbyta" && was !== "odbyta")
-      )
+      ) {
         sloty.set(l.nr, status);
+        slotLekcja.set(l.nr, l);
+      }
     }
     c.lekcje.sort((a, b) => a.nr - b.nr);
     for (const s of sloty.values()) c[s === "odbyta" ? "odbyte" : s]++;
@@ -1895,7 +1997,8 @@ function policz({
               : "Bezpłatne";
         let liczona = zDziennika,
           uwaga = "";
-        if (slot === "praktyki") {
+        if (wiersze.every((z) => z.oddzial === "IND")) liczona = "IND";
+        else if (slot === "praktyki") {
           liczona = PLATNE;
           if (!ma(PLATNE))
             uwaga = `w tym czasie klasa zastępcy jest na praktykach — powinno być „${PLATNE}”`;
@@ -1925,11 +2028,29 @@ function policz({
             .join("; ");
         return { nr, wiersze, slot, formy, liczona, uwaga };
       });
+    const pulaZast = (z) =>
+      pulaLekcji(
+        z.wiersze.map((w) => w.oddzial).filter((o) => o && o !== "IND"),
+        z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+      );
     for (const z of pozycje) {
       let skutek;
-      if (z.liczona === PLATNE) {
+      if (z.liczona === "IND") {
+        c.ind++;
+        skutek =
+          "zajęcia indywidualne — rozliczane osobno, nie liczą się tutaj";
+      } else if (z.liczona === PLATNE) {
         c.dorazne++;
         skutek = "doraźne (+1)";
+        c.dorazneLekcje.push({
+          nr: z.nr,
+          oddzial: [...new Set(z.wiersze.map((w) => w.oddzial))].join(", "),
+          przedmiot: z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+          zaKogo: [
+            ...new Set(z.wiersze.map((w) => w.zaKogo).filter(Boolean)),
+          ].join(", "),
+          pule: pulaZast(z),
+        });
       } else if (z.liczona === DO_ZLICZENIA && z.slot === "oddzial")
         skutek = "w czasie odwołanej lekcji — godzina już liczona";
       else if (z.liczona === DO_ZLICZENIA && !z.slot && pula.size) {
@@ -1943,6 +2064,7 @@ function policz({
       ) {
         c.doliczone++;
         liczone.add(z.nr);
+        dodajPule(c.pule, pulaZast(z));
         skutek =
           z.liczona === PENSUM
             ? "w ramach pensum — do zliczenia (+1)"
@@ -1979,6 +2101,17 @@ function policz({
       if (z.uwaga) c.uwagi.push(`lekcja ${z.nr}: ${z.uwaga}`);
     }
     c.doZliczenia = liczone.size;
+    for (const [nr, s] of sloty)
+      if (LICZONE.has(s)) {
+        const l = slotLekcja.get(nr);
+        dodajPule(
+          c.pule,
+          pulaLekcji(
+            l.units.map((u) => u.oddzial),
+            l.przedmiot,
+          ),
+        );
+      }
     return c;
   }
 
@@ -2027,7 +2160,7 @@ function policz({
     )
   )
     ostrzezenia.push(
-      "Zajęcia indywidualne (IND) i inne zajęcia spoza planu lekcji nie są w matrycy planu; zastępstwa za nie liczą się według formy płatności.",
+      "Zajęcia indywidualne (IND) nie są liczone w matrycy ani w rozliczeniu — rozlicza je osobno kadra (także zastępstwa za IND).",
     );
 
   return {
@@ -2052,6 +2185,7 @@ const POLA = [
   "doZliczenia",
   "dorazne",
   "bezplatne",
+  "ind",
 ];
 function sumuj(list) {
   const s = Object.fromEntries(POLA.map((k) => [k, 0]));
@@ -2098,12 +2232,465 @@ function zakresy(daty) {
 
 return { STATUSY, LICZONE, kategoriaPowodu, dzienTygodnia, dodajDni, dniRobocze, poniedzialek, nazwaWyswietlana, praktykiLekcji, policz, zakresy };
 })();
+// src/lib/godziny/rozliczenie.mjs
+const __m7 = (() => {
+const { dodajDni, dniRobocze, dzienTygodnia } = __m6;
+const { PULE, NIEPRZYPISANE, podzielProporcjonalnie, dodajPule, pulaLekcji } = __m5;
+// Rozliczenie miesiąca: godziny ponadwymiarowe (art. 35 ust. 2, 3d–3f, 3h KN
+// w brzmieniu ustawy z 21.11.2025, Dz.U. 2025 poz. 1849) i doraźne zastępstwa
+// (art. 35 ust. 2a), w podziale na pule (rozdziały). Silnik tygodnia i miesiąca
+// pochodzi z aplikacji rozliczanie-godzin (testy na przykładach z załączników
+// MEN); wejściem są komórki matrycy z policz() i konfiguracja nauczycieli
+// (pensum, przydział) z arkusza PLANOWE albo wpisana ręcznie.
+
+
+
+/** Usuwa szum zmiennoprzecinkowy (7.199999… → 7.2). */
+const r2 = (x) => Math.round(x * 100) / 100;
+
+/** Godziny do wypłaty (art. 35 ust. 3h): do 0,5 w dół, powyżej 0,5 w górę. */
+function godzinyDoWyplaty(x) {
+  const v = r2(x);
+  const cale = Math.floor(v);
+  return r2(v - cale) > 0.5 ? cale + 1 : cale;
+}
+
+/**
+ * Powody, dla których dzień pomniejsza pensum o 1/5 (1/4) — art. 35 ust. 3f.
+ * Prywatnego dnia wolnego tu nie ma: taki dzień się odpracowuje albo jest
+ * urlopem bezpłatnym (decyzja dyrektora), pensum się nie zmienia.
+ */
+const POWODY_ODLICZENIA = {
+  nieobecnosc:
+    "usprawiedliwiona nieobecność (L4, urlop, opieka nad dzieckiem…)",
+  doskonalenie:
+    "doskonalenie zawodowe z polecenia dyrektora (wynagrodzenie jak za urlop)",
+  innyMiesiac: "dzień w tygodniu przypadający w innym miesiącu",
+  wolne: "dzień ustawowo wolny albo wolny od zajęć dydaktycznych",
+  bezZajec: "dzień, w którym nie zaplanowano zajęć z art. 42 ust. 2 pkt 1",
+  przedZatrudnieniem: "przed zatrudnieniem albo po jego ustaniu",
+};
+
+/**
+ * Konfiguracja nauczyciela:
+ *  pensum   — tygodniowy obowiązkowy wymiar (u kadry kierowniczej po zniżce),
+ *  dniPracy — dni tygodnia (1 = pn … 5 = pt), na które rozkłada się pensum:
+ *             5 dni, 4 przy czterodniowym tygodniu, u dyrekcji dni z lekcjami,
+ *  maks     — przydzielone godziny ponadwymiarowe w tygodniu (górny limit),
+ *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione),
+ *             "staly" (stały tygodniowy plan, np. specjaliści) albo "pomin"
+ *             (rozliczana inaczej — poza widokiem do wypłaty),
+ *  dzienne  — przy trybie "srednia" i "staly": godziny w danym dniu tygodnia,
+ *  od, do   — okres zatrudnienia (opcjonalnie).
+ */
+const pensumNaDzien = (n) => n.pensum / n.dniPracy.length;
+
+/**
+ * Rozlicza jeden tydzień nauczyciela w obrębie miesiąca.
+ *  realizacja — {data: godziny} zrealizowane i zaliczone (tryb "tematy"),
+ *  kalendarz  — {data: opis} dni wolne od zajęć w szkole,
+ *  decyzje    — {data: {odliczenie?, godziny?, uwaga?}} — nadpisują resztę.
+ */
+function rozliczTydzien(
+  n,
+  { poniedzialekIso, miesiac, realizacja = {}, kalendarz = {}, decyzje = {} },
+) {
+  const naDzien = pensumNaDzien(n);
+  const dni = [];
+  let suma = 0;
+  let pensum = 0;
+  for (let i = 0; i < 5; i++) {
+    const data = dodajDni(poniedzialekIso, i);
+    const dt = i + 1;
+    const decyzja = decyzje[data] ?? {};
+    let odliczenie = decyzja.odliczenie || null;
+    if (!odliczenie && !data.startsWith(miesiac)) odliczenie = "innyMiesiac";
+    if (!odliczenie && kalendarz[data]) odliczenie = "wolne";
+    if (!odliczenie && ((n.od && data < n.od) || (n.do && data > n.do)))
+      odliczenie = "przedZatrudnieniem";
+    const dzienPracy = n.dniPracy.includes(dt);
+    let godziny = 0;
+    if (!odliczenie) {
+      if (decyzja.godziny != null) godziny = decyzja.godziny;
+      else if (n.tryb === "tematy") godziny = realizacja[data] ?? 0;
+      else godziny = n.dzienne?.[dt] ?? 0;
+      if (dzienPracy) pensum += naDzien;
+    }
+    suma += godziny;
+    dni.push({
+      data,
+      godziny,
+      odliczenie,
+      dzienPracy,
+      uwaga: decyzja.uwaga ?? null,
+    });
+  }
+  suma = r2(suma);
+  pensum = r2(pensum);
+  const nadPensum = r2(suma - pensum);
+  const doRozliczenia = r2(Math.min(Math.max(0, nadPensum), n.maks));
+  return {
+    poniedzialek: poniedzialekIso,
+    dni,
+    suma,
+    pensum,
+    maks: n.maks,
+    nadPensum,
+    doRozliczenia,
+  };
+}
+
+/** Poniedziałki tygodni, które mają choć jeden dzień roboczy w miesiącu "RRRR-MM". */
+function tygodnieMiesiaca(miesiac) {
+  const out = [];
+  for (const d of dniRobocze(`${miesiac}-01`, ostatniDzien(miesiac))) {
+    const pn = dodajDni(d, 1 - dzienTygodnia(d));
+    if (!out.includes(pn)) out.push(pn);
+  }
+  return out;
+}
+
+const ostatniDzien = (miesiac) =>
+  dodajDni(`${dodajDni(`${miesiac}-28`, 7).slice(0, 7)}-01`, -1);
+
+/** Rozliczenie miesiąca: tygodnie, suma i godziny do wypłaty. */
+function rozliczMiesiac(n, { miesiac, ...dane }) {
+  const tygodnie = tygodnieMiesiaca(miesiac).map((pn) =>
+    rozliczTydzien(n, { poniedzialekIso: pn, miesiac, ...dane }),
+  );
+  const suma = r2(tygodnie.reduce((s, t) => s + t.doRozliczenia, 0));
+  return { tygodnie, suma, doWyplaty: godzinyDoWyplaty(suma) };
+}
+
+/** Sam rachunek tygodnia z gotowych liczb. */
+function rachunekTygodnia({ suma, pensum, maks }) {
+  const nadPensum = r2(suma - pensum);
+  return {
+    nadPensum,
+    doRozliczenia: r2(Math.min(Math.max(0, nadPensum), maks)),
+  };
+}
+
+/** "RRRR-MM", gdy okres to dokładnie jeden pełny miesiąc; inaczej null. */
+function pelnyMiesiac(od, doDnia) {
+  if (!od || !doDnia || !od.endsWith("-01")) return null;
+  const m = od.slice(0, 7);
+  return doDnia === ostatniDzien(m) ? m : null;
+}
+
+/** Lekcje osoby z planu obowiązującego w miesiącu (bez IND): [[dzień, nr, "KL|gr;…", przedmiot]]. */
+function lekcjePlanu(plany, nazwa, miesiac) {
+  const p =
+    plany
+      .filter(
+        (x) =>
+          x.od <= ostatniDzien(miesiac) && (!x.do || x.do >= `${miesiac}-01`),
+      )
+      .at(-1) ?? null;
+  return (p?.n[nazwa] ?? []).filter(
+    (l) =>
+      !String(l[2])
+        .split(";")
+        .every((u) => u.split("|")[0] === "IND"),
+  );
+}
+
+/**
+ * Konfiguracja domyślna z planu, gdy nie ma jej w pliku ani w arkuszu PLANOWE:
+ * pensum 18, przydział = godziny tygodniowo w planie − 18; czterodniowy tydzień
+ * pracy (1/4), gdy plan ma lekcje dokładnie w 4 dni, w innym razie 5 dni (1/5).
+ * Do sprawdzenia przez kadry (niepełny etat, zniżki, pensum 22 lub 30).
+ */
+function konfiguracjaDomyslna(nazwa, plany, miesiac) {
+  const lekcje = lekcjePlanu(plany, nazwa, miesiac);
+  const sloty = new Set(lekcje.map((l) => `${l[0]}|${l[1]}`));
+  const dni = [...new Set(lekcje.map((l) => l[0]))]
+    .filter((d) => d >= 1 && d <= 5)
+    .sort();
+  const pensum = 18;
+  return {
+    pensum,
+    maks: Math.max(0, sloty.size - pensum),
+    dniPracy: dni.length === 4 ? dni : [1, 2, 3, 4, 5],
+    tryb: "tematy",
+    domyslna: true,
+    uwagi: "domyślne z planu — sprawdź pensum i przydział",
+  };
+}
+
+/** Wagi pul z planu (gdy w miesiącu nie ma żadnej liczonej godziny). */
+function pulePlanu(plany, nazwa, miesiac) {
+  const w = {};
+  for (const l of lekcjePlanu(plany, nazwa, miesiac))
+    dodajPule(
+      w,
+      pulaLekcji(
+        String(l[2])
+          .split(";")
+          .map((u) => u.split("|")[0]),
+        l[3],
+      ),
+    );
+  return w;
+}
+
+const NIEOBECNE = new Set(["nieobecnosc", "doskonalenie"]);
+const sumaWag = (w) => Object.values(w).reduce((s, x) => s + x, 0);
+
+/**
+ * Odliczenie dnia z danych dziennika (art. 35 ust. 3f): nauczyciel był
+ * nieobecny na wszystkich swoich lekcjach (L4, urlop, doskonalenie…) i tego
+ * dnia nic nie realizował. Zadanie szkoły (wycieczka, delegacja) się liczy,
+ * więc nie odlicza dnia. Zwraca {odliczenie, opis} albo null.
+ */
+function odliczenieZDziennika(c) {
+  const lekcje = c.lekcje.filter(
+    (l) => l.status !== "przeniesiona" && l.status !== "ind",
+  );
+  if (!lekcje.length || c.doZliczenia || c.dorazne) return null;
+  if (!lekcje.every((l) => NIEOBECNE.has(l.status))) return null;
+  const powody = [...new Set(lekcje.map((l) => l.powod).filter(Boolean))];
+  return {
+    odliczenie: lekcje.some((l) => l.status === "doskonalenie")
+      ? "doskonalenie"
+      : "nieobecnosc",
+    opis: powody.join(", ") || "nieobecność (powód nieznany)",
+  };
+}
+
+/**
+ * Rozliczenie miesiąca wszystkich osób z wyniku policz() za pełny miesiąc.
+ *  konfiguracja — {klucz osoby: konfiguracja} (z PLANOWE albo pliku JSON),
+ *  decyzje      — {klucz: {data: {odliczenie: klucz | "", uwaga?}}}: "" znosi
+ *                 odliczenie wyliczone z dziennika,
+ *  kalendarz    — {wolne: {data: opis}, czesciowo: {data: opis}},
+ *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin).
+ */
+function rozliczOkres({
+  wynik,
+  konfiguracja = {},
+  decyzje = {},
+  kalendarz = {},
+  plany = [],
+}) {
+  const miesiac = pelnyMiesiac(wynik.od, wynik.do);
+  if (!miesiac) return null;
+  const wolne = kalendarz.wolne ?? {};
+  const osoby = [];
+  const pominieci = [];
+  for (const n of wynik.nauczyciele) {
+    const zapisana = konfiguracja[n.klucz];
+    // „Inne rozliczenie” (np. dyrekcja, osoby rozliczane osobno) — poza widokiem do wypłaty.
+    if (zapisana?.tryb === "pomin") {
+      pominieci.push(n.wyswietlana);
+      continue;
+    }
+    const konf = zapisana ?? konfiguracjaDomyslna(n.nazwa, plany, miesiac);
+    const dec = decyzje[n.klucz] ?? {};
+    const realizacja = {};
+    const auto = {};
+    const doDecyzji = [];
+    const dni = wynik.dni.filter((d) => d.startsWith(miesiac));
+    for (const d of dni) {
+      const c = n.komorki[d];
+      realizacja[d] = c.doZliczenia;
+      if (c.wolne) continue;
+      const a = odliczenieZDziennika(c);
+      if (a) auto[d] = a;
+      else if (kalendarz.czesciowo?.[d] && c.plan)
+        doDecyzji.push({
+          data: d,
+          opis: `${kalendarz.czesciowo[d]} — jeśli tego dnia nauczyciel nie miał zajęć, odlicz dzień (bez zajęć); jeśli miał, zostaw`,
+          propozycja: "bezZajec",
+        });
+      else if (c.lekcje.some((l) => l.status === "nieobecnosc")) {
+        const powody = [
+          ...new Set(
+            c.lekcje
+              .filter((l) => l.status === "nieobecnosc")
+              .map((l) => l.powod || "powód nieznany"),
+          ),
+        ].join(", ");
+        doDecyzji.push({
+          data: d,
+          opis: `nieobecność na części lekcji (${powody}) — pensum bez zmian, godziny się odpracowuje; odlicz dzień tylko, jeśli zwolnienie albo urlop obejmuje cały dzień`,
+          propozycja: null,
+        });
+      } else if (
+        !c.lekcje.length &&
+        !c.doZliczenia &&
+        konf.dniPracy.includes(dzienTygodnia(d))
+      ) {
+        // Dzień bez lekcji między dniami nieobecności całodziennej (np. L4 pn–śr przy wolnym wtorku).
+        const sasiad = (krok) => {
+          let x = dodajDni(d, krok);
+          while (dzienTygodnia(x) % 6 === 0) x = dodajDni(x, krok);
+          const cs = n.komorki[x];
+          return cs && odliczenieZDziennika(cs);
+        };
+        const przed = sasiad(-1),
+          po = sasiad(1);
+        if (przed && po)
+          doDecyzji.push({
+            data: d,
+            opis: `dzień bez lekcji między dniami nieobecności (${przed.opis}) — jeśli zwolnienie albo urlop obejmuje ten dzień, odlicz go`,
+            propozycja: przed.odliczenie,
+          });
+      }
+    }
+    const decyzjeSilnika = {};
+    for (const d of dni) {
+      const reczna = dec[d];
+      if (reczna && "odliczenie" in reczna)
+        decyzjeSilnika[d] = {
+          odliczenie: reczna.odliczenie || null,
+          uwaga: reczna.uwaga ?? "decyzja w generatorze",
+        };
+      else if (auto[d])
+        decyzjeSilnika[d] = {
+          odliczenie: auto[d].odliczenie,
+          uwaga: auto[d].opis,
+        };
+    }
+    const m = rozliczMiesiac(konf, {
+      miesiac,
+      realizacja,
+      kalendarz: wolne,
+      decyzje: decyzjeSilnika,
+    });
+    const odliczone = new Set(
+      m.tygodnie
+        .flatMap((t) => t.dni)
+        .filter((x) => x.odliczenie)
+        .map((x) => x.data),
+    );
+    const liczone = dni.filter((d) => !odliczone.has(d));
+
+    // Doraźne zastępstwa (art. 35 ust. 2a, 3d): tylko zrealizowane, z dni nieodliczonych, z pulą oddziału.
+    const dorazneLista = liczone.flatMap((d) =>
+      n.komorki[d].dorazneLekcje.map((z) => ({ data: d, ...z })),
+    );
+    const dorazne = dorazneLista.length;
+    const dorazneWPulach = {};
+    for (const z of dorazneLista) dodajPule(dorazneWPulach, z.pule);
+
+    // Pule godzin ponadwymiarowych: proporcjonalnie do godzin liczonych w miesiącu.
+    let podstawa = {};
+    let zrodloPul = "godziny liczone w miesiącu";
+    if (konf.tryb === "tematy")
+      for (const d of liczone) dodajPule(podstawa, n.komorki[d].pule);
+    if (!sumaWag(podstawa)) {
+      podstawa = { ...(konf.rozdzialy ?? {}) };
+      zrodloPul = "podział z arkusza PLANOWE";
+    }
+    if (!sumaWag(podstawa)) {
+      podstawa = pulePlanu(plany, n.nazwa, miesiac);
+      zrodloPul = "plan lekcji";
+    }
+    if (!sumaWag(podstawa)) zrodloPul = null;
+    const ponad = sumaWag(podstawa)
+      ? podzielProporcjonalnie(m.doWyplaty, podstawa)
+      : m.doWyplaty
+        ? { [NIEPRZYPISANE]: m.doWyplaty }
+        : {};
+    const pule = {};
+    for (const p of [...PULE, NIEPRZYPISANE]) {
+      const x = {
+        ponadwymiarowe: ponad[p] ?? 0,
+        dorazne: r2(dorazneWPulach[p] ?? 0),
+      };
+      x.razem = r2(x.ponadwymiarowe + x.dorazne);
+      if (p !== NIEPRZYPISANE || x.razem) pule[p] = x;
+    }
+
+    const doskonalenieDni = m.tygodnie
+      .flatMap((t) => t.dni)
+      .filter((x) => x.odliczenie === "doskonalenie").length;
+    const doskonalenieGodz = dni.reduce(
+      (s, d) => s + n.komorki[d].doskonalenie,
+      0,
+    );
+    const uwagi = [];
+    if (konf.domyslna) uwagi.push(konf.uwagi);
+    if (!n.wPlanie && !zapisana)
+      uwagi.push("osoby nie ma w planie lekcji — tylko doraźne zastępstwa");
+    const ponadPrzydzial = m.tygodnie.filter((t) => t.nadPensum > t.maks);
+    if (ponadPrzydzial.length && konf.maks === 0 && n.wPlanie)
+      uwagi.push(
+        "godziny ponad pensum bez przydziału ponadwymiarowych — nie są płatne (sprawdź przydział)",
+      );
+    osoby.push({
+      klucz: n.klucz,
+      nazwa: n.nazwa,
+      wyswietlana: n.wyswietlana,
+      konf,
+      ...m,
+      dorazne,
+      dorazneLista,
+      doskonalenieDni,
+      doskonalenieGodz,
+      razem: r2(m.doWyplaty + dorazne),
+      pule,
+      podstawaPul: podstawa,
+      zrodloPul,
+      odliczeniaAuto: auto,
+      doDecyzji: doDecyzji.filter((x) => !(x.data in dec)),
+      decyzje: dec,
+      uwagi,
+    });
+  }
+  const sumy = { doWyplaty: 0, dorazne: 0, razem: 0, pule: {} };
+  for (const o of osoby) {
+    sumy.doWyplaty += o.doWyplaty;
+    sumy.dorazne += o.dorazne;
+    sumy.razem = r2(sumy.razem + o.razem);
+    for (const [p, x] of Object.entries(o.pule)) {
+      const s = (sumy.pule[p] ??= { ponadwymiarowe: 0, dorazne: 0, razem: 0 });
+      s.ponadwymiarowe = r2(s.ponadwymiarowe + x.ponadwymiarowe);
+      s.dorazne = r2(s.dorazne + x.dorazne);
+      s.razem = r2(s.razem + x.razem);
+    }
+  }
+  return { miesiac, osoby, sumy, pominieci };
+}
+
+/** Wiersz rachunku tygodnia do wyświetlenia: „18 − 1 × 18/5 = 14,4”. */
+function opisTygodnia(t, konf) {
+  const f = (x) => String(r2(x)).replace(".", ",");
+  const odl = t.dni.filter((d) => d.odliczenie && d.dzienPracy);
+  const naDzien = `${f(konf.pensum)}/${konf.dniPracy.length}`;
+  const pensum = odl.length
+    ? `${f(konf.pensum)} − ${odl.length} × ${naDzien} = ${f(t.pensum)}`
+    : f(t.pensum);
+  return {
+    pensum,
+    odliczenia: odl.map((d) => ({
+      data: d.data,
+      powod: d.odliczenie,
+      uwaga: d.uwaga,
+    })),
+    nadPensum: `${f(t.suma)} − ${f(t.pensum)} = ${f(t.nadPensum)}`,
+    doRozliczenia:
+      t.nadPensum > t.maks
+        ? `${f(t.doRozliczenia)} (ograniczone do przydziału ${f(t.maks)})`
+        : t.nadPensum < 0
+          ? "0 (poniżej pensum)"
+          : f(t.doRozliczenia),
+  };
+}
+
+return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, konfiguracjaDomyslna, odliczenieZDziennika, rozliczOkres, opisTygodnia };
+})();
 // src/lib/godziny/eksport.mjs
-const __m6 = (() => {
+const __m8 = (() => {
 const { writeZip } = __m0;
-const { LICZONE, STATUSY, poniedzialek } = __m5;
+const { LICZONE, STATUSY, poniedzialek } = __m6;
+const { POWODY_ODLICZENIA } = __m7;
+const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m5;
 // Zapis wyniku do XLSX bez bibliotek: arkusze z tablic (tekst albo liczba),
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
+
+
 
 
 
@@ -2382,10 +2969,197 @@ function arkuszeRaportu(r) {
   ];
 }
 
-return { zapiszXlsx, WIDOKI, arkuszeRaportu };
+const DNI_TYG = ["", "pn", "wt", "śr", "cz", "pt"];
+const MIESIACE = [
+  "styczeń",
+  "luty",
+  "marzec",
+  "kwiecień",
+  "maj",
+  "czerwiec",
+  "lipiec",
+  "sierpień",
+  "wrzesień",
+  "październik",
+  "listopad",
+  "grudzień",
+];
+const nazwaMiesiaca = (m) =>
+  `${MIESIACE[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+
+/** Arkusze rozliczenia miesiąca: do wypłaty z pulami, tygodnie, doraźne, konfiguracja. */
+function arkuszeRozliczenia(rozl) {
+  const pule = [...PULE, NIEPRZYPISANE].filter(
+    (p) => p !== NIEPRZYPISANE || rozl.sumy.pule[p],
+  );
+  const wyplata = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym. (tydz.)",
+      "Suma tygodni (przed zaokr.)",
+      "Ponadwymiarowe do wypłaty",
+      "Doraźne zastępstwa",
+      "Razem godzin do wypłaty",
+      "Doskonalenie — dni (płatne jak urlop)",
+      ...pule.flatMap((p) => [
+        `${etykietaPuli(p)} — ponadwym.`,
+        `${etykietaPuli(p)} — doraźne`,
+        `${etykietaPuli(p)} — razem`,
+      ]),
+      "Podstawa podziału na pule",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.suma,
+      o.doWyplaty,
+      o.dorazne,
+      o.razem,
+      o.doskonalenieDni,
+      ...pule.flatMap((p) => {
+        const x = o.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+        return [x.ponadwymiarowe, x.dorazne, x.razem];
+      }),
+      o.zrodloPul ?? "",
+      [
+        ...o.uwagi,
+        o.doDecyzji.length ? `dni do decyzji: ${o.doDecyzji.length}` : "",
+      ]
+        .filter(Boolean)
+        .join("; "),
+    ]),
+  ];
+  const s = rozl.sumy;
+  wyplata.push([
+    "Razem",
+    "",
+    "",
+    "",
+    s.doWyplaty,
+    s.dorazne,
+    s.razem,
+    "",
+    ...pule.flatMap((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+  ]);
+  const zbiorczo = [
+    ["Pula", "Rozdział", "Ponadwymiarowe", "Doraźne", "Razem"],
+    ...pule.map((p) => {
+      const x = s.pule[p] ?? { ponadwymiarowe: 0, dorazne: 0, razem: 0 };
+      return [NAZWY_PUL[p], p, x.ponadwymiarowe, x.dorazne, x.razem];
+    }),
+    ["Razem", "", s.doWyplaty, s.dorazne, s.razem],
+  ];
+  const tygodnie = [
+    [
+      "Nauczyciel",
+      "Tydzień od",
+      "Dni odliczone (art. 35 ust. 3f)",
+      "Pensum po odliczeniach",
+      "Zrealizowane i zaliczone",
+      "Ponad pensum",
+      "Przydział",
+      "Do rozliczenia",
+    ],
+  ];
+  for (const o of rozl.osoby)
+    for (const t of o.tygodnie)
+      tygodnie.push([
+        o.wyswietlana,
+        pl(t.poniedzialek),
+        t.dni
+          .filter((d) => d.odliczenie)
+          .map(
+            (d) =>
+              `${DNI_TYG[t.dni.indexOf(d) + 1]} ${pl(d.data).slice(0, 5)}: ${POWODY_ODLICZENIA[d.odliczenie] ?? d.odliczenie}${d.uwaga ? ` (${d.uwaga})` : ""}`,
+          )
+          .join("; "),
+        t.pensum,
+        t.suma,
+        t.nadPensum,
+        t.maks,
+        t.doRozliczenia,
+      ]);
+  const dorazne = [
+    ["Nauczyciel", "Data", "Lekcja", "Oddział", "Przedmiot", "Za kogo", "Pula"],
+  ];
+  for (const o of rozl.osoby)
+    for (const z of o.dorazneLista)
+      dorazne.push([
+        o.wyswietlana,
+        pl(z.data),
+        z.nr,
+        z.oddzial,
+        z.przedmiot,
+        z.zaKogo,
+        Object.keys(z.pule)
+          .map((p) => NAZWY_PUL[p])
+          .join(" / "),
+      ]);
+  const konfiguracja = [
+    [
+      "Nauczyciel",
+      "Pensum",
+      "Przydział ponadwym.",
+      "Dni pracy",
+      "Tryb",
+      "Godziny dzienne (pn–pt)",
+      "Zatrudnienie od",
+      "Zatrudnienie do",
+      "Uwagi",
+    ],
+    ...rozl.osoby.map((o) => [
+      o.wyswietlana,
+      o.konf.pensum,
+      o.konf.maks,
+      o.konf.dniPracy.map((d) => DNI_TYG[d]).join(", "),
+      o.konf.tryb,
+      o.konf.dzienne
+        ? [1, 2, 3, 4, 5].map((d) => o.konf.dzienne[d] ?? 0).join(" / ")
+        : "",
+      o.konf.od ? pl(o.konf.od) : "",
+      o.konf.do ? pl(o.konf.do) : "",
+      o.konf.uwagi ?? "",
+    ]),
+  ];
+  return [
+    {
+      nazwa: "Do wypłaty",
+      wiersze: wyplata,
+      opcje: { zamrozKolumne: true, szerokosci: [30] },
+    },
+    {
+      nazwa: "Pule",
+      wiersze: zbiorczo,
+      opcje: { szerokosci: [26, 10, 16, 12, 12] },
+    },
+    {
+      nazwa: "Tygodnie",
+      wiersze: tygodnie,
+      opcje: { szerokosci: [30, 12, 60, 14, 14, 12, 10, 14] },
+    },
+    {
+      nazwa: "Doraźne — lista",
+      wiersze: dorazne,
+      opcje: { szerokosci: [30, 11, 7, 14, 30, 30, 20] },
+    },
+    {
+      nazwa: "Konfiguracja",
+      wiersze: konfiguracja,
+      opcje: { szerokosci: [30, 8, 10, 18, 8, 20, 12, 12, 40] },
+    },
+  ];
+}
+
+return { zapiszXlsx, WIDOKI, arkuszeRaportu, nazwaMiesiaca, arkuszeRozliczenia };
 })();
 // src/lib/godziny/zrodla.mjs
-const __m7 = (() => {
+const __m9 = (() => {
 const { identify, periodOf, table } = __m3;
 // Odczyt eksportów VULCAN do generatora godzin: zbiorcze zestawienie zmian,
 // informacje o zastępstwach i o przeniesieniach. Zostaje tylko to, co potrzebne
@@ -2693,11 +3467,11 @@ function transfers(sheets, out) {
 return { cellDate, unit, isPerson, RODZAJE, czytajSkoroszyt };
 })();
 // src/lib/kontrola/kontrola.mjs
-const __m8 = (() => {
+const __m10 = (() => {
 const { guessPerson, identify, isMessage, personKey, schoolRules, table, unassigned } = __m3;
 const { isIndividual } = __m2;
-const { cellDate, czytajSkoroszyt, RODZAJE, unit } = __m7;
-const { policz } = __m5;
+const { cellDate, czytajSkoroszyt, RODZAJE, unit } = __m9;
+const { policz } = __m6;
 // Kontrola zastępstw za wybrany okres (public/raport/generator-zastepstw.html):
 //  1. nauczyciel ma jednego dnia różne powody nieobecności albo brak powodu
 //     (tylko lekcje, bez dyżurów i dzienników zajęć innych),
@@ -3182,11 +3956,11 @@ function opisUwagi(u) {
 return { POWOD, FORMA, FORMY, czytajPlik, czyjaLekcja, planDoRegul, sprawdz };
 })();
 // src/lib/kontrola/app.mjs
-const __m9 = (() => {
+const __m11 = (() => {
 const { readWorkbook } = __m1;
-const { dodajDni } = __m5;
-const { zapiszXlsx } = __m6;
-const { czytajPlik, sprawdz } = __m8;
+const { dodajDni } = __m6;
+const { zapiszXlsx } = __m8;
+const { czytajPlik, sprawdz } = __m10;
 // Interfejs kontroli zastępstw (public/raport/generator-zastepstw.html).
 // Pliki są czytane lokalnie, strona nie ma dostępu do sieci (CSP).
 
