@@ -17,5 +17,11 @@
     "tytul": "Generator raportu godzin nauczycieli",
     "opis": "Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zastępstwach, przeniesieniach, nieobecnościach, wycieczkach i praktykach oraz ile ma doraźnych zastępstw. Z eksportów dziennika Vulcan (ZbiorczeZestawienieZmian, InformacjeOZastepstwach, InformacjeOPrzeniesieniach); wynik do pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
     "bloki": ["plany", "kalendarz"]
+  },
+  {
+    "plik": "generator-zastepstw.html",
+    "tytul": "Kontrola zastępstw",
+    "opis": "Za wybrany okres sprawdza, czy nauczyciel nie ma jednego dnia różnych powodów nieobecności (tylko lekcje, bez dyżurów) i czy formy płatności zgadzają się z zasadami szkoły. Z eksportów dziennika Vulcan (InformacjeOZastepstwach z kolumną Powód, InformacjeOPrzeniesieniach, ZbiorczeZestawienieZmian); wynik do druku albo pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "bloki": ["plany", "kalendarz"]
   }
 ]

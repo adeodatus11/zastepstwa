@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kontrola zastępstw</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1b2130;--mute:#677085;--line:#dbe0e7;--acc:#2456d3;--ok:#1d7a44;--uw:#c62828;--nk:#c75d00;--less:#fff1db;--more:#e3ecff;--off:#eceef2;--abs:#fde9e9}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
+h1{font-size:22px;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 18px}
+.lock{display:inline-block;background:#e6f4ec;color:var(--ok);border-radius:6px;padding:1px 8px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;min-width:0}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h2 .n{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;text-align:center;font-size:13px;line-height:24px;margin-right:6px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--acc);background:#eef3ff}
+ul.files{list-style:none;padding:0;margin:10px 0 0}
+ul.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--bg);border-radius:6px;margin-bottom:4px;font-size:14px}
+ul.files li span{min-width:0;overflow-wrap:anywhere}
+ul.files button{border:0;background:none;cursor:pointer;color:var(--mute);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.f label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+input[type=date],input[type=text],input[type=search],select{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:7px;width:100%;background:#fff;color:var(--ink)}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
+.btn.pri{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hidden{display:none!important}
+.hint{font-size:13px;color:var(--mute)}
+.err{background:#fde9e9;color:var(--uw);padding:8px 12px;border-radius:6px;margin-top:10px}
+.warn{background:#fff6e6;padding:8px 12px;border-radius:6px;margin-top:8px;font-size:14px}
+.warn ul{margin:4px 0 0;padding-left:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 14px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;border-left:4px solid var(--acc)}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12.5px;color:var(--mute)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.d{border-collapse:collapse;width:100%;font-size:13px}
+table.d th{text-align:left;background:#eef1f6;padding:4px 6px}
+table.d td{padding:4px 6px;border-top:1px solid #eef0f3;vertical-align:top}
+table.d td.nw{white-space:nowrap}
+table.d tr{break-inside:avoid}
+.jest{color:var(--uw);font-weight:600}
+.pow{font-weight:600}
+.inny{color:var(--uw)}
+.les{color:var(--mute)}
+.ok{background:#e6f4ec;color:var(--ok);padding:8px 12px;border-radius:6px}
+h3{font-size:15px;margin:0 0 6px}
+@media print{
+  body{background:#fff;font-size:11px}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin:0 0 14px}
+  .noprint,#k1,#k2,.sub{display:none!important}
+  .tw{overflow:visible;border:0}
+  table.d{font-size:10px}
+  @page{size:A4 landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kontrola zastępstw</h1>
+  <p class="sub"><span class="lock">🔒 działa offline</span> Sprawdza za wybrany okres, czy nauczyciel nie ma jednego dnia różnych powodów nieobecności i czy formy płatności zgadzają się z zasadami szkoły. Pliki z dziennika są przetwarzane tylko na tym komputerze.</p>
+
+  <div class="card" id="k1">
+    <h2><span class="n">1</span>Eksporty z dziennika</h2>
+    <p class="hint" style="margin-top:0"><b>InformacjeOZastepstwach</b> z kolumnami Powód i Forma płatności. Dorzuć też <b>InformacjeOPrzeniesieniach</b> i <b>ZbiorczeZestawienieZmian</b> za ten sam okres: bez nich kontrola płatności nie wie o przeniesionych lekcjach i wycieczkach klas. Możesz wgrać kilka okresów naraz.</p>
+    <div class="drop" id="drop" role="button" tabindex="0"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
+    <input type="file" id="inp" multiple accept=".xlsx" class="hidden">
+    <ul class="files" id="files"></ul>
+    <div id="msg"></div>
+    <p class="hint" id="plan-info" style="margin-bottom:0"></p>
+  </div>
+
+  <div class="card" id="k2">
+    <h2><span class="n">2</span>Okres</h2>
+    <div class="grid">
+      <div class="f"><label for="od">Od</label><input type="date" id="od"></div>
+      <div class="f"><label for="do">Do</label><input type="date" id="do"></div>
+    </div>
+    <div class="row" id="presety" style="margin-top:8px"></div>
+  </div>
+
+  <div id="wynik" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0" id="tytul"></h2>
+        <div class="row noprint"><button class="btn pri" id="dl-xlsx">Pobierz XLSX</button><button class="btn" id="druk">Drukuj</button></div>
+      </div>
+      <div class="kpis" id="kpis" style="margin-top:12px"></div>
+      <div id="braki"></div>
+    </div>
+    <div class="card">
+      <h2>Powody nieobecności</h2>
+      <p class="hint" style="margin-top:0">Tylko lekcje, bez dyżurów i dzienników zajęć innych. Na czerwono powód, który tego dnia występuje rzadziej albo go brakuje.</p>
+      <div id="powody"></div>
+    </div>
+    <div class="card">
+      <h2>Formy płatności</h2>
+      <div class="row noprint" style="margin-bottom:10px"><span class="f"><select id="rodzaj" aria-label="Rodzaj uwagi"></select></span><span class="f" style="flex:1;max-width:280px"><input type="search" id="szukaj" placeholder="Szukaj nauczyciela lub klasy" aria-label="Szukaj nauczyciela lub klasy"></span></div>
+      <div id="platnosci"></div>
+      <details class="noprint" style="margin-top:12px"><summary class="hint" style="cursor:pointer;color:var(--acc)">Zasady, według których sprawdzam płatności</summary>
+        <ul class="hint">
+          <li>Zastępca ma wtedy własną lekcję (złączenie grup): <b>Bezpłatne</b>.</li>
+          <li>Klasa zastępcy jest na wycieczce: <b>Godzina do zliczenia</b>. Takich godzin może być tyle, ile własnych lekcji odpadło mu tego dnia.</li>
+          <li>Klasa zastępcy jest na praktykach zawodowych: <b>Dodatkowo płatne</b>.</li>
+          <li>Zastępca bez własnej lekcji: <b>Dodatkowo płatne</b>. „Bezpłatne” trafia na listę do sprawdzenia, „W ramach pensum” jest dopuszczane.</li>
+          <li>Kilka grup naraz bez własnej lekcji: jedna płatna, pozostałe <b>Bezpłatne</b>.</li>
+          <li>Zajęcia biblioteczne: zawsze <b>Bezpłatne</b>.</li>
+        </ul>
+        <p class="hint">Nauczanie indywidualne i dzienniki zajęć innych nie są sprawdzane.</p>
+      </details>
+    </div>
+  </div>
+</main>
+
+<script type="application/json" id="plany">__PLANY__</script>
+<script type="application/json" id="kalendarz">__KALENDARZ__</script>
+<script>
+__SKRYPT__
+</script>
+</body>
+</html>

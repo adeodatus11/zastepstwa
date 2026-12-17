@@ -121,6 +121,9 @@ Generator to jeden plik HTML zbudowany poza tym repozytorium (źródła i testy:
 3. Generator musi mieć CSP blokujące sieć (dokładna wartość w `PRIVACY.md`) i nie może zawierać danych uczniów; kontrola sprawdza to przy buildzie.
 4. `npm run verify`, publikacja jak zwykle.
 
+### Kontrola zastępstw (`generator-zastepstw.html`)
+Źródła: `src/lib/kontrola/`, składa ją `npm run generator` (`scripts/build/generator-zastepstw.mjs`, te same plany i kalendarz, co generator godzin). Za wybrany okres sprawdza powody nieobecności (jeden nauczyciel, jeden dzień, jeden powód; tylko arkusz „Oddziały”, bez dyżurów) i formy płatności. Reguły płatności są wspólne ze stroną aktualizacji (`schoolRules` w `src/lib/update/checks.mjs`), a dodatkowo na listę „do sprawdzenia” trafia „Bezpłatne” u zastępcy bez własnej lekcji. Brak kolumny „Powód” albo „Forma płatności” jest uzupełniany ze zbiorczego zestawienia, a bez niego raport mówi, czego nie sprawdzono.
+
 ### Generator raportu godzin (`generator-godzin.html`)
 Wyjątek od reguły „gotowy plik spoza repozytorium”: źródła są tutaj (`src/lib/godziny/`), a plik składa `npm run generator` (`scripts/build/generator-godzin.mjs`) — także przy każdym `npm run build` i `npm run dev`, więc po zmianie planu (`publication.json` → `sources.xml`, `validFrom`, `validTo`) albo kalendarza generator aktualizuje się sam. Po zmianie źródeł albo planu uruchom `npm run generator` i dodaj zbudowany plik do commita (test `tests/godziny.test.mjs` sprawdza, że jest aktualny).
 

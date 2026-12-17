@@ -138,11 +138,11 @@ export function dane(root = ROOT) {
   };
 }
 
-export function zbuduj(root = ROOT) {
+export function zbuduj(root = ROOT, wejscie = WEJSCIE, szablon = SZABLON) {
   const { plany, kalendarz } = dane(root);
-  const skrypt = bundle(WEJSCIE, root).replace(/<\/script/gi, "<\\/script");
+  const skrypt = bundle(wejscie, root).replace(/<\/script/gi, "<\\/script");
   return fs
-    .readFileSync(path.join(root, SZABLON), "utf8")
+    .readFileSync(path.join(root, szablon), "utf8")
     .replace("__PLANY__", () => json(plany))
     .replace("__KALENDARZ__", () => json(kalendarz))
     .replace("__SKRYPT__", () => skrypt);
