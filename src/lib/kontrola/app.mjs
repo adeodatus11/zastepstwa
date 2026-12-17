@@ -1,7 +1,6 @@
 // Interfejs kontroli zastępstw (public/raport/generator-zastepstw.html).
 // Pliki są czytane lokalnie, strona nie ma dostępu do sieci (CSP).
 import { readWorkbook } from "../update/xlsx.mjs";
-import { RODZAJE } from "../godziny/zrodla.mjs";
 import { dodajDni } from "../godziny/silnik.mjs";
 import { zapiszXlsx } from "../godziny/eksport.mjs";
 import { czytajPlik, sprawdz } from "./kontrola.mjs";
@@ -61,7 +60,7 @@ function odswiez() {
   $("files").innerHTML = stan.pliki
     .map(
       (p, i) =>
-        `<li><span><b>${esc(RODZAJE[p.rodzaj])}</b> ${pl(p.okres.od)}–${pl(p.okres.do)} <span class="hint">(${esc(p.nazwa)})</span></span><button data-i="${i}" aria-label="Usuń plik">✕</button></li>`,
+        `<li><span><b>Zbiorcze zestawienie zmian</b> ${pl(p.okres.od)}–${pl(p.okres.do)} <span class="hint">(${esc(p.nazwa)})</span></span><button data-i="${i}" aria-label="Usuń plik">✕</button></li>`,
     )
     .join("");
   if (stan.pliki.length) {
@@ -97,8 +96,7 @@ function odswiez() {
 function przelicz() {
   const od = $("od").value,
     doD = $("do").value;
-  const gotowe =
-    stan.pliki.some((p) => p.rodzaj !== "transfers") && od && doD && od <= doD;
+  const gotowe = stan.pliki.length && od && doD && od <= doD;
   $("wynik").classList.toggle("hidden", !gotowe);
   if (!gotowe) return;
   stan.wynik = sprawdz({ pliki: stan.pliki, plany, kalendarz, od, do: doD });
@@ -114,39 +112,26 @@ function rysuj() {
   const r = stan.wynik;
   const roz = r.powody.filter((p) => p.rodzaj === "różne").length;
   const bledy = r.platnosci.filter((p) => p.waga === "blad").length;
-  const bezPowodow = r.braki.powod && !r.licznik.nauczycieloDni;
-  const bezForm = r.braki.forma && !r.licznik.zastepstwa;
   $("tytul").textContent = `Wynik ${pl(r.od)}–${pl(r.do)}`;
   const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
   $("kpis").innerHTML = [
-    kpi(bezPowodow ? "–" : roz, "dni z różnymi powodami u nauczyciela"),
-    kpi(bezPowodow ? "–" : r.powody.length - roz, "dni z brakującym powodem"),
-    kpi(bezForm ? "–" : bledy, "błędnych form płatności"),
-    kpi(bezForm ? "–" : r.platnosci.length - bledy, "płatności do sprawdzenia"),
+    kpi(roz, "dni z różnymi powodami u nauczyciela"),
+    kpi(r.powody.length - roz, "dni z brakującym powodem"),
+    kpi(bledy, "błędnych form płatności"),
+    kpi(r.platnosci.length - bledy, "płatności do sprawdzenia"),
     kpi(r.licznik.zastepstwa, "sprawdzonych zastępstw"),
+    kpi(r.przeniesienia, "uwzględnionych przeniesień"),
   ].join("");
 
   const b = [];
   if (!r.licznik.wiersze) b.push("W tym okresie nie ma żadnych wpisów.");
-  if (r.braki.powod)
-    b.push(
-      `${r.licznik.nauczycieloDni ? `${r.braki.powod} wpisów` : "Pliki"} bez kolumny „Powód”: powodów nieobecności nie sprawdzono. Wyeksportuj zastępstwa z tą kolumną albo dorzuć zbiorcze zestawienie zmian.`,
-    );
-  if (r.braki.forma)
-    b.push(
-      `${r.licznik.zastepstwa ? `${r.braki.forma} zastępstw` : "Pliki"} bez kolumny „Forma płatności”: płatności nie sprawdzono. Wyeksportuj zastępstwa z tą kolumną albo dorzuć zbiorcze zestawienie zmian.`,
-    );
-  if (r.licznik.zastepstwa && r.braki.zestawienie.length)
-    b.push(
-      `Brak zbiorczego zestawienia za ${zakresDni(r.braki.zestawienie)}: nie widać wycieczek klas, więc część uwag o płatnościach może być nietrafiona.`,
-    );
-  if (r.licznik.zastepstwa && r.braki.przeniesienia.length)
-    b.push(
-      `Brak informacji o przeniesieniach za ${zakresDni(r.braki.przeniesienia)}: plan zastępców może być inny niż w rzeczywistości.`,
-    );
   if (r.braki.plan.length)
     b.push(
       `Brak planu lekcji na ${zakresDni(r.braki.plan)}: płatności z tych dni sprawdzono tylko pod kątem brakującej formy.`,
+    );
+  if (r.braki.bezNauczyciela.length)
+    b.push(
+      `Przeniesienia, dla których nie znalazłem nauczyciela w planie (nie są uwzględnione): ${r.braki.bezNauczyciela.map((t) => `${pl(t.data).slice(0, 5)} lekcja ${t.lekcja} ${t.oddzial}${t.grupa ? `|${t.grupa}` : ""}, ${t.przedmiot}`).join("; ")}.`,
     );
   if (r.licznik.nieprzypisane)
     b.push(
@@ -156,21 +141,19 @@ function rysuj() {
     ? `<div class="warn"><ul>${b.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`
     : "";
 
-  $("powody").innerHTML = bezPowodow
-    ? '<p class="warn">Nie sprawdzono: w plikach nie ma powodów nieobecności.</p>'
-    : r.powody.length
-      ? `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Nauczyciel</th><th>Powody i lekcje</th></tr></thead><tbody>${r.powody
-          .map(
-            (p) =>
-              `<tr><td class="nw">${dzien(p.data)}</td><td><b>${esc(p.nauczyciel)}</b></td><td>${p.powody
-                .map(
-                  (x, i) =>
-                    `<div><span class="pow${!x.powod || (i && x.lekcje.length < p.powody[0].lekcje.length) ? " inny" : ""}">${esc(x.powod || "brak powodu")}</span> <span class="les">${lekcje(x)}</span></div>`,
-                )
-                .join("")}</td></tr>`,
-          )
-          .join("")}</tbody></table></div>`
-      : '<p class="ok">Każdy nauczyciel ma jednego dnia jeden powód nieobecności.</p>';
+  $("powody").innerHTML = r.powody.length
+    ? `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Nauczyciel</th><th>Powody i lekcje</th></tr></thead><tbody>${r.powody
+        .map(
+          (p) =>
+            `<tr><td class="nw">${dzien(p.data)}</td><td><b>${esc(p.nauczyciel)}</b></td><td>${p.powody
+              .map(
+                (x, i) =>
+                  `<div><span class="pow${!x.powod || (i && x.lekcje.length < p.powody[0].lekcje.length) ? " inny" : ""}">${esc(x.powod || "brak powodu")}</span> <span class="les">${lekcje(x)}</span></div>`,
+              )
+              .join("")}</td></tr>`,
+        )
+        .join("")}</tbody></table></div>`
+    : '<p class="ok">Każdy nauczyciel ma jednego dnia jeden powód nieobecności.</p>';
 
   const rodzaje = [...new Set(r.platnosci.map((p) => p.rodzaj))].sort((a, c) =>
     a.localeCompare(c, "pl"),
@@ -207,19 +190,16 @@ function rysujPlatnosci() {
           .toLocaleLowerCase("pl")
           .includes(q)),
   );
-  $("platnosci").innerHTML =
-    r.braki.forma && !r.licznik.zastepstwa
-      ? '<p class="warn">Nie sprawdzono: w plikach nie ma formy płatności.</p>'
-      : !r.platnosci.length
-        ? '<p class="ok">Formy płatności zgadzają się z zasadami.</p>'
-        : !lista.length
-          ? '<p class="hint">Brak uwag dla tego wyboru.</p>'
-          : `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Lekcja</th><th>Zastępca</th><th>Oddział i przedmiot</th><th>Za kogo</th><th>Jest</th><th>Powinno być</th><th>Dlaczego</th></tr></thead><tbody>${lista
-              .map(
-                (p) =>
-                  `<tr><td class="nw">${dzien(p.data)}</td><td>${p.lekcja}</td><td><b>${esc(p.zastepca)}</b></td><td>${esc(p.oddzial)}<br><span class="les">${esc(p.przedmiot)}</span></td><td>${esc(p.nauczyciel)}</td><td class="${p.waga === "blad" ? "jest" : ""}">${esc(p.jest)}</td><td><b>${esc(p.powinno || "–")}</b></td><td>${p.waga === "blad" ? "" : '<span class="tag">do sprawdzenia</span><br>'}${esc(p.opis)}</td></tr>`,
-              )
-              .join("")}</tbody></table></div>`;
+  $("platnosci").innerHTML = !r.platnosci.length
+    ? '<p class="ok">Formy płatności zgadzają się z zasadami.</p>'
+    : !lista.length
+      ? '<p class="hint">Brak uwag dla tego wyboru.</p>'
+      : `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Lekcja</th><th>Zastępca</th><th>Oddział i przedmiot</th><th>Za kogo</th><th>Jest</th><th>Powinno być</th><th>Dlaczego</th></tr></thead><tbody>${lista
+          .map(
+            (p) =>
+              `<tr><td class="nw">${dzien(p.data)}</td><td>${p.lekcja}</td><td><b>${esc(p.zastepca)}</b></td><td>${esc(p.oddzial)}<br><span class="les">${esc(p.przedmiot)}</span></td><td>${esc(p.nauczyciel)}</td><td class="${p.waga === "blad" ? "jest" : ""}">${esc(p.jest)}</td><td><b>${esc(p.powinno || "–")}</b></td><td>${p.waga === "blad" ? "" : '<span class="tag">do sprawdzenia</span><br>'}${esc(p.opis)}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`;
 }
 
 $("files").addEventListener("click", (e) => {
