@@ -67,9 +67,9 @@ h3{font-size:15px;margin:0 0 6px}
   <p class="sub"><span class="lock">🔒 działa offline</span> Sprawdza za wybrany okres, czy nauczyciel nie ma jednego dnia różnych powodów nieobecności i czy formy płatności zgadzają się z zasadami szkoły. Pliki z dziennika są przetwarzane tylko na tym komputerze.</p>
 
   <div class="card" id="k1">
-    <h2><span class="n">1</span>Eksporty z dziennika</h2>
-    <p class="hint" style="margin-top:0"><b>InformacjeOZastepstwach</b> z kolumnami Powód i Forma płatności. Dorzuć też <b>InformacjeOPrzeniesieniach</b> i <b>ZbiorczeZestawienieZmian</b> za ten sam okres: bez nich kontrola płatności nie wie o przeniesionych lekcjach i wycieczkach klas. Możesz wgrać kilka okresów naraz.</p>
-    <div class="drop" id="drop" role="button" tabindex="0"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
+    <h2><span class="n">1</span>Zbiorcze zestawienie zmian</h2>
+    <p class="hint" style="margin-top:0">Wystarczy jeden plik z dziennika: <b>ZbiorczeZestawienieZmian</b>. Pobierz go za cały sprawdzany okres, najlepiej od tygodnia wcześniej, bo lekcje przeniesione sprzed początku pliku nie są w nim widoczne.</p>
+    <div class="drop" id="drop" role="button" tabindex="0"><b>Upuść plik tutaj</b> albo kliknij, żeby wybrać</div>
     <input type="file" id="inp" multiple accept=".xlsx" class="hidden">
     <ul class="files" id="files"></ul>
     <div id="msg"></div>
@@ -106,6 +106,7 @@ h3{font-size:15px;margin:0 0 6px}
       <details class="noprint" style="margin-top:12px"><summary class="hint" style="cursor:pointer;color:var(--acc)">Zasady, według których sprawdzam płatności</summary>
         <ul class="hint">
           <li>Zastępca ma wtedy własną lekcję (złączenie grup): <b>Bezpłatne</b>.</li>
+          <li>Własna lekcja zastępcy przeniesiona na inny termin: w starym miejscu jest wolny, w nowym zajęty.</li>
           <li>Klasa zastępcy jest na wycieczce: <b>Godzina do zliczenia</b>. Takich godzin może być tyle, ile własnych lekcji odpadło mu tego dnia.</li>
           <li>Klasa zastępcy jest na praktykach zawodowych: <b>Dodatkowo płatne</b>.</li>
           <li>Zastępca bez własnej lekcji: <b>Dodatkowo płatne</b>. „Bezpłatne” trafia na listę do sprawdzenia, „W ramach pensum” jest dopuszczane.</li>

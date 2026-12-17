@@ -67,9 +67,9 @@ h3{font-size:15px;margin:0 0 6px}
   <p class="sub"><span class="lock">🔒 działa offline</span> Sprawdza za wybrany okres, czy nauczyciel nie ma jednego dnia różnych powodów nieobecności i czy formy płatności zgadzają się z zasadami szkoły. Pliki z dziennika są przetwarzane tylko na tym komputerze.</p>
 
   <div class="card" id="k1">
-    <h2><span class="n">1</span>Eksporty z dziennika</h2>
-    <p class="hint" style="margin-top:0"><b>InformacjeOZastepstwach</b> z kolumnami Powód i Forma płatności. Dorzuć też <b>InformacjeOPrzeniesieniach</b> i <b>ZbiorczeZestawienieZmian</b> za ten sam okres: bez nich kontrola płatności nie wie o przeniesionych lekcjach i wycieczkach klas. Możesz wgrać kilka okresów naraz.</p>
-    <div class="drop" id="drop" role="button" tabindex="0"><b>Upuść pliki tutaj</b> albo kliknij, żeby wybrać</div>
+    <h2><span class="n">1</span>Zbiorcze zestawienie zmian</h2>
+    <p class="hint" style="margin-top:0">Wystarczy jeden plik z dziennika: <b>ZbiorczeZestawienieZmian</b>. Pobierz go za cały sprawdzany okres, najlepiej od tygodnia wcześniej, bo lekcje przeniesione sprzed początku pliku nie są w nim widoczne.</p>
+    <div class="drop" id="drop" role="button" tabindex="0"><b>Upuść plik tutaj</b> albo kliknij, żeby wybrać</div>
     <input type="file" id="inp" multiple accept=".xlsx" class="hidden">
     <ul class="files" id="files"></ul>
     <div id="msg"></div>
@@ -106,6 +106,7 @@ h3{font-size:15px;margin:0 0 6px}
       <details class="noprint" style="margin-top:12px"><summary class="hint" style="cursor:pointer;color:var(--acc)">Zasady, według których sprawdzam płatności</summary>
         <ul class="hint">
           <li>Zastępca ma wtedy własną lekcję (złączenie grup): <b>Bezpłatne</b>.</li>
+          <li>Własna lekcja zastępcy przeniesiona na inny termin: w starym miejscu jest wolny, w nowym zajęty.</li>
           <li>Klasa zastępcy jest na wycieczce: <b>Godzina do zliczenia</b>. Takich godzin może być tyle, ile własnych lekcji odpadło mu tego dnia.</li>
           <li>Klasa zastępcy jest na praktykach zawodowych: <b>Dodatkowo płatne</b>.</li>
           <li>Zastępca bez własnej lekcji: <b>Dodatkowo płatne</b>. „Bezpłatne” trafia na listę do sprawdzenia, „W ramach pensum” jest dopuszczane.</li>
@@ -1439,316 +1440,8 @@ function review({ subs, moves, overview, published, plan }) {
 
 return { table, emptyExport, identify, periodOf, personKey, guessPerson, isMessage, unassigned, PRACTICE, onPractice, summarize, reduceOverview, classAwayRow, takenByTransfer, overviewFacts, schoolRules, review };
 })();
-// src/lib/godziny/zrodla.mjs
-const __m4 = (() => {
-const { identify, periodOf, table } = __m3;
-// Odczyt eksportów VULCAN do generatora godzin: zbiorcze zestawienie zmian,
-// informacje o zastępstwach i o przeniesieniach. Zostaje tylko to, co potrzebne
-// do policzenia godzin: data, numer lekcji, nauczyciel (nieobecny, zastępca,
-// prowadzący przeniesioną lekcję), oddział z grupą, przedmiot, powód
-// nieobecności, skutek i forma płatności. Nazwy dzienników zajęć innych (mogą
-// zawierać imię i nazwisko ucznia) są odrzucane od razu, nie trafiają nawet do
-// pamięci wyników.
-
-
-const clean = (v) => String(v ?? "").trim();
-const lower = (v) => clean(v).toLocaleLowerCase("pl");
-const iso = (d) => d.split(".").reverse().join("-");
-
-/** Data z komórki: liczba seryjna Excela, dd.mm.rrrr (także z dopiskiem) albo ISO. */
-function cellDate(v) {
-  const t = clean(v);
-  if (/^\d+(\.\d+)?$/.test(t))
-    return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 864e5)
-      .toISOString()
-      .slice(0, 10);
-  const pl = /^(\d{2}\.\d{2}\.\d{4})/.exec(t);
-  if (pl) return iso(pl[1]);
-  return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "";
-}
-const lessonNo = (v) => Number(/^\s*(\d+)/.exec(clean(v))?.[1]) || 0;
-/** „08:50-09:35” albo „27.11.2026, 08:50-09:35” → „08:50”. */
-const startTime = (v) => {
-  const m = /(\d{1,2}):(\d{2})\s*-/.exec(clean(v));
-  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
-};
-/** „KL|grupa” → {oddzial, grupa} (grupa małymi literami albo ""). */
-function unit(v) {
-  const [code = "", group = ""] = clean(v).split("|");
-  return { oddzial: clean(code), grupa: lower(group) };
-}
-const isInd = (v) =>
-  /^\s*IND?\b/i.test(clean(v)) || /\|\s*IND\b/i.test(clean(v));
-/** Wpis w kolumnie zastępcy, który nie jest osobą. */
-const NOT_A_PERSON =
-  /^(-|zastępstwo|uczniowie|okienko|bez konsekwencji|przeniesiona|lekcja odwołana|brak|zajęcia odwołane|vacat|wakat)/i;
-const isPerson = (v) =>
-  Boolean(clean(v)) && !NOT_A_PERSON.test(clean(v));
-const noCode = (v) => clean(v).replace(/\s*\[[^\]]*\]\s*$/, "");
-
-const RODZAJE = {
-  overview: "Zbiorcze zestawienie zmian",
-  substitutions: "Informacje o zastępstwach",
-  transfers: "Informacje o przeniesieniach",
-};
-
-/**
- * Skoroszyt (arkusze jako tablice tekstów) → {rodzaj, okres: {od, do},
- * nieobecnosci, zastepstwa, oddzialy, przeniesienia}. Godzina zamiast numeru
- * lekcji (dzienniki zajęć innych) zostaje w polu `start` — numer dopasowuje
- * silnik według planu.
- */
-function czytajSkoroszyt(sheets) {
-  const rodzaj = identify(sheets);
-  if (!rodzaj)
-    throw Error(
-      "Nie rozpoznano pliku. Wgraj ZbiorczeZestawienieZmian, InformacjeOZastepstwach albo InformacjeOPrzeniesieniach z dziennika.",
-    );
-  const p = periodOf(sheets);
-  const out = {
-    rodzaj,
-    okres: p ? { od: p.from, do: p.to } : null,
-    nieobecnosci: [],
-    zastepstwa: [],
-    oddzialy: [],
-    przeniesienia: [],
-    pominieteInd: 0,
-  };
-  if (rodzaj === "overview") overview(sheets, out);
-  if (rodzaj === "substitutions") substitutions(sheets, out);
-  if (rodzaj === "transfers") transfers(sheets, out);
-  if (!out.okres) {
-    const dates = [
-      ...out.nieobecnosci,
-      ...out.zastepstwa,
-      ...out.oddzialy,
-      ...out.przeniesienia.map((t) => t.z),
-    ]
-      .map((e) => e.data)
-      .filter(Boolean)
-      .sort();
-    if (!dates.length)
-      throw Error(`${RODZAJE[rodzaj]}: nie da się ustalić okresu.`);
-    out.okres = { od: dates[0], do: dates.at(-1) };
-  }
-  return out;
-}
-
-function need(rows, cols, label) {
-  const have = new Set(Object.keys(rows[0] ?? {}));
-  const missing = rows.length ? cols.filter((c) => !have.has(c)) : [];
-  if (missing.length)
-    throw Error(`${label}: brak kolumn ${missing.join(", ")}.`);
-  return rows;
-}
-
-function overview(sheets, out) {
-  const absent = need(
-    table(sheets, "Dane nieobecności"),
-    ["Data", "Numer lekcji", "Typ danych", "Prowadzący", "Powód nieobecności"],
-    "Zestawienie, arkusz „Dane nieobecności”",
-  );
-  const subs = need(
-    table(sheets, "Dane zastępstwa"),
-    [
-      "Data",
-      "Numer lekcji",
-      "Typ danych",
-      "Prowadzący",
-      "Zastępstwo",
-      "Forma płatności",
-    ],
-    "Zestawienie, arkusz „Dane zastępstwa”",
-  );
-  const classes = need(
-    table(sheets, "Dane nieobecności oddziałów"),
-    ["Data", "Numer lekcji", "Oddział/dziennik/grupa z podziałem"],
-    "Zestawienie, arkusz „Dane nieobecności oddziałów”",
-  );
-  const lessonType = (r) => {
-    const t = lower(r["Typ danych"]);
-    return t === "oddział"
-      ? "oddzial"
-      : t.startsWith("dziennik")
-        ? "inne"
-        : null;
-  };
-  const where = (r) =>
-    r["Oddział/dziennik/grupa/miejsce dyżuru z podziałem"] ||
-    r["Oddział/dziennik/grupa/miejsce dyżuru"];
-  // Nieobecny nauczyciel: wiersz bez zastępcy („Dane nieobecności”) albo
-  // z zastępcą („Dane zastępstwa”) — powód jest w obu. Skutek „Przeniesiona”
-  // to też nieobecność: w miejsce lekcji weszła inna, przeniesiona lekcja
-  // (często innego nauczyciela). Gdy przeniesiono lekcję samej nieobecnej
-  // osoby, plik przeniesień i tak zdejmuje ją z planu dnia.
-  for (const r of [...absent, ...subs]) {
-    const typ = lessonType(r);
-    const data = cellDate(r["Data"]);
-    if (!typ || !data || !isPerson(noCode(r["Prowadzący"]))) continue;
-    out.nieobecnosci.push({
-      data,
-      lekcja: lessonNo(r["Numer lekcji"]),
-      start: startTime(`${r["Godzina od"]}-`),
-      osoba: noCode(r["Prowadzący"]),
-      powod: clean(r["Powód nieobecności"]),
-      skutek: clean(r["Skutek nieobecności"]),
-      typ,
-      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
-    });
-  }
-  for (const r of subs) {
-    const typ = lessonType(r);
-    const data = cellDate(r["Data"]);
-    if (
-      !typ ||
-      !data ||
-      !isPerson(noCode(r["Zastępstwo"])) ||
-      !/\[/.test(r["Zastępstwo"])
-    )
-      continue;
-    out.zastepstwa.push({
-      data,
-      lekcja: lessonNo(r["Numer lekcji"]),
-      start: startTime(`${r["Godzina od"]}-`),
-      osoba: noCode(r["Zastępstwo"]),
-      forma: clean(r["Forma płatności"]),
-      skutek: clean(r["Skutek nieobecności"]),
-      zaKogo: noCode(r["Prowadzący"]),
-      przedmiot: clean(r["Realizowana nazwa zajęć"] || r["Nazwa zajęć"]),
-      typ,
-      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
-    });
-  }
-  for (const r of classes) {
-    const data = cellDate(r["Data"]);
-    if (!data || lower(r["Typ danych"] || "oddział") !== "oddział") continue;
-    const u = unit(
-      r["Oddział/dziennik/grupa z podziałem"] || r["Oddział/dziennik/grupa"],
-    );
-    if (isInd(u.oddzial) || isInd(u.grupa)) continue;
-    out.oddzialy.push({
-      data,
-      lekcja: lessonNo(r["Numer lekcji"]),
-      ...u,
-      przedmiot: clean(r["Nazwa zajęć"]),
-    });
-  }
-}
-
-function substitutions(sheets, out) {
-  const rows = table(sheets, "Oddziały");
-  if (rows.length)
-    need(
-      rows,
-      [
-        "Dzień",
-        "Lekcja",
-        "Nauczyciel/wakat",
-        "Oddział",
-        "Zastępca",
-        "Forma płatności",
-      ],
-      "Informacje o zastępstwach",
-    );
-  const add = (r, typ, lekcja, start, u) => {
-    const data = cellDate(r["Dzień"]);
-    if (!data) return;
-    const zastepca = clean(r["Zastępca"]);
-    if (isPerson(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]))
-      out.nieobecnosci.push({
-        data,
-        lekcja,
-        start,
-        osoba: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
-        powod: "",
-        skutek: isPerson(zastepca) ? "Zastępstwo" : zastepca,
-        typ,
-        ...u,
-      });
-    const forma = clean(r["Forma płatności"]);
-    if (isPerson(zastepca) && forma && forma !== "-")
-      out.zastepstwa.push({
-        data,
-        lekcja,
-        start,
-        osoba: zastepca,
-        forma,
-        skutek: "",
-        zaKogo: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
-        przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
-        typ,
-        ...u,
-      });
-  };
-  for (const r of rows) {
-    const u = unit(r["Oddział"]);
-    if (isInd(u.oddzial) || isInd(u.grupa)) {
-      out.pominieteInd++;
-      add(r, "inne", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), {
-        oddzial: "IND",
-        grupa: "",
-      });
-      continue;
-    }
-    add(r, "oddzial", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), u);
-  }
-  // Zajęcia inne: tylko godzina; nazwa dziennika nie jest czytana.
-  for (const r of table(sheets, "Dzienniki zajeć innych"))
-    add(r, "inne", 0, startTime(r["Godzina"]), { oddzial: "IND", grupa: "" });
-}
-
-/** „02.11.2026, 4, 10:35-11:20, sala: 40” albo „27.11.2026, 08:50-09:35”. */
-function term(v) {
-  const t = clean(v);
-  const data = cellDate(t);
-  const m = /^\d{2}\.\d{2}\.\d{4},\s*(\d+)\s*,/.exec(t);
-  return { data, lekcja: m ? Number(m[1]) : 0, start: startTime(t) };
-}
-
-function transfers(sheets, out) {
-  const rows = table(sheets, "Oddziały");
-  if (rows.length)
-    need(
-      rows,
-      ["Przeniesiono z", "Przeniesiono na", "Nauczyciel/wakat", "Oddział"],
-      "Informacje o przeniesieniach",
-    );
-  const add = (r, osoby, u, typ) => {
-    const z = term(r["Przeniesiono z"]);
-    const na = term(r["Przeniesiono na"]);
-    if (!z.data) return;
-    if (
-      na.data === z.data &&
-      (na.lekcja ? na.lekcja === z.lekcja : na.start === z.start)
-    )
-      return; // sama zmiana sali
-    out.przeniesienia.push({
-      z,
-      na: na.data ? na : null,
-      osoby: osoby.filter(isPerson),
-      typ,
-      ...u,
-      przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
-    });
-  };
-  for (const r of rows) {
-    const u = unit(r["Oddział"]);
-    const ind = isInd(u.oddzial) || isInd(u.grupa);
-    add(
-      r,
-      [clean(r["Nauczyciel/wakat"]), clean(r["Nauczyciel/wakat wspomagający"])],
-      ind ? { oddzial: "IND", grupa: "" } : u,
-      ind ? "inne" : "oddzial",
-    );
-  }
-  for (const r of table(sheets, "Dzienniki zajeć innych"))
-    add(r, [clean(r["Nauczyciel"])], { oddzial: "IND", grupa: "" }, "inne");
-}
-
-return { cellDate, unit, isPerson, RODZAJE, czytajSkoroszyt };
-})();
 // src/lib/godziny/praktyki.mjs
-const __m5 = (() => {
+const __m4 = (() => {
 const { PRACTICE } = __m3;
 // Praktyki zawodowe (miesiąc u pracodawcy): lekcje z tymi klasami nie odbywają
 // się i nie liczą się nauczycielom, a zastępstwo w tym czasie jest
@@ -1769,9 +1462,9 @@ const PRAKTYKI = PRACTICE.map((p) => ({
 return { PRAKTYKI };
 })();
 // src/lib/godziny/silnik.mjs
-const __m6 = (() => {
+const __m5 = (() => {
 const { guessPerson, personKey } = __m3;
-const { PRAKTYKI } = __m5;
+const { PRAKTYKI } = __m4;
 // Matryca godzin nauczycieli za okres: plan lekcji dnia, przeniesienia,
 // nieobecności nauczycieli (z powodem), nieobecności oddziałów (wycieczki),
 // praktyki zawodowe i zastępstwa z formą płatności. Zasady jak w module
@@ -2406,9 +2099,9 @@ function zakresy(daty) {
 return { STATUSY, LICZONE, kategoriaPowodu, dzienTygodnia, dodajDni, dniRobocze, poniedzialek, nazwaWyswietlana, praktykiLekcji, policz, zakresy };
 })();
 // src/lib/godziny/eksport.mjs
-const __m7 = (() => {
+const __m6 = (() => {
 const { writeZip } = __m0;
-const { LICZONE, STATUSY, poniedzialek } = __m6;
+const { LICZONE, STATUSY, poniedzialek } = __m5;
 // Zapis wyniku do XLSX bez bibliotek: arkusze z tablic (tekst albo liczba),
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
 
@@ -2691,19 +2384,328 @@ function arkuszeRaportu(r) {
 
 return { zapiszXlsx, WIDOKI, arkuszeRaportu };
 })();
+// src/lib/godziny/zrodla.mjs
+const __m7 = (() => {
+const { identify, periodOf, table } = __m3;
+// Odczyt eksportów VULCAN do generatora godzin: zbiorcze zestawienie zmian,
+// informacje o zastępstwach i o przeniesieniach. Zostaje tylko to, co potrzebne
+// do policzenia godzin: data, numer lekcji, nauczyciel (nieobecny, zastępca,
+// prowadzący przeniesioną lekcję), oddział z grupą, przedmiot, powód
+// nieobecności, skutek i forma płatności. Nazwy dzienników zajęć innych (mogą
+// zawierać imię i nazwisko ucznia) są odrzucane od razu, nie trafiają nawet do
+// pamięci wyników.
+
+
+const clean = (v) => String(v ?? "").trim();
+const lower = (v) => clean(v).toLocaleLowerCase("pl");
+const iso = (d) => d.split(".").reverse().join("-");
+
+/** Data z komórki: liczba seryjna Excela, dd.mm.rrrr (także z dopiskiem) albo ISO. */
+function cellDate(v) {
+  const t = clean(v);
+  if (/^\d+(\.\d+)?$/.test(t))
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 864e5)
+      .toISOString()
+      .slice(0, 10);
+  const pl = /^(\d{2}\.\d{2}\.\d{4})/.exec(t);
+  if (pl) return iso(pl[1]);
+  return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "";
+}
+const lessonNo = (v) => Number(/^\s*(\d+)/.exec(clean(v))?.[1]) || 0;
+/** „08:50-09:35” albo „27.11.2026, 08:50-09:35” → „08:50”. */
+const startTime = (v) => {
+  const m = /(\d{1,2}):(\d{2})\s*-/.exec(clean(v));
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+};
+/** „KL|grupa” → {oddzial, grupa} (grupa małymi literami albo ""). */
+function unit(v) {
+  const [code = "", group = ""] = clean(v).split("|");
+  return { oddzial: clean(code), grupa: lower(group) };
+}
+const isInd = (v) =>
+  /^\s*IND?\b/i.test(clean(v)) || /\|\s*IND\b/i.test(clean(v));
+/** Wpis w kolumnie zastępcy, który nie jest osobą. */
+const NOT_A_PERSON =
+  /^(-|zastępstwo|uczniowie|okienko|bez konsekwencji|przeniesiona|lekcja odwołana|brak|zajęcia odwołane|vacat|wakat)/i;
+const isPerson = (v) =>
+  Boolean(clean(v)) && !NOT_A_PERSON.test(clean(v));
+const noCode = (v) => clean(v).replace(/\s*\[[^\]]*\]\s*$/, "");
+
+const RODZAJE = {
+  overview: "Zbiorcze zestawienie zmian",
+  substitutions: "Informacje o zastępstwach",
+  transfers: "Informacje o przeniesieniach",
+};
+
+/**
+ * Skoroszyt (arkusze jako tablice tekstów) → {rodzaj, okres: {od, do},
+ * nieobecnosci, zastepstwa, oddzialy, przeniesienia}. Godzina zamiast numeru
+ * lekcji (dzienniki zajęć innych) zostaje w polu `start` — numer dopasowuje
+ * silnik według planu.
+ */
+function czytajSkoroszyt(sheets) {
+  const rodzaj = identify(sheets);
+  if (!rodzaj)
+    throw Error(
+      "Nie rozpoznano pliku. Wgraj ZbiorczeZestawienieZmian, InformacjeOZastepstwach albo InformacjeOPrzeniesieniach z dziennika.",
+    );
+  const p = periodOf(sheets);
+  const out = {
+    rodzaj,
+    okres: p ? { od: p.from, do: p.to } : null,
+    nieobecnosci: [],
+    zastepstwa: [],
+    oddzialy: [],
+    przeniesienia: [],
+    pominieteInd: 0,
+  };
+  if (rodzaj === "overview") overview(sheets, out);
+  if (rodzaj === "substitutions") substitutions(sheets, out);
+  if (rodzaj === "transfers") transfers(sheets, out);
+  if (!out.okres) {
+    const dates = [
+      ...out.nieobecnosci,
+      ...out.zastepstwa,
+      ...out.oddzialy,
+      ...out.przeniesienia.map((t) => t.z),
+    ]
+      .map((e) => e.data)
+      .filter(Boolean)
+      .sort();
+    if (!dates.length)
+      throw Error(`${RODZAJE[rodzaj]}: nie da się ustalić okresu.`);
+    out.okres = { od: dates[0], do: dates.at(-1) };
+  }
+  return out;
+}
+
+function need(rows, cols, label) {
+  const have = new Set(Object.keys(rows[0] ?? {}));
+  const missing = rows.length ? cols.filter((c) => !have.has(c)) : [];
+  if (missing.length)
+    throw Error(`${label}: brak kolumn ${missing.join(", ")}.`);
+  return rows;
+}
+
+function overview(sheets, out) {
+  const absent = need(
+    table(sheets, "Dane nieobecności"),
+    ["Data", "Numer lekcji", "Typ danych", "Prowadzący", "Powód nieobecności"],
+    "Zestawienie, arkusz „Dane nieobecności”",
+  );
+  const subs = need(
+    table(sheets, "Dane zastępstwa"),
+    [
+      "Data",
+      "Numer lekcji",
+      "Typ danych",
+      "Prowadzący",
+      "Zastępstwo",
+      "Forma płatności",
+    ],
+    "Zestawienie, arkusz „Dane zastępstwa”",
+  );
+  const classes = need(
+    table(sheets, "Dane nieobecności oddziałów"),
+    ["Data", "Numer lekcji", "Oddział/dziennik/grupa z podziałem"],
+    "Zestawienie, arkusz „Dane nieobecności oddziałów”",
+  );
+  const lessonType = (r) => {
+    const t = lower(r["Typ danych"]);
+    return t === "oddział"
+      ? "oddzial"
+      : t.startsWith("dziennik")
+        ? "inne"
+        : null;
+  };
+  const where = (r) =>
+    r["Oddział/dziennik/grupa/miejsce dyżuru z podziałem"] ||
+    r["Oddział/dziennik/grupa/miejsce dyżuru"];
+  // Nieobecny nauczyciel: wiersz bez zastępcy („Dane nieobecności”) albo
+  // z zastępcą („Dane zastępstwa”) — powód jest w obu. Skutek „Przeniesiona”
+  // to też nieobecność: w miejsce lekcji weszła inna, przeniesiona lekcja
+  // (często innego nauczyciela). Gdy przeniesiono lekcję samej nieobecnej
+  // osoby, plik przeniesień i tak zdejmuje ją z planu dnia.
+  for (const r of [...absent, ...subs]) {
+    const typ = lessonType(r);
+    const data = cellDate(r["Data"]);
+    if (!typ || !data || !isPerson(noCode(r["Prowadzący"]))) continue;
+    out.nieobecnosci.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      start: startTime(`${r["Godzina od"]}-`),
+      osoba: noCode(r["Prowadzący"]),
+      powod: clean(r["Powód nieobecności"]),
+      skutek: clean(r["Skutek nieobecności"]),
+      typ,
+      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
+    });
+  }
+  for (const r of subs) {
+    const typ = lessonType(r);
+    const data = cellDate(r["Data"]);
+    if (
+      !typ ||
+      !data ||
+      !isPerson(noCode(r["Zastępstwo"])) ||
+      !/\[/.test(r["Zastępstwo"])
+    )
+      continue;
+    out.zastepstwa.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      start: startTime(`${r["Godzina od"]}-`),
+      osoba: noCode(r["Zastępstwo"]),
+      forma: clean(r["Forma płatności"]),
+      skutek: clean(r["Skutek nieobecności"]),
+      zaKogo: noCode(r["Prowadzący"]),
+      przedmiot: clean(r["Realizowana nazwa zajęć"] || r["Nazwa zajęć"]),
+      typ,
+      ...(typ === "oddzial" ? unit(where(r)) : { oddzial: "IND", grupa: "" }),
+    });
+  }
+  for (const r of classes) {
+    const data = cellDate(r["Data"]);
+    if (!data || lower(r["Typ danych"] || "oddział") !== "oddział") continue;
+    const u = unit(
+      r["Oddział/dziennik/grupa z podziałem"] || r["Oddział/dziennik/grupa"],
+    );
+    if (isInd(u.oddzial) || isInd(u.grupa)) continue;
+    out.oddzialy.push({
+      data,
+      lekcja: lessonNo(r["Numer lekcji"]),
+      ...u,
+      przedmiot: clean(r["Nazwa zajęć"]),
+    });
+  }
+}
+
+function substitutions(sheets, out) {
+  const rows = table(sheets, "Oddziały");
+  if (rows.length)
+    need(
+      rows,
+      [
+        "Dzień",
+        "Lekcja",
+        "Nauczyciel/wakat",
+        "Oddział",
+        "Zastępca",
+        "Forma płatności",
+      ],
+      "Informacje o zastępstwach",
+    );
+  const add = (r, typ, lekcja, start, u) => {
+    const data = cellDate(r["Dzień"]);
+    if (!data) return;
+    const zastepca = clean(r["Zastępca"]);
+    if (isPerson(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]))
+      out.nieobecnosci.push({
+        data,
+        lekcja,
+        start,
+        osoba: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
+        powod: "",
+        skutek: isPerson(zastepca) ? "Zastępstwo" : zastepca,
+        typ,
+        ...u,
+      });
+    const forma = clean(r["Forma płatności"]);
+    if (isPerson(zastepca) && forma && forma !== "-")
+      out.zastepstwa.push({
+        data,
+        lekcja,
+        start,
+        osoba: zastepca,
+        forma,
+        skutek: "",
+        zaKogo: clean(r["Nauczyciel/wakat"] ?? r["Nauczyciel"]),
+        przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
+        typ,
+        ...u,
+      });
+  };
+  for (const r of rows) {
+    const u = unit(r["Oddział"]);
+    if (isInd(u.oddzial) || isInd(u.grupa)) {
+      out.pominieteInd++;
+      add(r, "inne", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), {
+        oddzial: "IND",
+        grupa: "",
+      });
+      continue;
+    }
+    add(r, "oddzial", lessonNo(r["Lekcja"]), startTime(r["Lekcja"]), u);
+  }
+  // Zajęcia inne: tylko godzina; nazwa dziennika nie jest czytana.
+  for (const r of table(sheets, "Dzienniki zajeć innych"))
+    add(r, "inne", 0, startTime(r["Godzina"]), { oddzial: "IND", grupa: "" });
+}
+
+/** „02.11.2026, 4, 10:35-11:20, sala: 40” albo „27.11.2026, 08:50-09:35”. */
+function term(v) {
+  const t = clean(v);
+  const data = cellDate(t);
+  const m = /^\d{2}\.\d{2}\.\d{4},\s*(\d+)\s*,/.exec(t);
+  return { data, lekcja: m ? Number(m[1]) : 0, start: startTime(t) };
+}
+
+function transfers(sheets, out) {
+  const rows = table(sheets, "Oddziały");
+  if (rows.length)
+    need(
+      rows,
+      ["Przeniesiono z", "Przeniesiono na", "Nauczyciel/wakat", "Oddział"],
+      "Informacje o przeniesieniach",
+    );
+  const add = (r, osoby, u, typ) => {
+    const z = term(r["Przeniesiono z"]);
+    const na = term(r["Przeniesiono na"]);
+    if (!z.data) return;
+    if (
+      na.data === z.data &&
+      (na.lekcja ? na.lekcja === z.lekcja : na.start === z.start)
+    )
+      return; // sama zmiana sali
+    out.przeniesienia.push({
+      z,
+      na: na.data ? na : null,
+      osoby: osoby.filter(isPerson),
+      typ,
+      ...u,
+      przedmiot: clean(r["Przedmiot"] ?? r["Opis zajęć"]),
+    });
+  };
+  for (const r of rows) {
+    const u = unit(r["Oddział"]);
+    const ind = isInd(u.oddzial) || isInd(u.grupa);
+    add(
+      r,
+      [clean(r["Nauczyciel/wakat"]), clean(r["Nauczyciel/wakat wspomagający"])],
+      ind ? { oddzial: "IND", grupa: "" } : u,
+      ind ? "inne" : "oddzial",
+    );
+  }
+  for (const r of table(sheets, "Dzienniki zajeć innych"))
+    add(r, [clean(r["Nauczyciel"])], { oddzial: "IND", grupa: "" }, "inne");
+}
+
+return { cellDate, unit, isPerson, RODZAJE, czytajSkoroszyt };
+})();
 // src/lib/kontrola/kontrola.mjs
 const __m8 = (() => {
-const { guessPerson, identify, isMessage, periodOf, personKey, schoolRules, table, unassigned } = __m3;
+const { guessPerson, identify, isMessage, personKey, schoolRules, table, unassigned } = __m3;
 const { isIndividual } = __m2;
-const { cellDate, czytajSkoroszyt, RODZAJE } = __m4;
-const { policz } = __m6;
+const { cellDate, czytajSkoroszyt, RODZAJE, unit } = __m7;
+const { policz } = __m5;
 // Kontrola zastępstw za wybrany okres (public/raport/generator-zastepstw.html):
 //  1. nauczyciel ma jednego dnia różne powody nieobecności albo brak powodu
-//     (tylko lekcje z arkusza „Oddziały”, bez dyżurów i dzienników zajęć innych),
+//     (tylko lekcje, bez dyżurów i dzienników zajęć innych),
 //  2. forma płatności niezgodna z regułami szkoły — te same reguły, co w kontroli
 //     strony aktualizacji (schoolRules w src/lib/update/checks.mjs), a nadmiar
 //     „Godzin do zliczenia” z silnika generatora godzin.
-// Wszystko liczy się w przeglądarce, niczego nie zapisujemy.
+// Jedyne źródło to ZbiorczeZestawienieZmian: ma powody, formy płatności, nieobecne
+// oddziały i przeniesienia. Wszystko liczy się w przeglądarce, niczego nie zapisujemy.
 
 
 
@@ -2737,69 +2739,82 @@ const KOLUMNY = [
   "Zastępca",
   "Uwagi",
 ];
-/** Nagłówek powodu bywa krótki („Powód”) albo pełny („Powód nieobecności”). */
-const kolumna = (klucze, wzor) => klucze.find((k) => wzor.test(clean(k)));
-
-/** Skoroszyt z dziennika → plik do kontroli {rodzaj, okres, sheets, wiersze, maPowod, maForme}. */
+/** Zbiorcze zestawienie zmian → {okres, sheets, dane, wiersze, przeniesienia}. */
 function czytajPlik(sheets) {
   const rodzaj = identify(sheets);
+  if (rodzaj && rodzaj !== "overview")
+    throw Error(
+      `${RODZAJE[rodzaj]}: ten plik nie jest potrzebny. Wystarczy ZbiorczeZestawienieZmian za cały sprawdzany okres.`,
+    );
   if (!rodzaj)
     throw Error(
-      "Nie rozpoznano pliku. Wgraj InformacjeOZastepstwach, InformacjeOPrzeniesieniach albo ZbiorczeZestawienieZmian z dziennika.",
+      "Nie rozpoznano pliku. Wgraj ZbiorczeZestawienieZmian z dziennika.",
     );
-  if (rodzaj === "substitutions") {
-    const raw = table(sheets, "Oddziały");
-    const head = (sheets["Oddziały"]?.[0] ?? []).map(clean);
-    const brak = head.length
-      ? KOLUMNY.filter(
-          (k) => k !== "Uwagi" && k !== "Sala" && !head.includes(k),
-        )
-      : [];
-    if (brak.length)
-      throw Error(`${RODZAJE[rodzaj]}: brak kolumn ${brak.join(", ")}.`);
-    const powod = kolumna(head, /^powód/i);
-    const forma = kolumna(head, /^(forma płatności|płatność)/i);
-    const wiersze = raw
-      .map((r) => ({
-        ...Object.fromEntries(KOLUMNY.map((k) => [k, clean(r[k])])),
-        data: cellDate(r["Dzień"]),
-        [POWOD]: powod ? clean(r[powod]) : null,
-        [FORMA]: forma ? clean(r[forma]) : null,
-      }))
-      .filter((r) => r.data)
-      .map((r) => ({ ...r, Dzień: plData(r.data) }));
-    return koniec({
-      rodzaj,
-      sheets,
-      wiersze,
-      maPowod: !!powod,
-      maForme: !!forma,
-    });
-  }
-  if (rodzaj === "overview")
-    return koniec({
-      rodzaj,
-      sheets,
-      dane: czytajSkoroszyt(sheets),
-      wiersze: zZestawienia(sheets),
-      maPowod: true,
-      maForme: true,
-    });
-  return koniec({ rodzaj, sheets, dane: czytajSkoroszyt(sheets), wiersze: [] });
+  const dane = czytajSkoroszyt(sheets);
+  return {
+    okres: dane.okres,
+    sheets,
+    dane,
+    wiersze: zZestawienia(sheets),
+    przeniesienia: przeniesieniaZZestawienia(sheets),
+  };
 }
 
-function koniec(p) {
-  const o = periodOf(p.sheets);
-  const daty = p.wiersze.map((r) => r.data).sort();
-  const okres =
-    p.dane?.okres ??
-    (o
-      ? { od: o.from, do: o.to }
-      : daty.length
-        ? { od: daty[0], do: daty.at(-1) }
-        : null);
-  if (!okres) throw Error(`${RODZAJE[p.rodzaj]}: nie da się ustalić okresu.`);
-  return { ...p, okres };
+/**
+ * Arkusz „Dane przeniesienia”: lekcja i jej nowy termin. Pusta data nowego terminu
+ * to ten sam dzień, a pusty numer lekcji — sama zmiana sali (pomijana).
+ */
+function przeniesieniaZZestawienia(sheets) {
+  const out = [];
+  for (const r of table(sheets, "Dane przeniesienia")) {
+    if (lower(r["Typ danych"]) !== "oddział") continue;
+    const data = cellDate(r["Data"]);
+    const lekcja = nrLekcji(r["Numer lekcji"]);
+    const naLekcja = nrLekcji(r["Numer lekcji przeniesienia"]);
+    if (!data || !lekcja || !naLekcja) continue;
+    const naData = cellDate(r["Data przeniesienia"]) || data;
+    if (naData === data && naLekcja === lekcja) continue;
+    const u = unit(
+      r["Oddział/dziennik/grupa z podziałem"] || r["Oddział/dziennik/grupa"],
+    );
+    out.push({
+      data,
+      lekcja,
+      naData,
+      naLekcja,
+      ...u,
+      przedmiot: clean(r["Nazwa zajęć"]),
+    });
+  }
+  return out;
+}
+
+/**
+ * Arkusz przeniesień nie podaje nauczyciela — jest nim ten, kto ma tę lekcję
+ * w planie (oddział, grupa, przedmiot). Zwraca nazwiska albo [], gdy lekcji nie ma.
+ */
+function czyjaLekcja(plan, t) {
+  const day = new Date(`${t.data}T12:00:00Z`).getUTCDay();
+  let trafione = [];
+  for (const [osoba, lekcje] of Object.entries(plan?.n ?? {}))
+    for (const [d, nr, units, przedmiot] of lekcje) {
+      if (d !== day || nr !== t.lekcja) continue;
+      const u = units.split(";").map((x) => unit(x));
+      const ta = u.filter((x) => x.oddzial === t.oddzial);
+      if (!ta.length) continue;
+      const grupa = !t.grupa || ta.some((x) => !x.grupa || x.grupa === t.grupa);
+      trafione.push({
+        osoba,
+        grupa,
+        przedmiot: lower(przedmiot) === lower(t.przedmiot),
+      });
+    }
+  for (const warunek of ["grupa", "przedmiot"])
+    if (trafione.some((x) => x[warunek]))
+      trafione = trafione.filter((x) => x[warunek]);
+  // Kilka grup z różnymi nauczycielami i żadna nie pasuje przedmiotem: nie zgadujemy.
+  const osoby = [...new Set(trafione.map((x) => x.osoba))];
+  return osoby.length === 1 || trafione.every((x) => x.przedmiot) ? osoby : [];
 }
 
 /** Lekcje ze zbiorczego zestawienia w układzie eksportu zastępstw (bez dyżurów). */
@@ -2831,14 +2846,6 @@ function zZestawienia(sheets) {
   return out;
 }
 
-const klucz = (r) =>
-  [
-    r.data,
-    nrLekcji(r["Lekcja"]),
-    lower(r["Oddział"]),
-    personKey(noCode(r["Nauczyciel/wakat"])),
-  ].join("|");
-
 /** Plan zwarty (planZXml: skróty oddziałów, bez sal) → kształt dla schoolRules. */
 function planDoRegul(plan) {
   const classes = {};
@@ -2869,36 +2876,20 @@ function planDoRegul(plan) {
  * za wspólne dni), plany i kalendarz jak w generatorze godzin, od/do: RRRR-MM-DD.
  */
 function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
-  const wybrany = (rodzaj, data) =>
-    pliki.findLast(
-      (p) => p.rodzaj === rodzaj && p.okres.od <= data && p.okres.do >= data,
-    );
-  const wOkresie = (d) => d >= od && d <= doDnia;
+  const wybrany = (data) =>
+    pliki.findLast((p) => p.okres.od <= data && p.okres.do >= data);
   const planNa = (d) =>
     plany.filter((p) => p.od <= d && (!p.do || p.do >= d)).at(-1) ?? null;
 
-  // Wiersze: eksport zastępstw, a za dni bez niego — zbiorcze zestawienie.
-  // Brakujący powód albo forma (brak kolumny) jest uzupełniana z zestawienia.
-  const wiersze = [];
-  for (const p of pliki) {
-    if (p.rodzaj === "transfers") continue;
-    for (const r of p.wiersze) {
-      if (!wOkresie(r.data)) continue;
-      const glowny =
-        wybrany("substitutions", r.data) ?? wybrany("overview", r.data);
-      if (glowny !== p) continue;
-      if (r["Oddział"].split("|").some(isIndividual)) continue;
-      wiersze.push({ ...r });
-    }
-  }
-  const zest = new Map();
-  for (const p of pliki)
-    if (p.rodzaj === "overview")
-      for (const r of p.wiersze)
-        if (wybrany("overview", r.data) === p) zest.set(klucz(r), r);
-  for (const r of wiersze)
-    for (const k of [POWOD, FORMA])
-      if (r[k] === null) r[k] = zest.get(klucz(r))?.[k] ?? null;
+  const wiersze = pliki.flatMap((p) =>
+    p.wiersze.filter(
+      (r) =>
+        r.data >= od &&
+        r.data <= doDnia &&
+        wybrany(r.data) === p &&
+        !r["Oddział"].split("|").some(isIndividual),
+    ),
+  );
   wiersze.sort(
     (a, b) =>
       a.data.localeCompare(b.data) ||
@@ -2908,14 +2899,9 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
 
   // --- 1. powody nieobecności ---
   const dni = new Map();
-  let bezKolumnyPowodu = 0;
   for (const r of wiersze) {
     const n = noCode(r["Nauczyciel/wakat"]);
     if (pusty(n) || /^(wakat|vacat)/i.test(n)) continue;
-    if (r[POWOD] === null) {
-      bezKolumnyPowodu++;
-      continue;
-    }
     const k = `${r.data}|${personKey(n)}`;
     if (!dni.has(k))
       dni.set(k, { data: r.data, nauczyciel: n, powody: new Map() });
@@ -2926,6 +2912,7 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       nr: nrLekcji(r["Lekcja"]),
       oddzial: r["Oddział"],
       przedmiot: r["Przedmiot"],
+      skutek: r["Zastępca"],
     });
   }
   const powody = [];
@@ -2966,57 +2953,89 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
     !/^(przeniesion|lekcja odwołana|brak$|zajęcia odwołane)/i.test(
       r["Zastępca"],
     );
-  const zPlatnoscia = wiersze.filter((r) => osoba(r) && r[FORMA] !== null);
-  const bezFormy = wiersze.filter((r) => osoba(r) && r[FORMA] === null).length;
+  const zPlatnoscia = wiersze.filter((r) => osoba(r));
   const nieprzypisane = wiersze.filter((r) => unassigned(r)).length;
   const bezPlanu = new Set();
-  const maZest = (d) => !!wybrany("overview", d);
+
+  // Przeniesienia z nauczycielem z planu (dzień źródłowy należy do jednego pliku).
+  const bezNauczyciela = [];
+  const przen = pliki.flatMap((p) =>
+    p.przeniesienia
+      .filter((t) => wybrany(t.data) === p)
+      .flatMap((t) => {
+        const osoby = czyjaLekcja(planNa(t.data), t);
+        const wOkresie = [t.data, t.naData].some((d) => d >= od && d <= doDnia);
+        if (!osoby.length && wOkresie) bezNauczyciela.push(t);
+        return osoby.length ? [{ ...t, osoby }] : [];
+      }),
+  );
+  const termin = (d, l) => `${plData(d)}, ${l}, 00:00-00:00, sala: -`;
+  const moves = {
+    Oddziały: [
+      [
+        "Przeniesiono z",
+        "Przeniesiono na",
+        "Nauczyciel/wakat",
+        "Oddział",
+        "Przedmiot",
+      ],
+      ...przen.flatMap((t) =>
+        t.osoby.map((o) => [
+          termin(t.data, t.lekcja),
+          termin(t.naData, t.naLekcja),
+          o,
+          t.grupa ? `${t.oddzial}|${t.grupa}` : t.oddzial,
+          t.przedmiot,
+        ]),
+      ),
+    ],
+  };
 
   // Nadmiar „Godzin do zliczenia” (więcej niż odwołanych własnych lekcji) — silnik godzin.
   const nadmiar = new Set();
-  const zrodla = pliki.filter((p) => p.dane).map((p) => p.dane);
-  if (zrodla.length)
-    for (const n of policz({ plany, kalendarz, zrodla, od, do: doDnia })
-      .nauczyciele)
-      for (const c of Object.values(n.komorki))
-        for (const z of c.zastepstwa)
-          if (/ponad odwołane własne lekcje/.test(z.uwaga))
-            nadmiar.add(`${c.data}|${z.nr}|${n.klucz}`);
+  const zrodla = [
+    ...pliki.map((p) => p.dane),
+    ...(przen.length
+      ? [
+          {
+            rodzaj: "transfers",
+            okres: {
+              od: pliki.map((p) => p.okres.od).sort()[0],
+              do: pliki
+                .map((p) => p.okres.do)
+                .sort()
+                .at(-1),
+            },
+            nieobecnosci: [],
+            zastepstwa: [],
+            oddzialy: [],
+            przeniesienia: przen.map((t) => ({
+              z: { data: t.data, lekcja: t.lekcja, start: "" },
+              na: { data: t.naData, lekcja: t.naLekcja, start: "" },
+              osoby: t.osoby,
+              typ: "oddzial",
+              oddzial: t.oddzial,
+              grupa: t.grupa,
+              przedmiot: t.przedmiot,
+            })),
+          },
+        ]
+      : []),
+  ];
+  for (const n of policz({ plany, kalendarz, zrodla, od, do: doDnia })
+    .nauczyciele)
+    for (const c of Object.values(n.komorki))
+      for (const z of c.zastepstwa)
+        if (/ponad odwołane własne lekcje/.test(z.uwaga))
+          nadmiar.add(`${c.data}|${z.nr}|${n.klucz}`);
 
-  const moves = { Oddziały: [[], []] };
+  // Wpis bez osoby (odwołana, „Przeniesiona”, „Brak”) zwalnia tylko nieobecnego.
   const wiersz2 = (r) => [
     r["Dzień"],
     String(nrLekcji(r["Lekcja"])),
-    ...KOLUMNY.slice(2).map((k) => r[k]),
-    r[FORMA] ?? "",
+    ...KOLUMNY.slice(2).map((k) => (k === "Zastępca" && !osoba(r) ? "" : r[k])),
+    r[FORMA],
   ];
-  const przen = pliki.filter((p) => p.rodzaj === "transfers");
-  const gl = przen.map((p) => p.sheets["Oddziały"]).find(Boolean);
-  // Przeniesienia: każdy plik daje wiersze, których dzień źródłowy do niego należy.
-  moves["Oddziały"] = gl
-    ? [
-        gl[0],
-        ...przen.flatMap((p) => {
-          const tu = p.sheets["Oddziały"];
-          if (!tu) return [];
-          const idx = gl[0].map((h) => tu[0].map(clean).indexOf(clean(h)));
-          const z = tu[0].map(clean).indexOf("Przeniesiono z");
-          return tu
-            .slice(1)
-            .filter((w) => wybrany("transfers", cellDate(w[z])) === p)
-            .map((w) => idx.map((i) => (i < 0 ? "" : w[i])));
-        }),
-      ]
-    : [
-        [
-          "Przeniesiono z",
-          "Przeniesiono na",
-          "Nauczyciel/wakat",
-          "Oddział",
-          "Przedmiot",
-        ],
-      ];
-
   const grupyPlanu = new Map();
   for (const r of wiersze) {
     const p = planNa(r.data);
@@ -3024,9 +3043,9 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       if (osoba(r)) bezPlanu.add(r.data);
       continue;
     }
-    const k = `${plany.indexOf(p)}|${pliki.indexOf(wybrany("overview", r.data))}`;
+    const k = `${plany.indexOf(p)}|${pliki.indexOf(wybrany(r.data))}`;
     if (!grupyPlanu.has(k))
-      grupyPlanu.set(k, { plan: p, ov: wybrany("overview", r.data), w: [] });
+      grupyPlanu.set(k, { plan: p, ov: wybrany(r.data), w: [] });
     grupyPlanu.get(k).w.push(r);
   }
   for (const { plan, ov, w } of grupyPlanu.values()) {
@@ -3047,12 +3066,12 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       { Oddziały: [[...KOLUMNY, FORMA], ...w.map(wiersz2)] },
       moves,
       reguly,
-      ov?.sheets,
+      ov.sheets,
       {
         rooms: false,
         onFree(x) {
           const r = skad(x);
-          if (!r || r[FORMA] === null || pusty(r[FORMA]) || !osoba(r)) return;
+          if (!r || pusty(r[FORMA])) return;
           const sub = r["Zastępca"];
           if (r[FORMA] === "Bezpłatne")
             dodaj(
@@ -3067,15 +3086,7 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
             const g = nazwy.some((n) => personKey(n) === naz)
               ? naz
               : personKey(guessPerson(sub, nazwy) ?? sub);
-            if (!maZest(r.data))
-              dodaj(
-                r,
-                "Godzina do zliczenia",
-                "",
-                "Bez zbiorczego zestawienia nie wiadomo, czy zastępcy odpadła tego dnia własna lekcja.",
-                "sprawdz",
-              );
-            else if (nadmiar.has(`${r.data}|${nrLekcji(r["Lekcja"])}|${g}`))
+            if (nadmiar.has(`${r.data}|${nrLekcji(r["Lekcja"])}|${g}`))
               dodaj(
                 r,
                 "Godzina do zliczenia",
@@ -3088,12 +3099,8 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
     );
     for (const u of uwagi) {
       if (!u.rows) continue;
-      const rs = u.rows.map(skad).filter((r) => r && r[FORMA] !== null);
+      const rs = u.rows.map(skad).filter(Boolean);
       if (!rs.length) continue;
-      const pewne =
-        maZest(rs[0].data) ||
-        u.group === "Praktyki zawodowe" ||
-        u.group === "Zajęcia biblioteczne";
       if (rs.length > 1) {
         // Kilka grup naraz u jednego zastępcy to jedna pozycja na liście.
         const [r] = rs;
@@ -3115,20 +3122,7 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       }
       const [r] = rs;
       if (pusty(r[FORMA])) continue; // osobna kategoria niżej
-      const wycieczka = !pewne && u.group === "Złączenie grup";
-      const niepewne = wycieczka && r[FORMA] === "Godzina do zliczenia";
-      dodaj(
-        r,
-        u.group,
-        wycieczka && !niepewne
-          ? "Bezpłatne (albo Godzina do zliczenia, jeśli klasa zastępcy była na wycieczce)"
-          : u.want,
-        opisUwagi(u) +
-          (niepewne
-            ? " Poprawne, jeśli ta klasa była na wycieczce: potwierdzi to zbiorcze zestawienie."
-            : ""),
-        niepewne ? "sprawdz" : "blad",
-      );
+      dodaj(r, u.group, u.want, opisUwagi(u));
     }
   }
   for (const r of zPlatnoscia) {
@@ -3155,7 +3149,6 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       a.zastepca.localeCompare(b.zastepca, "pl"),
   );
 
-  const daty = [...new Set(wiersze.map((r) => r.data))];
   return {
     od,
     do: doDnia,
@@ -3167,13 +3160,10 @@ function sprawdz({ pliki, plany, kalendarz = {}, od, do: doDnia }) {
       zastepstwa: zPlatnoscia.length,
       nieprzypisane,
     },
-    braki: {
-      powod: bezKolumnyPowodu,
-      forma: bezFormy,
-      plan: [...bezPlanu],
-      zestawienie: daty.filter((d) => !maZest(d)),
-      przeniesienia: daty.filter((d) => !wybrany("transfers", d)),
-    },
+    przeniesienia: przen.filter((t) =>
+      [t.data, t.naData].some((d) => d >= od && d <= doDnia),
+    ).length,
+    braki: { plan: [...bezPlanu], bezNauczyciela },
   };
 }
 
@@ -3189,18 +3179,16 @@ function opisUwagi(u) {
     .replace(/\.? Zastępstwo powinno być.*$/, "")}.`;
 }
 
-return { POWOD, FORMA, FORMY, czytajPlik, planDoRegul, sprawdz };
+return { POWOD, FORMA, FORMY, czytajPlik, czyjaLekcja, planDoRegul, sprawdz };
 })();
 // src/lib/kontrola/app.mjs
 const __m9 = (() => {
 const { readWorkbook } = __m1;
-const { RODZAJE } = __m4;
-const { dodajDni } = __m6;
-const { zapiszXlsx } = __m7;
+const { dodajDni } = __m5;
+const { zapiszXlsx } = __m6;
 const { czytajPlik, sprawdz } = __m8;
 // Interfejs kontroli zastępstw (public/raport/generator-zastepstw.html).
 // Pliki są czytane lokalnie, strona nie ma dostępu do sieci (CSP).
-
 
 
 
@@ -3261,7 +3249,7 @@ function odswiez() {
   $("files").innerHTML = stan.pliki
     .map(
       (p, i) =>
-        `<li><span><b>${esc(RODZAJE[p.rodzaj])}</b> ${pl(p.okres.od)}–${pl(p.okres.do)} <span class="hint">(${esc(p.nazwa)})</span></span><button data-i="${i}" aria-label="Usuń plik">✕</button></li>`,
+        `<li><span><b>Zbiorcze zestawienie zmian</b> ${pl(p.okres.od)}–${pl(p.okres.do)} <span class="hint">(${esc(p.nazwa)})</span></span><button data-i="${i}" aria-label="Usuń plik">✕</button></li>`,
     )
     .join("");
   if (stan.pliki.length) {
@@ -3297,8 +3285,7 @@ function odswiez() {
 function przelicz() {
   const od = $("od").value,
     doD = $("do").value;
-  const gotowe =
-    stan.pliki.some((p) => p.rodzaj !== "transfers") && od && doD && od <= doD;
+  const gotowe = stan.pliki.length && od && doD && od <= doD;
   $("wynik").classList.toggle("hidden", !gotowe);
   if (!gotowe) return;
   stan.wynik = sprawdz({ pliki: stan.pliki, plany, kalendarz, od, do: doD });
@@ -3314,39 +3301,26 @@ function rysuj() {
   const r = stan.wynik;
   const roz = r.powody.filter((p) => p.rodzaj === "różne").length;
   const bledy = r.platnosci.filter((p) => p.waga === "blad").length;
-  const bezPowodow = r.braki.powod && !r.licznik.nauczycieloDni;
-  const bezForm = r.braki.forma && !r.licznik.zastepstwa;
   $("tytul").textContent = `Wynik ${pl(r.od)}–${pl(r.do)}`;
   const kpi = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
   $("kpis").innerHTML = [
-    kpi(bezPowodow ? "–" : roz, "dni z różnymi powodami u nauczyciela"),
-    kpi(bezPowodow ? "–" : r.powody.length - roz, "dni z brakującym powodem"),
-    kpi(bezForm ? "–" : bledy, "błędnych form płatności"),
-    kpi(bezForm ? "–" : r.platnosci.length - bledy, "płatności do sprawdzenia"),
+    kpi(roz, "dni z różnymi powodami u nauczyciela"),
+    kpi(r.powody.length - roz, "dni z brakującym powodem"),
+    kpi(bledy, "błędnych form płatności"),
+    kpi(r.platnosci.length - bledy, "płatności do sprawdzenia"),
     kpi(r.licznik.zastepstwa, "sprawdzonych zastępstw"),
+    kpi(r.przeniesienia, "uwzględnionych przeniesień"),
   ].join("");
 
   const b = [];
   if (!r.licznik.wiersze) b.push("W tym okresie nie ma żadnych wpisów.");
-  if (r.braki.powod)
-    b.push(
-      `${r.licznik.nauczycieloDni ? `${r.braki.powod} wpisów` : "Pliki"} bez kolumny „Powód”: powodów nieobecności nie sprawdzono. Wyeksportuj zastępstwa z tą kolumną albo dorzuć zbiorcze zestawienie zmian.`,
-    );
-  if (r.braki.forma)
-    b.push(
-      `${r.licznik.zastepstwa ? `${r.braki.forma} zastępstw` : "Pliki"} bez kolumny „Forma płatności”: płatności nie sprawdzono. Wyeksportuj zastępstwa z tą kolumną albo dorzuć zbiorcze zestawienie zmian.`,
-    );
-  if (r.licznik.zastepstwa && r.braki.zestawienie.length)
-    b.push(
-      `Brak zbiorczego zestawienia za ${zakresDni(r.braki.zestawienie)}: nie widać wycieczek klas, więc część uwag o płatnościach może być nietrafiona.`,
-    );
-  if (r.licznik.zastepstwa && r.braki.przeniesienia.length)
-    b.push(
-      `Brak informacji o przeniesieniach za ${zakresDni(r.braki.przeniesienia)}: plan zastępców może być inny niż w rzeczywistości.`,
-    );
   if (r.braki.plan.length)
     b.push(
       `Brak planu lekcji na ${zakresDni(r.braki.plan)}: płatności z tych dni sprawdzono tylko pod kątem brakującej formy.`,
+    );
+  if (r.braki.bezNauczyciela.length)
+    b.push(
+      `Przeniesienia, dla których nie znalazłem nauczyciela w planie (nie są uwzględnione): ${r.braki.bezNauczyciela.map((t) => `${pl(t.data).slice(0, 5)} lekcja ${t.lekcja} ${t.oddzial}${t.grupa ? `|${t.grupa}` : ""}, ${t.przedmiot}`).join("; ")}.`,
     );
   if (r.licznik.nieprzypisane)
     b.push(
@@ -3356,21 +3330,19 @@ function rysuj() {
     ? `<div class="warn"><ul>${b.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`
     : "";
 
-  $("powody").innerHTML = bezPowodow
-    ? '<p class="warn">Nie sprawdzono: w plikach nie ma powodów nieobecności.</p>'
-    : r.powody.length
-      ? `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Nauczyciel</th><th>Powody i lekcje</th></tr></thead><tbody>${r.powody
-          .map(
-            (p) =>
-              `<tr><td class="nw">${dzien(p.data)}</td><td><b>${esc(p.nauczyciel)}</b></td><td>${p.powody
-                .map(
-                  (x, i) =>
-                    `<div><span class="pow${!x.powod || (i && x.lekcje.length < p.powody[0].lekcje.length) ? " inny" : ""}">${esc(x.powod || "brak powodu")}</span> <span class="les">${lekcje(x)}</span></div>`,
-                )
-                .join("")}</td></tr>`,
-          )
-          .join("")}</tbody></table></div>`
-      : '<p class="ok">Każdy nauczyciel ma jednego dnia jeden powód nieobecności.</p>';
+  $("powody").innerHTML = r.powody.length
+    ? `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Nauczyciel</th><th>Powody i lekcje</th></tr></thead><tbody>${r.powody
+        .map(
+          (p) =>
+            `<tr><td class="nw">${dzien(p.data)}</td><td><b>${esc(p.nauczyciel)}</b></td><td>${p.powody
+              .map(
+                (x, i) =>
+                  `<div><span class="pow${!x.powod || (i && x.lekcje.length < p.powody[0].lekcje.length) ? " inny" : ""}">${esc(x.powod || "brak powodu")}</span> <span class="les">${lekcje(x)}</span></div>`,
+              )
+              .join("")}</td></tr>`,
+        )
+        .join("")}</tbody></table></div>`
+    : '<p class="ok">Każdy nauczyciel ma jednego dnia jeden powód nieobecności.</p>';
 
   const rodzaje = [...new Set(r.platnosci.map((p) => p.rodzaj))].sort((a, c) =>
     a.localeCompare(c, "pl"),
@@ -3407,19 +3379,16 @@ function rysujPlatnosci() {
           .toLocaleLowerCase("pl")
           .includes(q)),
   );
-  $("platnosci").innerHTML =
-    r.braki.forma && !r.licznik.zastepstwa
-      ? '<p class="warn">Nie sprawdzono: w plikach nie ma formy płatności.</p>'
-      : !r.platnosci.length
-        ? '<p class="ok">Formy płatności zgadzają się z zasadami.</p>'
-        : !lista.length
-          ? '<p class="hint">Brak uwag dla tego wyboru.</p>'
-          : `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Lekcja</th><th>Zastępca</th><th>Oddział i przedmiot</th><th>Za kogo</th><th>Jest</th><th>Powinno być</th><th>Dlaczego</th></tr></thead><tbody>${lista
-              .map(
-                (p) =>
-                  `<tr><td class="nw">${dzien(p.data)}</td><td>${p.lekcja}</td><td><b>${esc(p.zastepca)}</b></td><td>${esc(p.oddzial)}<br><span class="les">${esc(p.przedmiot)}</span></td><td>${esc(p.nauczyciel)}</td><td class="${p.waga === "blad" ? "jest" : ""}">${esc(p.jest)}</td><td><b>${esc(p.powinno || "–")}</b></td><td>${p.waga === "blad" ? "" : '<span class="tag">do sprawdzenia</span><br>'}${esc(p.opis)}</td></tr>`,
-              )
-              .join("")}</tbody></table></div>`;
+  $("platnosci").innerHTML = !r.platnosci.length
+    ? '<p class="ok">Formy płatności zgadzają się z zasadami.</p>'
+    : !lista.length
+      ? '<p class="hint">Brak uwag dla tego wyboru.</p>'
+      : `<div class="tw"><table class="d"><thead><tr><th>Dzień</th><th>Lekcja</th><th>Zastępca</th><th>Oddział i przedmiot</th><th>Za kogo</th><th>Jest</th><th>Powinno być</th><th>Dlaczego</th></tr></thead><tbody>${lista
+          .map(
+            (p) =>
+              `<tr><td class="nw">${dzien(p.data)}</td><td>${p.lekcja}</td><td><b>${esc(p.zastepca)}</b></td><td>${esc(p.oddzial)}<br><span class="les">${esc(p.przedmiot)}</span></td><td>${esc(p.nauczyciel)}</td><td class="${p.waga === "blad" ? "jest" : ""}">${esc(p.jest)}</td><td><b>${esc(p.powinno || "–")}</b></td><td>${p.waga === "blad" ? "" : '<span class="tag">do sprawdzenia</span><br>'}${esc(p.opis)}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`;
 }
 
 $("files").addEventListener("click", (e) => {
