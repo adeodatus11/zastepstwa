@@ -90,6 +90,7 @@ table.k .mini{font-size:12px;padding:2px 6px}
 .konf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;font-size:13px}
 .konf label{display:grid;gap:2px;color:var(--mute)}
 .konf input.s{width:70px}
+.konf .okres{display:flex;gap:10px;align-items:end;flex-wrap:wrap;flex-basis:100%}
 .dni-pracy label{display:inline-flex;gap:2px;align-items:center;color:var(--ink);margin-right:6px}
 .big{font-weight:700}
 .legal{font-size:12.5px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px;margin-top:12px}
@@ -151,8 +152,9 @@ table.k .mini{font-size:12px;padding:2px 6px}
 
   <div class="card" id="k4">
     <h2><span class="n">4</span>Pensum i przydział (do rozliczenia miesiąca)</h2>
-    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje dla każdego nauczyciela pensum, przydziału godzin ponadwymiarowych i <b>dni pracy w tygodniu</b> — od ich liczby zależy, o ile maleje pensum za dzień wolny lub nieobecność (5 dni → 1/5, czterodniowy tydzień → 1/4, 3 dni → 1/3). Ustaw je na liście poniżej albo wgraj w sekcji 1 <b>arkusz PLANOWE</b>. Lista jest <b>zapamiętywana w tej przeglądarce</b> — przy następnym raporcie generator zapyta tylko o osoby jeszcze niesprawdzone. Plik JSON przenosi listę na inny komputer.</p>
+    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje dla każdego nauczyciela pensum, przydziału godzin ponadwymiarowych i <b>dni pracy w tygodniu</b> — od ich liczby zależy, o ile maleje pensum za dzień wolny lub nieobecność (5 dni → 1/5, czterodniowy tydzień → 1/4, 3 dni → 1/3). Ustaw je na liście poniżej albo wgraj w sekcji 1 <b>arkusz PLANOWE</b>. Lista jest <b>zapamiętywana w tej przeglądarce</b> — przy następnym raporcie generator zapyta tylko o osoby jeszcze niesprawdzone. Plik JSON przenosi listę na inny komputer. Gdy w miesiącu zmienia się plan lekcji, dni pracy i przydział ustawia się <b>osobno dla każdego planu</b> — każdy tydzień rozlicza się według planu, który w nim obowiązywał.</p>
     <p class="hint" id="konf-info"></p>
+    <div class="hidden" id="konf-plany" style="margin:8px 0"></div>
     <div class="warn hidden" id="konf-brak"></div>
     <div class="row" style="margin:8px 0"><button class="btn" id="konf-zapisz">Zapisz listę do pliku (JSON)</button><button class="btn" id="konf-wyczysc">Wyczyść zapamiętaną listę</button><label class="hint"><input type="checkbox" id="konf-tylko"> tylko niesprawdzone</label></div>
     <div class="tw" style="max-height:60vh"><table class="k" id="konf-lista"></table></div>

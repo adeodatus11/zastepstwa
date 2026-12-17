@@ -11,6 +11,8 @@ import {
   pelnyMiesiac,
   tygodnieMiesiaca,
   konfiguracjaDomyslna,
+  konfiguracjaWPlanie,
+  planTygodnia,
   opisTygodnia,
 } from "../src/lib/godziny/rozliczenie.mjs";
 import {
@@ -513,4 +515,275 @@ test("PLANOWE workbook gives pensum, assignment, working days and pools; config 
     "",
   );
   assert.throws(() => czytajPlikKonfiguracji('{"a":1}'), /nie jest plik/);
+});
+
+// --- Zmiana planu lekcji w miesiącu (grudzień 2026: plan do 11.12 i od 14.12) ---
+// Od 14.12 Ewa Kot ma 20 godzin w 4 dni (pn–cz): przydział 2, tydzień czterodniowy.
+const PLAN_B = {
+  od: "2026-12-14",
+  zrodlo: "test B",
+  godziny,
+  n: {
+    "Ewa Kot": [
+      ...lekcje(1, 5, "2TFB", "Matematyka"),
+      ...lekcje(2, 5, "1K", "Historia"),
+      ...lekcje(3, 5, "1B", "Matematyka"),
+      ...lekcje(4, 5, "1K", "Historia"),
+    ],
+  },
+};
+const KAL_GRU = {
+  wolne: {
+    "2026-12-24": "Wigilia Bożego Narodzenia",
+    "2026-12-25": "Boże Narodzenie",
+  },
+};
+const wynikGrudzien = () =>
+  policz({
+    plany: [PLAN, PLAN_B],
+    kalendarz: KAL_GRU,
+    zrodla: [
+      {
+        rodzaj: "overview",
+        okres: { od: "2026-12-01", do: "2026-12-31" },
+        nieobecnosci: [],
+        zastepstwa: [],
+        oddzialy: [],
+        przeniesienia: [],
+        pominieteInd: 0,
+      },
+    ],
+    od: "2026-12-01",
+    do: "2026-12-31",
+    praktyki: [],
+  });
+
+test("Two lesson plans in one month: each week uses the working days and assignment of its plan", () => {
+  const wynik = wynikGrudzien();
+  const konf = {
+    [KLUCZ]: {
+      pensum: 18,
+      maks: 2,
+      dniPracy: [1, 2, 3, 4],
+      tryb: "tematy",
+      wgPlanu: {
+        "2026-09-07": { dniPracy: [1, 2, 3, 4, 5], maks: 5 },
+        "2026-12-14": { dniPracy: [1, 2, 3, 4], maks: 2 },
+      },
+    },
+  };
+  const r = rozliczOkres({
+    wynik,
+    konfiguracja: konf,
+    kalendarz: KAL_GRU,
+    plany: [PLAN, PLAN_B],
+  });
+  const o = r.osoby.find((x) => x.klucz === KLUCZ);
+  assert.deepEqual(
+    r.plany.map((p) => p.od),
+    ["2026-09-07", "2026-12-14"],
+  );
+  assert.deepEqual(r.zmianyWTygodniu, []);
+  // 1–4.12 (plan A, 5 dni): 18 − 18/5 = 14,4; zrealizowane 18 → 3,6.
+  // 7–11.12 (plan A): 23 − 18 = 5 (przydział 5).
+  // 14–18.12 (plan B, 4 dni): 20 − 18 = 2 (przydział 2).
+  // 21–25.12 (plan B): czwartek 24.12 wolny → 18 − 18/4 = 13,5; piątek
+  //   25.12 nie jest dniem pracy, pensum bez zmian; 15 − 13,5 = 1,5.
+  // 28–31.12 (plan B): 20 − 18 = 2 (piątek 1.01 to inny miesiąc, nie dzień pracy).
+  assert.deepEqual(
+    o.tygodnie.map((t) => t.planOd),
+    ["2026-09-07", "2026-09-07", "2026-12-14", "2026-12-14", "2026-12-14"],
+  );
+  assert.deepEqual(
+    o.tygodnie.map((t) => t.pensum),
+    [14.4, 18, 18, 13.5, 18],
+  );
+  assert.deepEqual(
+    o.tygodnie.map((t) => t.maks),
+    [5, 5, 2, 2, 2],
+  );
+  assert.deepEqual(
+    o.tygodnie.map((t) => t.doRozliczenia),
+    [3.6, 5, 2, 1.5, 2],
+  );
+  assert.equal(o.suma, 14.1);
+  assert.equal(o.doWyplaty, 14);
+  assert.equal(o.planDoSprawdzenia, false);
+  assert.deepEqual(
+    o.okresy.map((x) => [x.planOd, x.maks, x.dniPracy.length]),
+    [
+      ["2026-09-07", 5, 5],
+      ["2026-12-14", 2, 4],
+    ],
+  );
+  assert.match(
+    opisTygodnia(o.tygodnie[3], o.konf).pensum,
+    /18 − 1 × 18\/4 = 13,5/,
+  );
+  // Eksport: przydział i dni pracy wg planów.
+  const [wyplata, , tyg, , konfA] = arkuszeRozliczenia(r);
+  const w = wyplata.wiersze.find((x) => x[0] === o.wyswietlana);
+  assert.equal(w[2], "od 07.09: 5; od 14.12: 2");
+  assert.equal(tyg.wiersze[0][2], "Plan lekcji od");
+  assert.equal(tyg.wiersze[3][2], "14.12.2026");
+  assert.equal(tyg.wiersze[3][3], "pn, wt, śr, cz");
+  assert.match(
+    konfA.wiersze[1][3],
+    /od 07\.09: pn, wt, śr, cz, pt; od 14\.12: pn, wt, śr, cz/,
+  );
+
+  // Konfiguracja domyślna: osobno z każdego planu.
+  const dom = konfiguracjaDomyslna("Ewa Kot", [PLAN, PLAN_B], "2026-12");
+  assert.deepEqual(dom.wgPlanu, {
+    "2026-09-07": { dniPracy: [1, 2, 3, 4, 5], maks: 5 },
+    "2026-12-14": { dniPracy: [1, 2, 3, 4], maks: 2 },
+  });
+  const rDom = rozliczOkres({
+    wynik,
+    kalendarz: KAL_GRU,
+    plany: [PLAN, PLAN_B],
+  });
+  assert.equal(rDom.osoby.find((x) => x.klucz === KLUCZ).doWyplaty, 14);
+});
+
+test("Settings saved for the old plan carry over to a new plan, flagged for checking", () => {
+  const wynik = wynikGrudzien();
+  // Zapisane w listopadzie (tylko plan A): przydział 5, 5 dni.
+  const konf = {
+    pensum: 18,
+    maks: 5,
+    dniPracy: [1, 2, 3, 4, 5],
+    tryb: "tematy",
+    wgPlanu: { "2026-09-07": { dniPracy: [1, 2, 3, 4, 5], maks: 5 } },
+  };
+  const b = konfiguracjaWPlanie(konf, {
+    nazwa: "Ewa Kot",
+    plany: [PLAN, PLAN_B],
+    plan: PLAN_B,
+  });
+  // 23 h w 5 dni → 20 h w 4 dni: przydział 5 − 3 = 2, dni według reguły z planu.
+  assert.equal(b.maks, 2);
+  assert.deepEqual(b.dniPracy, [1, 2, 3, 4]);
+  assert.match(b.doSprawdzenia, /plan od 14\.12\.2026: 20 h/);
+  const r = rozliczOkres({
+    wynik,
+    konfiguracja: { [KLUCZ]: konf },
+    kalendarz: KAL_GRU,
+    plany: [PLAN, PLAN_B],
+  });
+  const o = r.osoby.find((x) => x.klucz === KLUCZ);
+  assert.equal(o.doWyplaty, 14);
+  assert.equal(o.planDoSprawdzenia, true);
+  assert.ok(o.uwagi.some((u) => /sprawdź na liście/.test(u)));
+  // Ręcznie ustawione dni (np. 3 dni) zostają, przydział przesuwa się o różnicę godzin.
+  const trzy = konfiguracjaWPlanie(
+    { ...konf, wgPlanu: { "2026-09-07": { dniPracy: [1, 2, 3], maks: 5 } } },
+    { nazwa: "Ewa Kot", plany: [PLAN, PLAN_B], plan: PLAN_B },
+  );
+  assert.deepEqual(trzy.dniPracy, [1, 2, 3]);
+  // Plan osoby się nie zmienił → ustawienia przechodzą bez oznaczenia.
+  const takiSam = konfiguracjaWPlanie(konf, {
+    nazwa: "Ewa Kot",
+    plany: [PLAN, { ...PLAN_B, n: PLAN.n }],
+    plan: { ...PLAN_B, n: PLAN.n },
+  });
+  assert.equal(takiSam.maks, 5);
+  assert.equal(takiSam.doSprawdzenia, undefined);
+  // Lista zapisana bez podziału na plany (sprzed tej wersji): ostrzeżenie.
+  const stara = rozliczOkres({
+    wynik,
+    konfiguracja: {
+      [KLUCZ]: {
+        pensum: 18,
+        maks: 5,
+        dniPracy: [1, 2, 3, 4, 5],
+        tryb: "tematy",
+      },
+    },
+    kalendarz: KAL_GRU,
+    plany: [PLAN, PLAN_B],
+  });
+  const os = stara.osoby.find((x) => x.klucz === KLUCZ);
+  assert.equal(os.planDoSprawdzenia, true);
+  assert.ok(os.uwagi.some((u) => /zmienia się plan lekcji/.test(u)));
+});
+
+test("A plan starting mid-week: the week follows the plan of most of its days", () => {
+  const C = { ...PLAN_B, od: "2026-12-16" };
+  const A = { ...PLAN, do: "2026-12-15" };
+  const t = planTygodnia([A, C], "2026-12-14", "2026-12");
+  assert.equal(t.plan, C);
+  assert.equal(t.zmiana, "2026-12-16");
+  const t2 = planTygodnia(
+    [
+      { ...A, do: "2026-12-16" },
+      { ...C, od: "2026-12-17" },
+    ],
+    "2026-12-14",
+    "2026-12",
+  );
+  assert.equal(t2.plan.od, A.od);
+  assert.equal(t2.zmiana, "2026-12-17");
+  assert.equal(planTygodnia([A, C], "2026-12-07", "2026-12").zmiana, null);
+});
+
+test("PLANOWE with two plans in the month: assignment and working days per plan", () => {
+  const dzien = (data, nazwa, a, czy = "tak") => [
+    "",
+    data,
+    nazwa,
+    "",
+    czy,
+    "",
+    a,
+  ];
+  const tydzien = (suma, pensum, maks, plan) => [
+    ["", "", "SUMA", "", "", "", suma],
+    ["", "", "PENSUM", "", "", "", pensum],
+    ["", "", "MAKS. PONADWYM.", "", "", "", maks],
+    ["", "", "godziny wg pabs [wiersz kontrolny]", "", "", "", plan],
+  ];
+  const arkusz = [
+    ["", "data", "dzień", "", "lekcje", "opis", "Kot Ewa"],
+    dzien("01.12.2026", "wtorek", 5),
+    dzien("02.12.2026", "środa", 5),
+    dzien("03.12.2026", "czwartek", 4),
+    dzien("04.12.2026", "piątek", 4),
+    ...tydzien(18, 14.4, 5, 23),
+    ...["07", "08", "09", "10", "11"].map((d, i) =>
+      dzien(
+        `${d}.12.2026`,
+        ["poniedziałek", "wtorek", "środa", "czwartek", "piątek"][i],
+        5,
+      ),
+    ),
+    ...tydzien(23, 18, 5, 23),
+    ...["14", "15", "16", "17", "18"].map((d, i) =>
+      dzien(
+        `${d}.12.2026`,
+        ["poniedziałek", "wtorek", "środa", "czwartek", "piątek"][i],
+        i < 4 ? 5 : "x",
+      ),
+    ),
+    ...tydzien(20, 18, 2, 20),
+    dzien("21.12.2026", "poniedziałek", 5),
+    dzien("22.12.2026", "wtorek", 5),
+    dzien("23.12.2026", "środa", 5),
+    dzien("24.12.2026", "czwartek", "", "nie"),
+    dzien("25.12.2026", "piątek", "", "nie"),
+    ...tydzien(15, 13.5, 2, 20),
+  ];
+  const { konfiguracja } = konfiguracjaZArkusza(
+    { "godziny planowe": arkusz },
+    {
+      nazwy: ["Ewa Kot"],
+      dniLekcji: () => [1, 2, 3, 4],
+      plany: [PLAN, PLAN_B],
+    },
+  );
+  const kot = konfiguracja[KLUCZ];
+  assert.deepEqual(kot.wgPlanu, {
+    "2026-09-07": { maks: 5, dniPracy: [1, 2, 3, 4, 5] },
+    "2026-12-14": { maks: 2, dniPracy: [1, 2, 3, 4] },
+  });
 });

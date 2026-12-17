@@ -23,6 +23,10 @@ import {
 import {
   rozliczOkres,
   konfiguracjaDomyslna,
+  konfiguracjaWPlanie,
+  ostrzezenieZmianyPlanu,
+  planyMiesiaca,
+  profilWPlanie,
   opisTygodnia,
   POWODY_ODLICZENIA,
   pelnyMiesiac,
@@ -76,6 +80,8 @@ const stan = {
   rozl: null,
   pula: "",
   karta: null,
+  // Plan lekcji, dla którego lista pokazuje dni pracy i przydział (od).
+  planListy: null,
 };
 const WYPLATA = {
   nazwa: "Do wypłaty",
@@ -165,7 +171,11 @@ function wczytajPlanowe(sheets, nazwa) {
     [...new Set((plan?.n[osoba] ?? []).map((l) => l[0]))]
       .filter((d) => d >= 1 && d <= 5)
       .sort();
-  const k = konfiguracjaZArkusza(sheets, { nazwy, dniLekcji });
+  const k = konfiguracjaZArkusza(sheets, {
+    nazwy,
+    dniLekcji,
+    plany: stan.plany,
+  });
   for (const [kl, v] of Object.entries(k.konfiguracja))
     stan.konfiguracja[kl] = { ...v, zrodlo: "PLANOWE" };
   zapamietaj();
@@ -201,14 +211,24 @@ const RODZAJE_ROZL = {
 const miesiacListy = () =>
   stan.rozl?.miesiac ?? ($("od").value || new Date().toISOString()).slice(0, 7);
 
-/** Osoby na liście: z planu obowiązującego w miesiącu, z wyniku i z zapamiętanej listy. */
+/** Plany lekcji miesiąca listy i plan wybrany na liście. */
+function planyListy() {
+  const pm = planyMiesiaca(stan.plany, miesiacListy());
+  return pm.length ? pm : stan.plany.slice(-1);
+}
+function planListy() {
+  const pm = planyListy();
+  return pm.find((p) => p.od === stan.planListy) ?? pm.at(-1) ?? null;
+}
+
+/** Osoby na liście: z planów obowiązujących w miesiącu, z wyniku i z zapamiętanej listy. */
 function osobyListy() {
-  const m = miesiacListy();
-  const plan =
-    stan.plany
-      .filter((p) => p.od <= `${m}-31` && (!p.do || p.do >= `${m}-01`))
-      .at(-1) ?? stan.plany.at(-1);
+  const plan = planListy();
   const mapa = new Map();
+  for (const p of planyListy())
+    for (const nazwa of Object.keys(p.n))
+      if (!mapa.has(personKey(nazwa)))
+        mapa.set(personKey(nazwa), { nazwa, lekcje: [] });
   for (const nazwa of Object.keys(plan?.n ?? {}))
     mapa.set(personKey(nazwa), { nazwa, lekcje: plan.n[nazwa] });
   for (const n of stan.wynik?.nauczyciele ?? [])
@@ -230,10 +250,47 @@ function konfOsoby(o) {
     konfiguracjaDomyslna(o.nazwa, stan.plany, miesiacListy())
   );
 }
+/** Konfiguracja osoby w planie wybranym na liście (dni pracy i przydział tego planu). */
+function konfListy(o) {
+  return konfiguracjaWPlanie(konfOsoby(o), {
+    nazwa: o.nazwa,
+    plany: stan.plany,
+    plan: planListy(),
+  });
+}
+/** Powód, dla którego wiersz listy jest do sprawdzenia (null — sprawdzony). */
+function niesprawdzona(o) {
+  const z = stan.konfiguracja[o.klucz];
+  if (!z) return "nie ustawiono";
+  const k = konfListy(o);
+  if (k.doSprawdzenia) return k.doSprawdzenia;
+  return ostrzezenieZmianyPlanu(z, o.nazwa, planyListy());
+}
+const pd = (d) => d.split("-").reverse().join(".").slice(0, 5);
+function rysujPlanyListy() {
+  const pm = planyListy();
+  const el = $("konf-plany");
+  el.classList.toggle("hidden", pm.length < 2);
+  if (pm.length < 2) return;
+  const wyb = planListy();
+  el.innerHTML = `<div class="hint">W tym miesiącu obowiązują ${pm.length} plany lekcji — dni pracy i przydział ustaw <b>dla każdego planu</b> (pensum i rodzaj rozliczenia są wspólne):</div><div class="seg" style="margin-top:4px">${pm
+    .map(
+      (p) =>
+        `<button class="btn${p === wyb ? " pri" : ""}" data-plan="${esc(p.od)}">plan od ${pd(p.od)}${p.do ? ` do ${pd(p.do)}` : ""}</button>`,
+    )
+    .join(" ")}</div>`;
+}
+$("konf-plany").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-plan]");
+  if (!b) return;
+  stan.planListy = b.dataset.plan;
+  rysujListe();
+});
 
 function wierszListy(o) {
-  const k = konfOsoby(o);
-  const spr = Boolean(stan.konfiguracja[o.klucz]);
+  const k = konfListy(o);
+  const powod = niesprawdzona(o);
+  const spr = !powod;
   const ind = (l) =>
     String(l[2])
       .split(";")
@@ -244,8 +301,8 @@ function wierszListy(o) {
   );
   const godz = new Set(wPlanie.map((l) => `${l[0]}|${l[1]}`)).size;
   const n = k.dniPracy.length;
-  return `<tr data-k="${esc(o.klucz)}" class="${spr ? "" : "nies"}">
-    <td>${esc(o.wyswietlana)}${k.zrodlo === "PLANOWE" ? ' <span class="tag" title="z arkusza PLANOWE">P</span>' : ""}</td>
+  return `<tr data-k="${esc(o.klucz)}" class="${spr ? "" : "nies"}"${spr || powod === "nie ustawiono" ? "" : ` title="${esc(powod)}"`}>
+    <td>${esc(o.wyswietlana)}${k.zrodlo === "PLANOWE" ? ' <span class="tag" title="z arkusza PLANOWE">P</span>' : ""}${spr || powod === "nie ustawiono" ? "" : ' <span class="tag" title="zmiana planu lekcji — sprawdź">!</span>'}</td>
     <td class="hint">${dniPlanu.length ? `${dniPlanu.map((d) => DNI_LISTY[d]).join(" ")} · ${godz} h` : "brak w planie"}</td>
     <td style="white-space:nowrap">${[1, 2, 3, 4, 5].map((d) => `<label title="${DNI_LISTY[d]}"><input type="checkbox" data-f="dzien" data-d="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_LISTY[d]}</label>`).join(" ")}<br><button class="btn mini" data-f="piec">5 dni</button> <button class="btn mini" data-f="zplanu"${dniPlanu.length ? "" : " disabled"}>jak w planie</button></td>
     <td class="dzielnik" title="pensum maleje o tyle za każdy dzień odliczany">1/${n}</td>
@@ -262,11 +319,12 @@ function wierszListy(o) {
 }
 
 function rysujListe() {
+  rysujPlanyListy();
   const osoby = osobyListy();
-  const nies = osoby.filter((o) => !stan.konfiguracja[o.klucz]);
+  const nies = osoby.filter((o) => niesprawdzona(o));
   $("konf-brak").classList.toggle("hidden", !nies.length);
   $("konf-brak").innerHTML = nies.length
-    ? `<b>Do sprawdzenia: ${nies.length} ${nies.length === 1 ? "osoba" : "osób"}</b> (wiersze na żółto) — ustaw dni pracy, pensum i przydział albo zaznacz „sprawdzone”, jeśli wartości z planu są dobre.`
+    ? `<b>Do sprawdzenia: ${nies.length} ${nies.length === 1 ? "osoba" : "osób"}</b> (wiersze na żółto${planyListy().length > 1 ? `, plan od ${pd(planListy().od)}` : ""}) — ustaw dni pracy, pensum i przydział albo zaznacz „sprawdzone”, jeśli wartości z planu są dobre.`
     : "";
   const lista = $("konf-tylko").checked ? nies : osoby;
   $("konf-lista").innerHTML =
@@ -279,11 +337,23 @@ function zmianaListy(tr, pole, el) {
   const klucz = tr.dataset.k;
   const o = osobyListy().find((x) => x.klucz === klucz);
   if (!o) return;
+  const plan = planListy();
   if (pole === "spr" && !el.checked) {
-    delete stan.konfiguracja[klucz];
+    const z = stan.konfiguracja[klucz];
+    if (z?.wgPlanu && plan) delete z.wgPlanu[plan.od];
+    if (!z?.wgPlanu || !Object.keys(z.wgPlanu).length)
+      delete stan.konfiguracja[klucz];
   } else {
-    const k = { ...konfOsoby(o), nazwa: o.nazwa };
+    const baza = konfOsoby(o);
+    const k = {
+      ...konfListy(o),
+      nazwa: o.nazwa,
+      // Ustawienia innych planów: tylko te zapisane (domyślne liczą się na nowo).
+      wgPlanu: stan.konfiguracja[klucz] ? { ...(baza.wgPlanu ?? {}) } : {},
+    };
     delete k.domyslna;
+    delete k.planOd;
+    delete k.doSprawdzenia;
     if (k.uwagi?.startsWith("domyślne")) delete k.uwagi;
     const dniPlanu = [
       ...new Set(o.lekcje.map((l) => l[0]).filter((d) => d >= 1 && d <= 5)),
@@ -303,6 +373,8 @@ function zmianaListy(tr, pole, el) {
     if (pole === "pensum" || pole === "maks")
       k[pole] = Number(String(el.value).replace(",", ".")) || 0;
     if (pole === "tryb") k.tryb = el.value;
+    if (plan) k.wgPlanu[plan.od] = { dniPracy: k.dniPracy, maks: k.maks };
+    else delete k.wgPlanu;
     stan.konfiguracja[klucz] = k;
   }
   stan.konfZrodla = [...new Set([...stan.konfZrodla, "ustawiona na liście"])];
@@ -314,7 +386,7 @@ function zmianaListy(tr, pole, el) {
   konfTekst();
   if (stan.wynik) rysuj();
   // Licznik niesprawdzonych bez przerysowania tabeli (zachowuje miejsce kursora).
-  const nies = osobyListy().filter((x) => !stan.konfiguracja[x.klucz]).length;
+  const nies = osobyListy().filter((x) => niesprawdzona(x)).length;
   $("konf-brak").classList.toggle("hidden", !nies);
   if (nies)
     $("konf-brak").querySelector("b").textContent =
@@ -452,6 +524,8 @@ function przelicz() {
     doD = $("do").value;
   if (!stan.pliki.length || !od || !doD || od > doD) {
     $("wynik").classList.add("hidden");
+    // Lista nauczycieli i tak pokazuje plany wybranego miesiąca.
+    konfInfo();
     return;
   }
   try {
@@ -498,6 +572,13 @@ function rysuj() {
   if (wyplata && stan.rozl) {
     const dom = stan.rozl.osoby.filter((o) => o.konf.domyslna).length;
     const pom = stan.rozl.pominieci;
+    const R = stan.rozl;
+    const zmPl = R.osoby.filter((o) => o.planDoSprawdzenia).length;
+    if (R.plany.length > 1)
+      $("ostrzezenia").insertAdjacentHTML(
+        "beforeend",
+        `<div class="warn"><b>W miesiącu obowiązują ${R.plany.length} plany lekcji</b> (${R.plany.map((p) => `od ${pl(p.od)}`).join(", ")}) — każdy tydzień rozliczono z dniami pracy i przydziałem planu, który w nim obowiązywał (kolumna „Przydz.” pokazuje oba).${R.zmianyWTygodniu.length ? ` Plan zmienia się w środku tygodnia: ${R.zmianyWTygodniu.map((z) => `tydzień od ${pl(z.poniedzialek)} rozliczono według planu od ${pl(z.planOd)}`).join("; ")} — sprawdź te tygodnie.` : ""}${zmPl ? `<br><b>${zmPl} ${zmPl === 1 ? "osoba ma" : "osób ma"} niesprawdzone ustawienia dla jednego z planów</b> (znacznik „!”) — wybierz plan na liście w sekcji 4 i sprawdź dni pracy i przydział.` : ""}</div>`,
+      );
     if (dom || pom.length)
       $("ostrzezenia").insertAdjacentHTML(
         "beforeend",
@@ -621,11 +702,14 @@ function rysujWyplate() {
       o.konf.domyslna
         ? '<span class="tag" title="konfiguracja domyślna — sprawdź pensum i przydział">D</span>'
         : "",
+      o.planDoSprawdzenia
+        ? '<span class="tag" title="zmiana planu lekcji — sprawdź dni pracy i przydział dla każdego planu">!</span>'
+        : "",
       o.doDecyzji.length
         ? `<span class="tag" title="dni do decyzji">${o.doDecyzji.length}</span>`
         : "",
     ].join(" ");
-    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td>${fmt(o.konf.maks)}</td>`;
+    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td${o.okresy.length > 1 ? ` title="${esc(o.okresy.map((x) => `plan od ${pl(x.planOd)}: przydział ${fmt(x.maks)}, dni ${x.dniPracy.map((d) => DNI_LISTY[d]).join(" ")}`).join("; "))}"` : ""}>${przydzialy(o)}</td>`;
     for (const t of o.tygodnie) {
       const odl = t.dni.filter(
         (d) => d.odliczenie && d.dzienPracy && d.data.startsWith(R.miesiac),
@@ -810,6 +894,14 @@ const TRYBY = {
   staly: "stały plan tygodnia (specjaliści)",
 };
 
+/** Przydział w tabeli: „4” albo „4 → 2”, gdy plany miesiąca mają różne przydziały. */
+function przydzialy(o) {
+  const w = (o.okresy ?? []).map((x) => x.maks);
+  return w.length > 1 && new Set(w).size > 1
+    ? w.map(fmt).join(" → ")
+    : fmt(w[0] ?? o.konf.maks);
+}
+
 /** Karta rozliczenia miesiąca nauczyciela (dialog i wydruk). */
 function kartaHtml(o, { druk = false } = {}) {
   const R = stan.rozl;
@@ -817,18 +909,26 @@ function kartaHtml(o, { druk = false } = {}) {
   let h = druk
     ? `<h3>${esc(o.wyswietlana)} — rozliczenie godzin, ${esc(nazwaMiesiaca(R.miesiac))}</h3>`
     : "";
-  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${fmt(k.maks)}</b>pensum / przydział tyg.</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
+  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${przydzialy(o)}</b>pensum / przydział tyg.${o.okresy.length > 1 ? " (wg planów)" : ""}</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
   if (o.uwagi.length)
     h += `<div class="warn"><ul>${o.uwagi.map((u) => `<li>${esc(u)}</li>`).join("")}</ul></div>`;
   // Konfiguracja.
   h += `<h4>Pensum i przydział</h4>`;
   if (druk)
-    h += `<p>Pensum ${fmt(k.pensum)}, przydział godzin ponadwymiarowych ${fmt(k.maks)} tygodniowo, dni pracy: ${k.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / k.dniPracy.length)}), tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
+    h += `<p>Pensum ${fmt(k.pensum)}, ${(o.okresy.length ? o.okresy : [{ maks: k.maks, dniPracy: k.dniPracy }]).map((x) => `${o.okresy.length > 1 ? `plan lekcji od ${pl(x.planOd)}: ` : ""}przydział godzin ponadwymiarowych ${fmt(x.maks)} tygodniowo, dni pracy: ${x.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / x.dniPracy.length)})`).join("; ")}, tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
   else
     h += `<div class="konf" id="konf-form">
       <label>Pensum<input class="s" type="number" step="0.01" min="0" id="kf-pensum" value="${k.pensum}"></label>
-      <label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" id="kf-maks" value="${k.maks}"></label>
-      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span>
+      ${(o.okresy.length
+        ? o.okresy
+        : [{ planOd: "", maks: k.maks, dniPracy: k.dniPracy }]
+      )
+        .map(
+          (x) =>
+            `<span class="okres" data-plan="${esc(x.planOd)}">${o.okresy.length > 1 ? `<b class="hint">plan od ${pl(x.planOd).slice(0, 5)}</b> ` : ""}<label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" data-om value="${x.maks}"></label>
+      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${x.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span></span>`,
+        )
+        .join("")}
       <label>Tryb<select id="kf-tryb">${Object.entries(TRYBY)
         .map(
           ([v, t]) =>
@@ -845,7 +945,7 @@ function kartaHtml(o, { druk = false } = {}) {
   for (const t of o.tygodnie) {
     const op = opisTygodnia(t, k);
     const odl = t.dni.filter((d) => d.odliczenie);
-    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}</td><td>${
+    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}${o.okresy.length > 1 && t.planOd ? `<br><span class="hint">plan od ${pl(t.planOd).slice(0, 5)}</span>` : ""}</td><td>${
       odl
         .map(
           (d) =>
@@ -962,16 +1062,32 @@ $("dlg-b").addEventListener("click", (e) => {
   if (e.target.id !== "kf-ok" || !stan.karta) return;
   const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
   const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;
-  const dniPracy = [...$("dlg-b").querySelectorAll("[data-dp]")]
-    .filter((x) => x.checked)
-    .map((x) => Number(x.dataset.dp));
-  if (!dniPracy.length) return alert("Zaznacz co najmniej jeden dzień pracy.");
+  const okresy = [...$("dlg-b").querySelectorAll(".okres")].map((el) => ({
+    planOd: el.dataset.plan,
+    maks:
+      Number(String(el.querySelector("[data-om]").value).replace(",", ".")) ||
+      0,
+    dniPracy: [...el.querySelectorAll("[data-dp]")]
+      .filter((x) => x.checked)
+      .map((x) => Number(x.dataset.dp)),
+  }));
+  if (okresy.some((x) => !x.dniPracy.length))
+    return alert("Zaznacz co najmniej jeden dzień pracy.");
   const tryb = $("kf-tryb").value;
+  const wgPlanu = {
+    ...(stan.konfiguracja[stan.karta]?.wgPlanu ?? {}),
+    ...Object.fromEntries(
+      okresy
+        .filter((x) => x.planOd)
+        .map((x) => [x.planOd, { dniPracy: x.dniPracy, maks: x.maks }]),
+    ),
+  };
   stan.konfiguracja[stan.karta] = {
     nazwa: o.nazwa,
     pensum: num("kf-pensum"),
-    maks: num("kf-maks"),
-    dniPracy,
+    maks: okresy.at(-1).maks,
+    dniPracy: okresy.at(-1).dniPracy,
+    ...(Object.keys(wgPlanu).length && { wgPlanu }),
     tryb,
     ...(tryb !== "tematy" && {
       dzienne: Object.fromEntries(

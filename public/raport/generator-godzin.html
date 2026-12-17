@@ -90,6 +90,7 @@ table.k .mini{font-size:12px;padding:2px 6px}
 .konf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;font-size:13px}
 .konf label{display:grid;gap:2px;color:var(--mute)}
 .konf input.s{width:70px}
+.konf .okres{display:flex;gap:10px;align-items:end;flex-wrap:wrap;flex-basis:100%}
 .dni-pracy label{display:inline-flex;gap:2px;align-items:center;color:var(--ink);margin-right:6px}
 .big{font-weight:700}
 .legal{font-size:12.5px;color:var(--mute);border-left:3px solid var(--line);padding-left:10px;margin-top:12px}
@@ -151,8 +152,9 @@ table.k .mini{font-size:12px;padding:2px 6px}
 
   <div class="card" id="k4">
     <h2><span class="n">4</span>Pensum i przydział (do rozliczenia miesiąca)</h2>
-    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje dla każdego nauczyciela pensum, przydziału godzin ponadwymiarowych i <b>dni pracy w tygodniu</b> — od ich liczby zależy, o ile maleje pensum za dzień wolny lub nieobecność (5 dni → 1/5, czterodniowy tydzień → 1/4, 3 dni → 1/3). Ustaw je na liście poniżej albo wgraj w sekcji 1 <b>arkusz PLANOWE</b>. Lista jest <b>zapamiętywana w tej przeglądarce</b> — przy następnym raporcie generator zapyta tylko o osoby jeszcze niesprawdzone. Plik JSON przenosi listę na inny komputer.</p>
+    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje dla każdego nauczyciela pensum, przydziału godzin ponadwymiarowych i <b>dni pracy w tygodniu</b> — od ich liczby zależy, o ile maleje pensum za dzień wolny lub nieobecność (5 dni → 1/5, czterodniowy tydzień → 1/4, 3 dni → 1/3). Ustaw je na liście poniżej albo wgraj w sekcji 1 <b>arkusz PLANOWE</b>. Lista jest <b>zapamiętywana w tej przeglądarce</b> — przy następnym raporcie generator zapyta tylko o osoby jeszcze niesprawdzone. Plik JSON przenosi listę na inny komputer. Gdy w miesiącu zmienia się plan lekcji, dni pracy i przydział ustawia się <b>osobno dla każdego planu</b> — każdy tydzień rozlicza się według planu, który w nim obowiązywał.</p>
     <p class="hint" id="konf-info"></p>
+    <div class="hidden" id="konf-plany" style="margin:8px 0"></div>
     <div class="warn hidden" id="konf-brak"></div>
     <div class="row" style="margin:8px 0"><button class="btn" id="konf-zapisz">Zapisz listę do pliku (JSON)</button><button class="btn" id="konf-wyczysc">Wyczyść zapamiętaną listę</button><label class="hint"><input type="checkbox" id="konf-tylko"> tylko niesprawdzone</label></div>
     <div class="tw" style="max-height:60vh"><table class="k" id="konf-lista"></table></div>
@@ -2804,6 +2806,9 @@ function rozliczTydzien(
     maks: n.maks,
     nadPensum,
     doRozliczenia,
+    pensumTyg: n.pensum,
+    dniPracy: n.dniPracy,
+    ...(n.planOd && { planOd: n.planOd }),
   };
 }
 
@@ -2820,10 +2825,18 @@ function tygodnieMiesiaca(miesiac) {
 const ostatniDzien = (miesiac) =>
   dodajDni(`${dodajDni(`${miesiac}-28`, 7).slice(0, 7)}-01`, -1);
 
-/** Rozliczenie miesiąca: tygodnie, suma i godziny do wypłaty. */
-function rozliczMiesiac(n, { miesiac, ...dane }) {
+/**
+ * Rozliczenie miesiąca: tygodnie, suma i godziny do wypłaty.
+ *  konfTygodnia — (poniedziałek) → konfiguracja na ten tydzień, gdy w miesiącu
+ *                 zmienia się plan lekcji (inne dni pracy albo przydział).
+ */
+function rozliczMiesiac(n, { miesiac, konfTygodnia, ...dane }) {
   const tygodnie = tygodnieMiesiaca(miesiac).map((pn) =>
-    rozliczTydzien(n, { poniedzialekIso: pn, miesiac, ...dane }),
+    rozliczTydzien(konfTygodnia?.(pn) ?? n, {
+      poniedzialekIso: pn,
+      miesiac,
+      ...dane,
+    }),
   );
   const suma = r2(tygodnie.reduce((s, t) => s + t.doRozliczenia, 0));
   return { tygodnie, suma, doWyplaty: godzinyDoWyplaty(suma) };
@@ -2845,59 +2858,169 @@ function pelnyMiesiac(od, doDnia) {
   return doDnia === ostatniDzien(m) ? m : null;
 }
 
-/** Lekcje osoby z planu obowiązującego w miesiącu (bez IND): [[dzień, nr, "KL|gr;…", przedmiot]]. */
-function lekcjePlanu(plany, nazwa, miesiac) {
-  const p =
-    plany
-      .filter(
-        (x) =>
-          x.od <= ostatniDzien(miesiac) && (!x.do || x.do >= `${miesiac}-01`),
-      )
-      .at(-1) ?? null;
-  return (p?.n[nazwa] ?? []).filter(
-    (l) =>
-      !String(l[2])
-        .split(";")
-        .every((u) => u.split("|")[0] === "IND"),
-  );
+const plPl = (d) => d.split("-").reverse().join(".");
+const bezInd = (l) =>
+  !String(l[2])
+    .split(";")
+    .every((u) => u.split("|")[0] === "IND");
+
+/** Plany lekcji obowiązujące choć jeden dzień w miesiącu "RRRR-MM", od najstarszego. */
+function planyMiesiaca(plany, miesiac) {
+  return plany
+    .filter(
+      (x) =>
+        x.od <= ostatniDzien(miesiac) && (!x.do || x.do >= `${miesiac}-01`),
+    )
+    .sort((a, b) => a.od.localeCompare(b.od));
+}
+
+/** Plan obowiązujący w dniu (ostatni, który się zaczął i nie skończył). */
+const planWDniu = (plany, data) =>
+  plany.filter((p) => p.od <= data && (!p.do || p.do >= data)).at(-1) ?? null;
+
+/**
+ * Plan, według którego rozlicza się tydzień: ten, który obowiązuje w większości
+ * jego dni roboczych w miesiącu (przy remisie — nowszy). {plan, zmiana}: zmiana
+ * = data rozpoczęcia innego planu w środku tygodnia.
+ */
+function planTygodnia(plany, poniedzialekIso, miesiac) {
+  const licz = new Map();
+  for (let i = 0; i < 5; i++) {
+    const d = dodajDni(poniedzialekIso, i);
+    if (!d.startsWith(miesiac)) continue;
+    const p = planWDniu(plany, d);
+    if (p) licz.set(p, (licz.get(p) ?? 0) + 1);
+  }
+  const [plan] = [...licz].sort(
+    (a, b) => b[1] - a[1] || b[0].od.localeCompare(a[0].od),
+  )[0] ?? [null];
+  const inne = [...licz.keys()].filter((p) => p !== plan);
+  return {
+    plan,
+    zmiana: inne.length
+      ? [plan, ...inne]
+          .map((p) => p.od)
+          .sort()
+          .at(-1)
+      : null,
+  };
+}
+
+/** Lekcje osoby w planie (bez IND), dni tygodnia z lekcjami i liczba godzin w tygodniu. */
+function profilWPlanie(plan, nazwa) {
+  const lekcje = (plan?.n[nazwa] ?? []).filter(bezInd);
+  return {
+    lekcje,
+    dni: [...new Set(lekcje.map((l) => l[0]))]
+      .filter((d) => d >= 1 && d <= 5)
+      .sort(),
+    godziny: new Set(lekcje.map((l) => `${l[0]}|${l[1]}`)).size,
+  };
+}
+const tenSamProfil = (a, b) =>
+  a.godziny === b.godziny && a.dni.join() === b.dni.join();
+
+/** Dni pracy i przydział z jednego planu (pensum 18, tydzień 4-dniowy tylko przy lekcjach w dokładnie 4 dni). */
+function domyslneZPlanu(profil, pensum = 18) {
+  return {
+    dniPracy: profil.dni.length === 4 ? profil.dni : [1, 2, 3, 4, 5],
+    maks: Math.max(0, profil.godziny - pensum),
+  };
 }
 
 /**
  * Konfiguracja domyślna z planu, gdy nie ma jej w pliku ani w arkuszu PLANOWE:
  * pensum 18, przydział = godziny tygodniowo w planie − 18; czterodniowy tydzień
  * pracy (1/4), gdy plan ma lekcje dokładnie w 4 dni, w innym razie 5 dni (1/5).
- * Do sprawdzenia przez kadry (niepełny etat, zniżki, pensum 22 lub 30).
+ * Gdy w miesiącu obowiązują dwa plany, dni pracy i przydział są osobno dla
+ * każdego z nich (wgPlanu). Do sprawdzenia przez kadry (niepełny etat, zniżki,
+ * pensum 22 lub 30).
  */
 function konfiguracjaDomyslna(nazwa, plany, miesiac) {
-  const lekcje = lekcjePlanu(plany, nazwa, miesiac);
-  const sloty = new Set(lekcje.map((l) => `${l[0]}|${l[1]}`));
-  const dni = [...new Set(lekcje.map((l) => l[0]))]
-    .filter((d) => d >= 1 && d <= 5)
-    .sort();
+  const pm = planyMiesiaca(plany, miesiac);
+  const ostatni = pm.at(-1) ?? null;
   const pensum = 18;
-  return {
+  const k = {
     pensum,
-    maks: Math.max(0, sloty.size - pensum),
-    dniPracy: dni.length === 4 ? dni : [1, 2, 3, 4, 5],
+    ...domyslneZPlanu(profilWPlanie(ostatni, nazwa), pensum),
     tryb: "tematy",
     domyslna: true,
     uwagi: "domyślne z planu — sprawdź pensum i przydział",
   };
+  if (pm.length > 1)
+    k.wgPlanu = Object.fromEntries(
+      pm.map((p) => [p.od, domyslneZPlanu(profilWPlanie(p, nazwa), pensum)]),
+    );
+  return k;
 }
 
-/** Wagi pul z planu (gdy w miesiącu nie ma żadnej liczonej godziny). */
+/**
+ * Konfiguracja osoby na czas obowiązywania jednego planu lekcji. Dni pracy
+ * i przydział zapisane dla tego planu (wgPlanu[plan.od]) mają pierwszeństwo.
+ * Bez wpisu: wartości z najbliższego planu z wpisem — gdy plan osoby się
+ * zmienił, przydział przesunięty o różnicę godzin, dni pracy ustawione według
+ * reguły z planu liczone z nowego planu, z oznaczeniem „do sprawdzenia”.
+ */
+function konfiguracjaWPlanie(konf, { nazwa, plany, plan }) {
+  if (!plan) return konf;
+  const w = konf.wgPlanu ?? {};
+  if (w[plan.od]) return { ...konf, ...w[plan.od], planOd: plan.od };
+  const zrodla = Object.keys(w).sort();
+  const zrodlo =
+    zrodla.filter((o) => o < plan.od).at(-1) ?? zrodla.find((o) => o > plan.od);
+  if (!zrodlo) return { ...konf, planOd: plan.od };
+  const e = { dniPracy: konf.dniPracy, maks: konf.maks, ...w[zrodlo] };
+  const planZrodla = plany.find((p) => p.od === zrodlo);
+  const teraz = profilWPlanie(plan, nazwa);
+  if (planZrodla) {
+    const przed = profilWPlanie(planZrodla, nazwa);
+    if (tenSamProfil(przed, teraz)) return { ...konf, ...e, planOd: plan.od };
+    // Dni pracy ustawione według reguły z planu (4 dni z lekcjami → tydzień
+    // czterodniowy, inaczej 5) przenoszą się według tej reguły na nowy plan.
+    const wgReguly =
+      e.dniPracy.join() === domyslneZPlanu(przed).dniPracy.join();
+    return {
+      ...konf,
+      dniPracy: wgReguly ? domyslneZPlanu(teraz).dniPracy : e.dniPracy,
+      maks: Math.max(0, r2(e.maks + teraz.godziny - przed.godziny)),
+      planOd: plan.od,
+      doSprawdzenia: `plan od ${plPl(plan.od)}: ${teraz.godziny} h tyg. (${teraz.dni.length} dni) zamiast ${przed.godziny} h (${przed.dni.length} dni) — dni pracy i przydział przeniesione z planu od ${plPl(zrodlo)}, sprawdź na liście`,
+    };
+  }
+  return {
+    ...konf,
+    ...e,
+    planOd: plan.od,
+    doSprawdzenia: `brak ustawień dla planu od ${plPl(plan.od)} — użyto ustawień planu od ${plPl(zrodlo)}, sprawdź na liście`,
+  };
+}
+
+/**
+ * Ostrzeżenie dla konfiguracji bez ustawień wg planu (zapisanej przed zmianą
+ * planu albo z arkusza bez dat planu), gdy w miesiącu są plany, w których
+ * osoba ma różne godziny lub dni.
+ */
+function ostrzezenieZmianyPlanu(konf, nazwa, pm) {
+  if (konf.wgPlanu || pm.length < 2) return null;
+  const profile = pm.map((p) => profilWPlanie(p, nazwa));
+  if (profile.every((x) => tenSamProfil(x, profile[0]))) return null;
+  return `w miesiącu zmienia się plan lekcji (${pm.map((p) => `od ${plPl(p.od)}: ${profilWPlanie(p, nazwa).godziny} h`).join(", ")}), a dni pracy i przydział są ustawione jednakowo dla całego miesiąca — ustaw je osobno dla każdego planu na liście`;
+}
+
+/** Wagi pul z planów miesiąca (gdy w miesiącu nie ma żadnej liczonej godziny). */
 function pulePlanu(plany, nazwa, miesiac) {
   const w = {};
-  for (const l of lekcjePlanu(plany, nazwa, miesiac))
-    dodajPule(
-      w,
-      pulaLekcji(
-        String(l[2])
-          .split(";")
-          .map((u) => u.split("|")[0]),
-        l[3],
-      ),
-    );
+  for (const p of planyMiesiaca(plany, miesiac))
+    for (const l of profilWPlanie(p, nazwa).lekcje)
+      dodajPule(
+        w,
+        pulaLekcji(
+          String(l[2])
+            .split(";")
+            .map((u) => u.split("|")[0]),
+          l[3],
+        ),
+      );
   return w;
 }
 
@@ -2945,6 +3068,19 @@ function rozliczOkres({
   const wolne = kalendarz.wolne ?? {};
   const osoby = [];
   const pominieci = [];
+  // Zmiana planu lekcji w miesiącu: każdy tydzień według planu, który w nim obowiązuje.
+  const pm = planyMiesiaca(plany, miesiac);
+  const tygodnie = new Map(
+    tygodnieMiesiaca(miesiac).map((pn) => [pn, planTygodnia(pm, pn, miesiac)]),
+  );
+  const zmianyWTygodniu = [...tygodnie]
+    .filter(([, t]) => t.zmiana)
+    .map(([pn, t]) => ({
+      poniedzialek: pn,
+      planOd: t.plan.od,
+      zmiana: t.zmiana,
+    }));
+  const tydzienDnia = (d) => dodajDni(d, 1 - dzienTygodnia(d));
   for (const n of wynik.nauczyciele) {
     const zapisana = konfiguracja[n.klucz];
     // „Inne rozliczenie” (np. dyrekcja, osoby rozliczane osobno) — poza widokiem do wypłaty.
@@ -2953,6 +3089,16 @@ function rozliczOkres({
       continue;
     }
     const konf = zapisana ?? konfiguracjaDomyslna(n.nazwa, plany, miesiac);
+    const wPlanie = new Map();
+    const konfTygodnia = (pn) => {
+      const plan = tygodnie.get(pn)?.plan ?? null;
+      if (!wPlanie.has(plan))
+        wPlanie.set(
+          plan,
+          konfiguracjaWPlanie(konf, { nazwa: n.nazwa, plany, plan }),
+        );
+      return wPlanie.get(plan);
+    };
     const dec = decyzje[n.klucz] ?? {};
     const realizacja = {};
     const auto = {};
@@ -2986,7 +3132,7 @@ function rozliczOkres({
       } else if (
         !c.lekcje.length &&
         !c.doZliczenia &&
-        konf.dniPracy.includes(dzienTygodnia(d))
+        konfTygodnia(tydzienDnia(d)).dniPracy.includes(dzienTygodnia(d))
       ) {
         // Dzień bez lekcji między dniami nieobecności całodziennej (np. L4 pn–śr przy wolnym wtorku).
         const sasiad = (krok) => {
@@ -3021,6 +3167,7 @@ function rozliczOkres({
     }
     const m = rozliczMiesiac(konf, {
       miesiac,
+      konfTygodnia,
       realizacja,
       kalendarz: wolne,
       decyzje: decyzjeSilnika,
@@ -3079,10 +3226,24 @@ function rozliczOkres({
     );
     const uwagi = [];
     if (konf.domyslna) uwagi.push(konf.uwagi);
+    const okresy = pm.map((p) => {
+      const kp = konfiguracjaWPlanie(konf, { nazwa: n.nazwa, plany, plan: p });
+      return {
+        planOd: p.od,
+        planDo: p.do ?? null,
+        dniPracy: kp.dniPracy,
+        maks: kp.maks,
+        ...(kp.doSprawdzenia && { doSprawdzenia: kp.doSprawdzenia }),
+      };
+    });
+    if (!konf.domyslna)
+      for (const x of okresy) if (x.doSprawdzenia) uwagi.push(x.doSprawdzenia);
+    const zmiana = ostrzezenieZmianyPlanu(konf, n.nazwa, pm);
+    if (zmiana && n.wPlanie) uwagi.push(zmiana);
     if (!n.wPlanie && !zapisana)
       uwagi.push("osoby nie ma w planie lekcji — tylko doraźne zastępstwa");
     const ponadPrzydzial = m.tygodnie.filter((t) => t.nadPensum > t.maks);
-    if (ponadPrzydzial.length && konf.maks === 0 && n.wPlanie)
+    if (ponadPrzydzial.some((t) => t.maks === 0) && n.wPlanie)
       uwagi.push(
         "godziny ponad pensum bez przydziału ponadwymiarowych — nie są płatne (sprawdź przydział)",
       );
@@ -3091,6 +3252,10 @@ function rozliczOkres({
       nazwa: n.nazwa,
       wyswietlana: n.wyswietlana,
       konf,
+      okresy,
+      planDoSprawdzenia:
+        !konf.domyslna &&
+        Boolean((zmiana && n.wPlanie) || okresy.some((x) => x.doSprawdzenia)),
       ...m,
       dorazne,
       dorazneLista,
@@ -3118,16 +3283,24 @@ function rozliczOkres({
       s.razem = r2(s.razem + x.razem);
     }
   }
-  return { miesiac, osoby, sumy, pominieci };
+  return {
+    miesiac,
+    osoby,
+    sumy,
+    pominieci,
+    plany: pm.map((p) => ({ od: p.od, do: p.do ?? null, zrodlo: p.zrodlo })),
+    zmianyWTygodniu,
+  };
 }
 
 /** Wiersz rachunku tygodnia do wyświetlenia: „18 − 1 × 18/5 = 14,4”. */
 function opisTygodnia(t, konf) {
   const f = (x) => String(r2(x)).replace(".", ",");
   const odl = t.dni.filter((d) => d.odliczenie && d.dzienPracy);
-  const naDzien = `${f(konf.pensum)}/${konf.dniPracy.length}`;
+  const pTyg = t.pensumTyg ?? konf.pensum;
+  const naDzien = `${f(pTyg)}/${(t.dniPracy ?? konf.dniPracy).length}`;
   const pensum = odl.length
-    ? `${f(konf.pensum)} − ${odl.length} × ${naDzien} = ${f(t.pensum)}`
+    ? `${f(pTyg)} − ${odl.length} × ${naDzien} = ${f(t.pensum)}`
     : f(t.pensum);
   return {
     pensum,
@@ -3146,7 +3319,7 @@ function opisTygodnia(t, konf) {
   };
 }
 
-return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, konfiguracjaDomyslna, odliczenieZDziennika, rozliczOkres, opisTygodnia };
+return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, planyMiesiaca, planWDniu, planTygodnia, profilWPlanie, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, odliczenieZDziennika, rozliczOkres, opisTygodnia };
 })();
 // src/lib/godziny/eksport.mjs
 const __m10 = (() => {
@@ -3456,6 +3629,16 @@ const nazwaMiesiaca = (m) =>
 
 /** Arkusze rozliczenia miesiąca: do wypłaty z pulami, tygodnie, doraźne, konfiguracja. */
 function arkuszeRozliczenia(rozl) {
+  // Przy zmianie planu w miesiącu: „od 07.09: 4; od 14.12: 2”.
+  const wgPlanow = (o, pole, f = (x) => x) => {
+    const w = (o.okresy ?? []).map((x) => f(x[pole]));
+    return w.length > 1 && new Set(w.map(String)).size > 1
+      ? o.okresy
+          .map((x, i) => `od ${pl(x.planOd).slice(0, 5)}: ${w[i]}`)
+          .join("; ")
+      : (w[0] ?? f(o.konf[pole]));
+  };
+  const dniTxt = (d) => d.map((x) => DNI_TYG[x]).join(", ");
   const pule = [...PULE, NIEPRZYPISANE].filter(
     (p) => p !== NIEPRZYPISANE || rozl.sumy.pule[p],
   );
@@ -3480,7 +3663,7 @@ function arkuszeRozliczenia(rozl) {
     ...rozl.osoby.map((o) => [
       o.wyswietlana,
       o.konf.pensum,
-      o.konf.maks,
+      wgPlanow(o, "maks"),
       o.suma,
       o.doWyplaty,
       o.dorazne,
@@ -3526,6 +3709,8 @@ function arkuszeRozliczenia(rozl) {
     [
       "Nauczyciel",
       "Tydzień od",
+      "Plan lekcji od",
+      "Dni pracy",
       "Dni odliczone (art. 35 ust. 3f)",
       "Pensum po odliczeniach",
       "Zrealizowane i zaliczone",
@@ -3539,6 +3724,8 @@ function arkuszeRozliczenia(rozl) {
       tygodnie.push([
         o.wyswietlana,
         pl(t.poniedzialek),
+        t.planOd ? pl(t.planOd) : "",
+        dniTxt(t.dniPracy ?? o.konf.dniPracy),
         t.dni
           .filter((d) => d.odliczenie)
           .map(
@@ -3583,8 +3770,8 @@ function arkuszeRozliczenia(rozl) {
     ...rozl.osoby.map((o) => [
       o.wyswietlana,
       o.konf.pensum,
-      o.konf.maks,
-      o.konf.dniPracy.map((d) => DNI_TYG[d]).join(", "),
+      wgPlanow(o, "maks"),
+      wgPlanow(o, "dniPracy", dniTxt),
       o.konf.tryb,
       o.konf.dzienne
         ? [1, 2, 3, 4, 5].map((d) => o.konf.dzienne[d] ?? 0).join(" / ")
@@ -3608,7 +3795,7 @@ function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Tygodnie",
       wiersze: tygodnie,
-      opcje: { szerokosci: [30, 12, 60, 14, 14, 12, 10, 14] },
+      opcje: { szerokosci: [30, 12, 12, 18, 60, 14, 14, 12, 10, 14] },
     },
     {
       nazwa: "Doraźne — lista",
@@ -3618,7 +3805,7 @@ function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Konfiguracja",
       wiersze: konfiguracja,
-      opcje: { szerokosci: [30, 8, 10, 18, 8, 20, 12, 12, 40] },
+      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 40] },
     },
   ];
 }
@@ -3628,7 +3815,7 @@ return { zapiszXlsx, WIDOKI, arkuszeRaportu, nazwaMiesiaca, arkuszeRozliczenia }
 // src/lib/godziny/konfiguracja.mjs
 const __m11 = (() => {
 const { personKey, guessPerson } = __m4;
-const { r2, rozliczMiesiac, pensumNaDzien } = __m9;
+const { r2, rozliczMiesiac, pensumNaDzien, planyMiesiaca, planTygodnia, profilWPlanie, tygodnieMiesiaca } = __m9;
 const { dzienTygodnia } = __m8;
 // Konfiguracja nauczycieli do rozliczenia (pensum, przydział godzin
 // ponadwymiarowych, dni pracy, uśrednienie, podział na rozdziały) odtworzona
@@ -3721,13 +3908,14 @@ const najczestsza = (xs) => {
 };
 
 /** Dni pracy: 5 albo dni z lekcjami w planie — wariant zgodny z pensum tygodni w arkuszu. */
-function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami }) {
+function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami, tygodnie }) {
   const zLekcjami = dniZLekcjami ?? [];
   const warianty = [[1, 2, 3, 4, 5]];
   if (zLekcjami.length && zLekcjami.length < 5) warianty.push(zLekcjami);
   const ocena = (dniPracy) => {
     const m = rozliczMiesiac({ ...n, dniPracy }, { miesiac, kalendarz });
     return m.tygodnie.filter((t, i) => {
+      if (tygodnie && !tygodnie.has(i)) return false;
       const p = o.tygodnie[i]?.pensum;
       if (typeof p !== "number") return false;
       const k = (t.pensum - p) / pensumNaDzien({ ...n, dniPracy });
@@ -3740,9 +3928,14 @@ function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami }) {
 /**
  * Skoroszyt PLANOWE (albo ROZLICZONE) → {konfiguracja: {klucz: konf}, nierozpoznane, miesiac}.
  *  nazwy     — nazwiska z planu lekcji („Imię Nazwisko”), do dopasowania kluczy,
- *  dniLekcji — (nazwa z planu) → dni tygodnia z lekcjami.
+ *  dniLekcji — (nazwa z planu) → dni tygodnia z lekcjami,
+ *  plany     — plany lekcji: przy zmianie planu w miesiącu przydział (MAKS.
+ *              PONADWYM.) i dni pracy osobno dla tygodni każdego planu (wgPlanu).
  */
-function konfiguracjaZArkusza(arkusze, { nazwy = [], dniLekcji } = {}) {
+function konfiguracjaZArkusza(
+  arkusze,
+  { nazwy = [], dniLekcji, plany = [] } = {},
+) {
   const wiersze = arkusze["godziny rozliczone"] ?? arkusze["godziny planowe"];
   if (!wiersze)
     throw Error(
@@ -3824,6 +4017,34 @@ function konfiguracjaZArkusza(arkusze, { nazwy = [], dniLekcji } = {}) {
         kalendarz,
         dniZLekcjami: zPlanu && dniLekcji ? dniLekcji(zPlanu) : null,
       });
+    // Tygodnie arkusza według planu lekcji, który w nich obowiązywał.
+    const pm = planyMiesiaca(plany, miesiac);
+    if (pm.length && zPlanu) {
+      const indeksy = new Map();
+      tygodnieMiesiaca(miesiac).forEach((pn, i) => {
+        const p = planTygodnia(pm, pn, miesiac).plan;
+        if (p) indeksy.set(p, [...(indeksy.get(p) ?? []), i]);
+      });
+      n.wgPlanu = {};
+      for (const [p, idx] of indeksy) {
+        const e = {
+          maks: najczestsza(idx.map((i) => o.tygodnie[i]?.maks)) ?? n.maks,
+          dniPracy: n.dniPracy,
+        };
+        if (tryb === "tematy")
+          e.dniPracy = wybierzDniPracy(
+            o,
+            { ...n, maks: e.maks },
+            {
+              miesiac,
+              kalendarz,
+              dniZLekcjami: profilWPlanie(p, zPlanu).dni,
+              tygodnie: new Set(idx),
+            },
+          );
+        n.wgPlanu[p.od] = e;
+      }
+    }
     if (/zniżka/i.test(o.naglowek)) n.uwagi = "zniżka — kadra kierownicza";
     konfiguracja[klucz] = n;
   }
@@ -3880,7 +4101,7 @@ const { czytajSkoroszyt, RODZAJE } = __m5;
 const { policz, poniedzialek, dodajDni, LICZONE, STATUSY, nazwaWyswietlana } = __m8;
 const { personKey } = __m4;
 const { arkuszeRaportu, arkuszeRozliczenia, nazwaMiesiaca, zapiszXlsx, WIDOKI } = __m10;
-const { rozliczOkres, konfiguracjaDomyslna, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
+const { rozliczOkres, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, planyMiesiaca, profilWPlanie, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
 const { konfiguracjaZArkusza, plikKonfiguracji, czytajPlikKonfiguracji } = __m11;
 const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Interfejs generatora godzin (public/raport/generator-godzin.html). Wszystko
@@ -3937,6 +4158,8 @@ const stan = {
   rozl: null,
   pula: "",
   karta: null,
+  // Plan lekcji, dla którego lista pokazuje dni pracy i przydział (od).
+  planListy: null,
 };
 const WYPLATA = {
   nazwa: "Do wypłaty",
@@ -4026,7 +4249,11 @@ function wczytajPlanowe(sheets, nazwa) {
     [...new Set((plan?.n[osoba] ?? []).map((l) => l[0]))]
       .filter((d) => d >= 1 && d <= 5)
       .sort();
-  const k = konfiguracjaZArkusza(sheets, { nazwy, dniLekcji });
+  const k = konfiguracjaZArkusza(sheets, {
+    nazwy,
+    dniLekcji,
+    plany: stan.plany,
+  });
   for (const [kl, v] of Object.entries(k.konfiguracja))
     stan.konfiguracja[kl] = { ...v, zrodlo: "PLANOWE" };
   zapamietaj();
@@ -4062,14 +4289,24 @@ const RODZAJE_ROZL = {
 const miesiacListy = () =>
   stan.rozl?.miesiac ?? ($("od").value || new Date().toISOString()).slice(0, 7);
 
-/** Osoby na liście: z planu obowiązującego w miesiącu, z wyniku i z zapamiętanej listy. */
+/** Plany lekcji miesiąca listy i plan wybrany na liście. */
+function planyListy() {
+  const pm = planyMiesiaca(stan.plany, miesiacListy());
+  return pm.length ? pm : stan.plany.slice(-1);
+}
+function planListy() {
+  const pm = planyListy();
+  return pm.find((p) => p.od === stan.planListy) ?? pm.at(-1) ?? null;
+}
+
+/** Osoby na liście: z planów obowiązujących w miesiącu, z wyniku i z zapamiętanej listy. */
 function osobyListy() {
-  const m = miesiacListy();
-  const plan =
-    stan.plany
-      .filter((p) => p.od <= `${m}-31` && (!p.do || p.do >= `${m}-01`))
-      .at(-1) ?? stan.plany.at(-1);
+  const plan = planListy();
   const mapa = new Map();
+  for (const p of planyListy())
+    for (const nazwa of Object.keys(p.n))
+      if (!mapa.has(personKey(nazwa)))
+        mapa.set(personKey(nazwa), { nazwa, lekcje: [] });
   for (const nazwa of Object.keys(plan?.n ?? {}))
     mapa.set(personKey(nazwa), { nazwa, lekcje: plan.n[nazwa] });
   for (const n of stan.wynik?.nauczyciele ?? [])
@@ -4091,10 +4328,47 @@ function konfOsoby(o) {
     konfiguracjaDomyslna(o.nazwa, stan.plany, miesiacListy())
   );
 }
+/** Konfiguracja osoby w planie wybranym na liście (dni pracy i przydział tego planu). */
+function konfListy(o) {
+  return konfiguracjaWPlanie(konfOsoby(o), {
+    nazwa: o.nazwa,
+    plany: stan.plany,
+    plan: planListy(),
+  });
+}
+/** Powód, dla którego wiersz listy jest do sprawdzenia (null — sprawdzony). */
+function niesprawdzona(o) {
+  const z = stan.konfiguracja[o.klucz];
+  if (!z) return "nie ustawiono";
+  const k = konfListy(o);
+  if (k.doSprawdzenia) return k.doSprawdzenia;
+  return ostrzezenieZmianyPlanu(z, o.nazwa, planyListy());
+}
+const pd = (d) => d.split("-").reverse().join(".").slice(0, 5);
+function rysujPlanyListy() {
+  const pm = planyListy();
+  const el = $("konf-plany");
+  el.classList.toggle("hidden", pm.length < 2);
+  if (pm.length < 2) return;
+  const wyb = planListy();
+  el.innerHTML = `<div class="hint">W tym miesiącu obowiązują ${pm.length} plany lekcji — dni pracy i przydział ustaw <b>dla każdego planu</b> (pensum i rodzaj rozliczenia są wspólne):</div><div class="seg" style="margin-top:4px">${pm
+    .map(
+      (p) =>
+        `<button class="btn${p === wyb ? " pri" : ""}" data-plan="${esc(p.od)}">plan od ${pd(p.od)}${p.do ? ` do ${pd(p.do)}` : ""}</button>`,
+    )
+    .join(" ")}</div>`;
+}
+$("konf-plany").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-plan]");
+  if (!b) return;
+  stan.planListy = b.dataset.plan;
+  rysujListe();
+});
 
 function wierszListy(o) {
-  const k = konfOsoby(o);
-  const spr = Boolean(stan.konfiguracja[o.klucz]);
+  const k = konfListy(o);
+  const powod = niesprawdzona(o);
+  const spr = !powod;
   const ind = (l) =>
     String(l[2])
       .split(";")
@@ -4105,8 +4379,8 @@ function wierszListy(o) {
   );
   const godz = new Set(wPlanie.map((l) => `${l[0]}|${l[1]}`)).size;
   const n = k.dniPracy.length;
-  return `<tr data-k="${esc(o.klucz)}" class="${spr ? "" : "nies"}">
-    <td>${esc(o.wyswietlana)}${k.zrodlo === "PLANOWE" ? ' <span class="tag" title="z arkusza PLANOWE">P</span>' : ""}</td>
+  return `<tr data-k="${esc(o.klucz)}" class="${spr ? "" : "nies"}"${spr || powod === "nie ustawiono" ? "" : ` title="${esc(powod)}"`}>
+    <td>${esc(o.wyswietlana)}${k.zrodlo === "PLANOWE" ? ' <span class="tag" title="z arkusza PLANOWE">P</span>' : ""}${spr || powod === "nie ustawiono" ? "" : ' <span class="tag" title="zmiana planu lekcji — sprawdź">!</span>'}</td>
     <td class="hint">${dniPlanu.length ? `${dniPlanu.map((d) => DNI_LISTY[d]).join(" ")} · ${godz} h` : "brak w planie"}</td>
     <td style="white-space:nowrap">${[1, 2, 3, 4, 5].map((d) => `<label title="${DNI_LISTY[d]}"><input type="checkbox" data-f="dzien" data-d="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_LISTY[d]}</label>`).join(" ")}<br><button class="btn mini" data-f="piec">5 dni</button> <button class="btn mini" data-f="zplanu"${dniPlanu.length ? "" : " disabled"}>jak w planie</button></td>
     <td class="dzielnik" title="pensum maleje o tyle za każdy dzień odliczany">1/${n}</td>
@@ -4123,11 +4397,12 @@ function wierszListy(o) {
 }
 
 function rysujListe() {
+  rysujPlanyListy();
   const osoby = osobyListy();
-  const nies = osoby.filter((o) => !stan.konfiguracja[o.klucz]);
+  const nies = osoby.filter((o) => niesprawdzona(o));
   $("konf-brak").classList.toggle("hidden", !nies.length);
   $("konf-brak").innerHTML = nies.length
-    ? `<b>Do sprawdzenia: ${nies.length} ${nies.length === 1 ? "osoba" : "osób"}</b> (wiersze na żółto) — ustaw dni pracy, pensum i przydział albo zaznacz „sprawdzone”, jeśli wartości z planu są dobre.`
+    ? `<b>Do sprawdzenia: ${nies.length} ${nies.length === 1 ? "osoba" : "osób"}</b> (wiersze na żółto${planyListy().length > 1 ? `, plan od ${pd(planListy().od)}` : ""}) — ustaw dni pracy, pensum i przydział albo zaznacz „sprawdzone”, jeśli wartości z planu są dobre.`
     : "";
   const lista = $("konf-tylko").checked ? nies : osoby;
   $("konf-lista").innerHTML =
@@ -4140,11 +4415,23 @@ function zmianaListy(tr, pole, el) {
   const klucz = tr.dataset.k;
   const o = osobyListy().find((x) => x.klucz === klucz);
   if (!o) return;
+  const plan = planListy();
   if (pole === "spr" && !el.checked) {
-    delete stan.konfiguracja[klucz];
+    const z = stan.konfiguracja[klucz];
+    if (z?.wgPlanu && plan) delete z.wgPlanu[plan.od];
+    if (!z?.wgPlanu || !Object.keys(z.wgPlanu).length)
+      delete stan.konfiguracja[klucz];
   } else {
-    const k = { ...konfOsoby(o), nazwa: o.nazwa };
+    const baza = konfOsoby(o);
+    const k = {
+      ...konfListy(o),
+      nazwa: o.nazwa,
+      // Ustawienia innych planów: tylko te zapisane (domyślne liczą się na nowo).
+      wgPlanu: stan.konfiguracja[klucz] ? { ...(baza.wgPlanu ?? {}) } : {},
+    };
     delete k.domyslna;
+    delete k.planOd;
+    delete k.doSprawdzenia;
     if (k.uwagi?.startsWith("domyślne")) delete k.uwagi;
     const dniPlanu = [
       ...new Set(o.lekcje.map((l) => l[0]).filter((d) => d >= 1 && d <= 5)),
@@ -4164,6 +4451,8 @@ function zmianaListy(tr, pole, el) {
     if (pole === "pensum" || pole === "maks")
       k[pole] = Number(String(el.value).replace(",", ".")) || 0;
     if (pole === "tryb") k.tryb = el.value;
+    if (plan) k.wgPlanu[plan.od] = { dniPracy: k.dniPracy, maks: k.maks };
+    else delete k.wgPlanu;
     stan.konfiguracja[klucz] = k;
   }
   stan.konfZrodla = [...new Set([...stan.konfZrodla, "ustawiona na liście"])];
@@ -4175,7 +4464,7 @@ function zmianaListy(tr, pole, el) {
   konfTekst();
   if (stan.wynik) rysuj();
   // Licznik niesprawdzonych bez przerysowania tabeli (zachowuje miejsce kursora).
-  const nies = osobyListy().filter((x) => !stan.konfiguracja[x.klucz]).length;
+  const nies = osobyListy().filter((x) => niesprawdzona(x)).length;
   $("konf-brak").classList.toggle("hidden", !nies);
   if (nies)
     $("konf-brak").querySelector("b").textContent =
@@ -4313,6 +4602,8 @@ function przelicz() {
     doD = $("do").value;
   if (!stan.pliki.length || !od || !doD || od > doD) {
     $("wynik").classList.add("hidden");
+    // Lista nauczycieli i tak pokazuje plany wybranego miesiąca.
+    konfInfo();
     return;
   }
   try {
@@ -4359,6 +4650,13 @@ function rysuj() {
   if (wyplata && stan.rozl) {
     const dom = stan.rozl.osoby.filter((o) => o.konf.domyslna).length;
     const pom = stan.rozl.pominieci;
+    const R = stan.rozl;
+    const zmPl = R.osoby.filter((o) => o.planDoSprawdzenia).length;
+    if (R.plany.length > 1)
+      $("ostrzezenia").insertAdjacentHTML(
+        "beforeend",
+        `<div class="warn"><b>W miesiącu obowiązują ${R.plany.length} plany lekcji</b> (${R.plany.map((p) => `od ${pl(p.od)}`).join(", ")}) — każdy tydzień rozliczono z dniami pracy i przydziałem planu, który w nim obowiązywał (kolumna „Przydz.” pokazuje oba).${R.zmianyWTygodniu.length ? ` Plan zmienia się w środku tygodnia: ${R.zmianyWTygodniu.map((z) => `tydzień od ${pl(z.poniedzialek)} rozliczono według planu od ${pl(z.planOd)}`).join("; ")} — sprawdź te tygodnie.` : ""}${zmPl ? `<br><b>${zmPl} ${zmPl === 1 ? "osoba ma" : "osób ma"} niesprawdzone ustawienia dla jednego z planów</b> (znacznik „!”) — wybierz plan na liście w sekcji 4 i sprawdź dni pracy i przydział.` : ""}</div>`,
+      );
     if (dom || pom.length)
       $("ostrzezenia").insertAdjacentHTML(
         "beforeend",
@@ -4482,11 +4780,14 @@ function rysujWyplate() {
       o.konf.domyslna
         ? '<span class="tag" title="konfiguracja domyślna — sprawdź pensum i przydział">D</span>'
         : "",
+      o.planDoSprawdzenia
+        ? '<span class="tag" title="zmiana planu lekcji — sprawdź dni pracy i przydział dla każdego planu">!</span>'
+        : "",
       o.doDecyzji.length
         ? `<span class="tag" title="dni do decyzji">${o.doDecyzji.length}</span>`
         : "",
     ].join(" ");
-    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td>${fmt(o.konf.maks)}</td>`;
+    h += `<tr><td class="nm c" data-k="${esc(o.klucz)}" style="cursor:pointer" title="${esc(o.wyswietlana)}">${esc(o.wyswietlana)} ${znaczniki}</td><td>${fmt(o.konf.pensum)}</td><td${o.okresy.length > 1 ? ` title="${esc(o.okresy.map((x) => `plan od ${pl(x.planOd)}: przydział ${fmt(x.maks)}, dni ${x.dniPracy.map((d) => DNI_LISTY[d]).join(" ")}`).join("; "))}"` : ""}>${przydzialy(o)}</td>`;
     for (const t of o.tygodnie) {
       const odl = t.dni.filter(
         (d) => d.odliczenie && d.dzienPracy && d.data.startsWith(R.miesiac),
@@ -4671,6 +4972,14 @@ const TRYBY = {
   staly: "stały plan tygodnia (specjaliści)",
 };
 
+/** Przydział w tabeli: „4” albo „4 → 2”, gdy plany miesiąca mają różne przydziały. */
+function przydzialy(o) {
+  const w = (o.okresy ?? []).map((x) => x.maks);
+  return w.length > 1 && new Set(w).size > 1
+    ? w.map(fmt).join(" → ")
+    : fmt(w[0] ?? o.konf.maks);
+}
+
 /** Karta rozliczenia miesiąca nauczyciela (dialog i wydruk). */
 function kartaHtml(o, { druk = false } = {}) {
   const R = stan.rozl;
@@ -4678,18 +4987,26 @@ function kartaHtml(o, { druk = false } = {}) {
   let h = druk
     ? `<h3>${esc(o.wyswietlana)} — rozliczenie godzin, ${esc(nazwaMiesiaca(R.miesiac))}</h3>`
     : "";
-  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${fmt(k.maks)}</b>pensum / przydział tyg.</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
+  h += `<div class="sum-grid"><div><b>${o.doWyplaty}</b>ponadwymiarowe do wypłaty</div><div><b>${o.dorazne}</b>doraźne zastępstwa</div><div><b>${fmt(o.razem)}</b>razem godzin</div><div><b>${fmt(k.pensum)} / ${przydzialy(o)}</b>pensum / przydział tyg.${o.okresy.length > 1 ? " (wg planów)" : ""}</div>${o.doskonalenieDni ? `<div><b>${o.doskonalenieDni}</b>dni doskonalenia (płatne jak urlop)</div>` : ""}</div>`;
   if (o.uwagi.length)
     h += `<div class="warn"><ul>${o.uwagi.map((u) => `<li>${esc(u)}</li>`).join("")}</ul></div>`;
   // Konfiguracja.
   h += `<h4>Pensum i przydział</h4>`;
   if (druk)
-    h += `<p>Pensum ${fmt(k.pensum)}, przydział godzin ponadwymiarowych ${fmt(k.maks)} tygodniowo, dni pracy: ${k.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / k.dniPracy.length)}), tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
+    h += `<p>Pensum ${fmt(k.pensum)}, ${(o.okresy.length ? o.okresy : [{ maks: k.maks, dniPracy: k.dniPracy }]).map((x) => `${o.okresy.length > 1 ? `plan lekcji od ${pl(x.planOd)}: ` : ""}przydział godzin ponadwymiarowych ${fmt(x.maks)} tygodniowo, dni pracy: ${x.dniPracy.map((d) => DNI_KR[d]).join(", ")} (pensum na dzień ${fmt(k.pensum / x.dniPracy.length)})`).join("; ")}, tryb: ${esc(TRYBY[k.tryb] ?? k.tryb)}${k.od ? `, zatrudnienie od ${pl(k.od)}` : ""}${k.do ? ` do ${pl(k.do)}` : ""}.${k.uwagi ? ` ${esc(k.uwagi)}.` : ""}</p>`;
   else
     h += `<div class="konf" id="konf-form">
       <label>Pensum<input class="s" type="number" step="0.01" min="0" id="kf-pensum" value="${k.pensum}"></label>
-      <label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" id="kf-maks" value="${k.maks}"></label>
-      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span>
+      ${(o.okresy.length
+        ? o.okresy
+        : [{ planOd: "", maks: k.maks, dniPracy: k.dniPracy }]
+      )
+        .map(
+          (x) =>
+            `<span class="okres" data-plan="${esc(x.planOd)}">${o.okresy.length > 1 ? `<b class="hint">plan od ${pl(x.planOd).slice(0, 5)}</b> ` : ""}<label>Przydział ponadwym.<input class="s" type="number" step="0.01" min="0" data-om value="${x.maks}"></label>
+      <span class="dni-pracy"><span class="hint">Dni pracy (pensum ÷ liczba dni)</span><br>${[1, 2, 3, 4, 5].map((d) => `<label><input type="checkbox" data-dp="${d}"${x.dniPracy.includes(d) ? " checked" : ""}>${DNI_KR[d]}</label>`).join("")}</span></span>`,
+        )
+        .join("")}
       <label>Tryb<select id="kf-tryb">${Object.entries(TRYBY)
         .map(
           ([v, t]) =>
@@ -4706,7 +5023,7 @@ function kartaHtml(o, { druk = false } = {}) {
   for (const t of o.tygodnie) {
     const op = opisTygodnia(t, k);
     const odl = t.dni.filter((d) => d.odliczenie);
-    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}</td><td>${
+    h += `<tr><td>${pl(t.poniedzialek).slice(0, 5)}–${pl(t.dni[4].data).slice(0, 5)}${o.okresy.length > 1 && t.planOd ? `<br><span class="hint">plan od ${pl(t.planOd).slice(0, 5)}</span>` : ""}</td><td>${
       odl
         .map(
           (d) =>
@@ -4823,16 +5140,32 @@ $("dlg-b").addEventListener("click", (e) => {
   if (e.target.id !== "kf-ok" || !stan.karta) return;
   const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
   const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;
-  const dniPracy = [...$("dlg-b").querySelectorAll("[data-dp]")]
-    .filter((x) => x.checked)
-    .map((x) => Number(x.dataset.dp));
-  if (!dniPracy.length) return alert("Zaznacz co najmniej jeden dzień pracy.");
+  const okresy = [...$("dlg-b").querySelectorAll(".okres")].map((el) => ({
+    planOd: el.dataset.plan,
+    maks:
+      Number(String(el.querySelector("[data-om]").value).replace(",", ".")) ||
+      0,
+    dniPracy: [...el.querySelectorAll("[data-dp]")]
+      .filter((x) => x.checked)
+      .map((x) => Number(x.dataset.dp)),
+  }));
+  if (okresy.some((x) => !x.dniPracy.length))
+    return alert("Zaznacz co najmniej jeden dzień pracy.");
   const tryb = $("kf-tryb").value;
+  const wgPlanu = {
+    ...(stan.konfiguracja[stan.karta]?.wgPlanu ?? {}),
+    ...Object.fromEntries(
+      okresy
+        .filter((x) => x.planOd)
+        .map((x) => [x.planOd, { dniPracy: x.dniPracy, maks: x.maks }]),
+    ),
+  };
   stan.konfiguracja[stan.karta] = {
     nazwa: o.nazwa,
     pensum: num("kf-pensum"),
-    maks: num("kf-maks"),
-    dniPracy,
+    maks: okresy.at(-1).maks,
+    dniPracy: okresy.at(-1).dniPracy,
+    ...(Object.keys(wgPlanu).length && { wgPlanu }),
     tryb,
     ...(tryb !== "tematy" && {
       dzienne: Object.fromEntries(

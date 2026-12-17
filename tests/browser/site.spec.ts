@@ -786,3 +786,67 @@ test("Hours generator remembers each teacher's working days in the browser", asy
   expect(await page.locator("#konf-lista tbody tr:not(.nies)").count()).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test("Hours generator list: working days and assignment set per lesson plan when the plan changes mid-month", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  const plany = await page.evaluate(() =>
+    JSON.parse(document.getElementById("plany")!.textContent!),
+  );
+  // Miesiąc, w którym zaczyna się drugi wbudowany plan.
+  const drugi = plany.at(-1);
+  test.skip(
+    plany.length < 2 || drugi.od.slice(8) === "01",
+    "brak zmiany planu w miesiącu",
+  );
+  const miesiac = drugi.od.slice(0, 7);
+  await page.locator("#od").fill(`${miesiac}-01`);
+  await page.locator("#od").dispatchEvent("change");
+  const przyciski = page.locator("#konf-plany [data-plan]");
+  await expect(przyciski).toHaveCount(2);
+  const wPlanie = async () =>
+    Object.fromEntries(
+      await page
+        .locator("#konf-lista tbody tr")
+        .evaluateAll((tr) =>
+          tr.map((t) => [t.getAttribute("data-k"), t.children[1].textContent]),
+        ),
+    );
+  await przyciski.nth(0).click();
+  const a = await wPlanie();
+  await przyciski.nth(1).click();
+  const b = await wPlanie();
+  const klucz = Object.keys(a).find(
+    (k) => b[k] && a[k] !== b[k] && !/brak/.test(a[k]) && !/brak/.test(b[k]),
+  );
+  expect(klucz).toBeTruthy();
+  const wiersz = () => page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  // Ustawione dla starego planu…
+  await przyciski.nth(0).click();
+  await wiersz().locator('[data-f="piec"]').click();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  // …dla nowego planu jest przeniesione, ale do sprawdzenia.
+  await przyciski.nth(1).click();
+  await expect(wiersz()).toHaveClass(/nies/);
+  await expect(wiersz().locator(".tag")).toContainText("!");
+  await wiersz().locator('[data-f="spr"]').check();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  // Oba plany zapamiętane osobno.
+  await page.reload();
+  await page.locator("#od").fill(`${miesiac}-01`);
+  await page.locator("#od").dispatchEvent("change");
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  await przyciski.nth(0).click();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  await expect(wiersz().locator(".dzielnik")).toHaveText("1/5");
+  const zapis = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("generator-godzin:konfiguracja")!),
+  );
+  expect(Object.keys(zapis.konfiguracja[klucz!].wgPlanu).sort()).toEqual(
+    plany.slice(-2).map((p: { od: string }) => p.od),
+  );
+  expect(errors).toEqual([]);
+});

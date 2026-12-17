@@ -300,6 +300,16 @@ export const nazwaMiesiaca = (m) =>
 
 /** Arkusze rozliczenia miesiąca: do wypłaty z pulami, tygodnie, doraźne, konfiguracja. */
 export function arkuszeRozliczenia(rozl) {
+  // Przy zmianie planu w miesiącu: „od 07.09: 4; od 14.12: 2”.
+  const wgPlanow = (o, pole, f = (x) => x) => {
+    const w = (o.okresy ?? []).map((x) => f(x[pole]));
+    return w.length > 1 && new Set(w.map(String)).size > 1
+      ? o.okresy
+          .map((x, i) => `od ${pl(x.planOd).slice(0, 5)}: ${w[i]}`)
+          .join("; ")
+      : (w[0] ?? f(o.konf[pole]));
+  };
+  const dniTxt = (d) => d.map((x) => DNI_TYG[x]).join(", ");
   const pule = [...PULE, NIEPRZYPISANE].filter(
     (p) => p !== NIEPRZYPISANE || rozl.sumy.pule[p],
   );
@@ -324,7 +334,7 @@ export function arkuszeRozliczenia(rozl) {
     ...rozl.osoby.map((o) => [
       o.wyswietlana,
       o.konf.pensum,
-      o.konf.maks,
+      wgPlanow(o, "maks"),
       o.suma,
       o.doWyplaty,
       o.dorazne,
@@ -370,6 +380,8 @@ export function arkuszeRozliczenia(rozl) {
     [
       "Nauczyciel",
       "Tydzień od",
+      "Plan lekcji od",
+      "Dni pracy",
       "Dni odliczone (art. 35 ust. 3f)",
       "Pensum po odliczeniach",
       "Zrealizowane i zaliczone",
@@ -383,6 +395,8 @@ export function arkuszeRozliczenia(rozl) {
       tygodnie.push([
         o.wyswietlana,
         pl(t.poniedzialek),
+        t.planOd ? pl(t.planOd) : "",
+        dniTxt(t.dniPracy ?? o.konf.dniPracy),
         t.dni
           .filter((d) => d.odliczenie)
           .map(
@@ -427,8 +441,8 @@ export function arkuszeRozliczenia(rozl) {
     ...rozl.osoby.map((o) => [
       o.wyswietlana,
       o.konf.pensum,
-      o.konf.maks,
-      o.konf.dniPracy.map((d) => DNI_TYG[d]).join(", "),
+      wgPlanow(o, "maks"),
+      wgPlanow(o, "dniPracy", dniTxt),
       o.konf.tryb,
       o.konf.dzienne
         ? [1, 2, 3, 4, 5].map((d) => o.konf.dzienne[d] ?? 0).join(" / ")
@@ -452,7 +466,7 @@ export function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Tygodnie",
       wiersze: tygodnie,
-      opcje: { szerokosci: [30, 12, 60, 14, 14, 12, 10, 14] },
+      opcje: { szerokosci: [30, 12, 12, 18, 60, 14, 14, 12, 10, 14] },
     },
     {
       nazwa: "Doraźne — lista",
@@ -462,7 +476,7 @@ export function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Konfiguracja",
       wiersze: konfiguracja,
-      opcje: { szerokosci: [30, 8, 10, 18, 8, 20, 12, 12, 40] },
+      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 40] },
     },
   ];
 }

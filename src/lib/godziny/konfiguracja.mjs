@@ -4,7 +4,15 @@
 // Arkusz ma wiersze = dni i bloki tygodniowe, kolumny = nauczyciele (od G).
 // Konfiguracja zostaje na komputerze użytkownika (plik JSON), nie na stronie.
 import { personKey, guessPerson } from "../update/checks.mjs";
-import { r2, rozliczMiesiac, pensumNaDzien } from "./rozliczenie.mjs";
+import {
+  r2,
+  rozliczMiesiac,
+  pensumNaDzien,
+  planyMiesiaca,
+  planTygodnia,
+  profilWPlanie,
+  tygodnieMiesiaca,
+} from "./rozliczenie.mjs";
 import { dzienTygodnia } from "./silnik.mjs";
 
 const liczba = (v) =>
@@ -89,13 +97,14 @@ const najczestsza = (xs) => {
 };
 
 /** Dni pracy: 5 albo dni z lekcjami w planie — wariant zgodny z pensum tygodni w arkuszu. */
-function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami }) {
+function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami, tygodnie }) {
   const zLekcjami = dniZLekcjami ?? [];
   const warianty = [[1, 2, 3, 4, 5]];
   if (zLekcjami.length && zLekcjami.length < 5) warianty.push(zLekcjami);
   const ocena = (dniPracy) => {
     const m = rozliczMiesiac({ ...n, dniPracy }, { miesiac, kalendarz });
     return m.tygodnie.filter((t, i) => {
+      if (tygodnie && !tygodnie.has(i)) return false;
       const p = o.tygodnie[i]?.pensum;
       if (typeof p !== "number") return false;
       const k = (t.pensum - p) / pensumNaDzien({ ...n, dniPracy });
@@ -108,9 +117,14 @@ function wybierzDniPracy(o, n, { miesiac, kalendarz, dniZLekcjami }) {
 /**
  * Skoroszyt PLANOWE (albo ROZLICZONE) → {konfiguracja: {klucz: konf}, nierozpoznane, miesiac}.
  *  nazwy     — nazwiska z planu lekcji („Imię Nazwisko”), do dopasowania kluczy,
- *  dniLekcji — (nazwa z planu) → dni tygodnia z lekcjami.
+ *  dniLekcji — (nazwa z planu) → dni tygodnia z lekcjami,
+ *  plany     — plany lekcji: przy zmianie planu w miesiącu przydział (MAKS.
+ *              PONADWYM.) i dni pracy osobno dla tygodni każdego planu (wgPlanu).
  */
-export function konfiguracjaZArkusza(arkusze, { nazwy = [], dniLekcji } = {}) {
+export function konfiguracjaZArkusza(
+  arkusze,
+  { nazwy = [], dniLekcji, plany = [] } = {},
+) {
   const wiersze = arkusze["godziny rozliczone"] ?? arkusze["godziny planowe"];
   if (!wiersze)
     throw Error(
@@ -192,6 +206,34 @@ export function konfiguracjaZArkusza(arkusze, { nazwy = [], dniLekcji } = {}) {
         kalendarz,
         dniZLekcjami: zPlanu && dniLekcji ? dniLekcji(zPlanu) : null,
       });
+    // Tygodnie arkusza według planu lekcji, który w nich obowiązywał.
+    const pm = planyMiesiaca(plany, miesiac);
+    if (pm.length && zPlanu) {
+      const indeksy = new Map();
+      tygodnieMiesiaca(miesiac).forEach((pn, i) => {
+        const p = planTygodnia(pm, pn, miesiac).plan;
+        if (p) indeksy.set(p, [...(indeksy.get(p) ?? []), i]);
+      });
+      n.wgPlanu = {};
+      for (const [p, idx] of indeksy) {
+        const e = {
+          maks: najczestsza(idx.map((i) => o.tygodnie[i]?.maks)) ?? n.maks,
+          dniPracy: n.dniPracy,
+        };
+        if (tryb === "tematy")
+          e.dniPracy = wybierzDniPracy(
+            o,
+            { ...n, maks: e.maks },
+            {
+              miesiac,
+              kalendarz,
+              dniZLekcjami: profilWPlanie(p, zPlanu).dni,
+              tygodnie: new Set(idx),
+            },
+          );
+        n.wgPlanu[p.od] = e;
+      }
+    }
     if (/zniżka/i.test(o.naglowek)) n.uwagi = "zniżka — kadra kierownicza";
     konfiguracja[klucz] = n;
   }
