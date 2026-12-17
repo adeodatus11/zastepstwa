@@ -83,6 +83,10 @@ table.k th{text-align:left;background:#eef1f6;padding:4px 6px}
 table.k td{padding:3px 6px;border-top:1px solid #eef0f3}
 table.k input,table.k select,.konf input,.konf select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
 table.k input.s{width:64px}
+table.k th{position:sticky;top:0;z-index:1}
+table.k tr.nies td{background:#fff8e8}
+table.k td.dzielnik{font-weight:700;white-space:nowrap}
+table.k .mini{font-size:12px;padding:2px 6px}
 .konf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;font-size:13px}
 .konf label{display:grid;gap:2px;color:var(--mute)}
 .konf input.s{width:70px}
@@ -147,9 +151,11 @@ table.k input.s{width:64px}
 
   <div class="card" id="k4">
     <h2><span class="n">4</span>Pensum i przydział (do rozliczenia miesiąca)</h2>
-    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje pensum i przydzielonych godzin ponadwymiarowych każdego nauczyciela. Wgraj w sekcji 1 <b>arkusz PLANOWE</b> (zakładki „godziny planowe” i „planowe rozl. wg rozdziałów”) albo zapisany wcześniej <b>plik konfiguracji JSON</b>. Bez nich generator przyjmuje pensum 18 i przydział z planu lekcji (oznaczone „domyślne — sprawdź”). Wartości poprawisz w karcie nauczyciela; konfiguracja zostaje tylko na tym komputerze, w pliku, który zapiszesz.</p>
+    <p class="hint" style="margin-top:0">Widok „Do wypłaty” potrzebuje dla każdego nauczyciela pensum, przydziału godzin ponadwymiarowych i <b>dni pracy w tygodniu</b> — od ich liczby zależy, o ile maleje pensum za dzień wolny lub nieobecność (5 dni → 1/5, czterodniowy tydzień → 1/4, 3 dni → 1/3). Ustaw je na liście poniżej albo wgraj w sekcji 1 <b>arkusz PLANOWE</b>. Lista jest <b>zapamiętywana w tej przeglądarce</b> — przy następnym raporcie generator zapyta tylko o osoby jeszcze niesprawdzone. Plik JSON przenosi listę na inny komputer.</p>
     <p class="hint" id="konf-info"></p>
-    <div class="row"><button class="btn" id="konf-zapisz">Zapisz konfigurację (JSON)</button></div>
+    <div class="warn hidden" id="konf-brak"></div>
+    <div class="row" style="margin:8px 0"><button class="btn" id="konf-zapisz">Zapisz listę do pliku (JSON)</button><button class="btn" id="konf-wyczysc">Wyczyść zapamiętaną listę</button><label class="hint"><input type="checkbox" id="konf-tylko"> tylko niesprawdzone</label></div>
+    <div class="tw" style="max-height:60vh"><table class="k" id="konf-lista"></table></div>
   </div>
   </div>
 
@@ -2713,8 +2719,9 @@ const POWODY_ODLICZENIA = {
  *  dniPracy — dni tygodnia (1 = pn … 5 = pt), na które rozkłada się pensum:
  *             5 dni, 4 przy czterodniowym tygodniu, u dyrekcji dni z lekcjami,
  *  maks     — przydzielone godziny ponadwymiarowe w tygodniu (górny limit),
- *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione)
- *             albo "staly" (stały tygodniowy plan, np. specjaliści),
+ *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione),
+ *             "staly" (stały tygodniowy plan, np. specjaliści) albo "pomin"
+ *             (rozliczana inaczej — poza widokiem do wypłaty),
  *  dzienne  — przy trybie "srednia" i "staly": godziny w danym dniu tygodnia,
  *  od, do   — okres zatrudnienia (opcjonalnie).
  */
@@ -2912,8 +2919,14 @@ function rozliczOkres({
   if (!miesiac) return null;
   const wolne = kalendarz.wolne ?? {};
   const osoby = [];
+  const pominieci = [];
   for (const n of wynik.nauczyciele) {
     const zapisana = konfiguracja[n.klucz];
+    // „Inne rozliczenie” (np. dyrekcja, osoby rozliczane osobno) — poza widokiem do wypłaty.
+    if (zapisana?.tryb === "pomin") {
+      pominieci.push(n.wyswietlana);
+      continue;
+    }
     const konf = zapisana ?? konfiguracjaDomyslna(n.nazwa, plany, miesiac);
     const dec = decyzje[n.klucz] ?? {};
     const realizacja = {};
@@ -3080,7 +3093,7 @@ function rozliczOkres({
       s.razem = r2(s.razem + x.razem);
     }
   }
-  return { miesiac, osoby, sumy };
+  return { miesiac, osoby, sumy, pominieci };
 }
 
 /** Wiersz rachunku tygodnia do wyświetlenia: „18 − 1 × 18/5 = 14,4”. */
@@ -3839,14 +3852,16 @@ const __m12 = (() => {
 const { readWorkbook } = __m1;
 const { planZXml, xmlText } = __m2;
 const { czytajSkoroszyt, RODZAJE } = __m5;
-const { policz, poniedzialek, dodajDni, LICZONE, STATUSY } = __m8;
+const { policz, poniedzialek, dodajDni, LICZONE, STATUSY, nazwaWyswietlana } = __m8;
+const { personKey } = __m4;
 const { arkuszeRaportu, arkuszeRozliczenia, nazwaMiesiaca, zapiszXlsx, WIDOKI } = __m10;
-const { rozliczOkres, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
+const { rozliczOkres, konfiguracjaDomyslna, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
 const { konfiguracjaZArkusza, plikKonfiguracji, czytajPlikKonfiguracji } = __m11;
 const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Interfejs generatora godzin (public/raport/generator-godzin.html). Wszystko
 // dzieje się w tej karcie przeglądarki: pliki z dziennika są czytane lokalnie,
 // strona nie ma dostępu do sieci (CSP), wyniki nie są nigdzie zapisywane.
+
 
 
 
@@ -3904,6 +3919,28 @@ const WYPLATA = {
 };
 const fmt = (x) => String(r2(x)).replace(".", ",");
 
+// Lista nauczycieli (pensum, przydział, dni pracy, rodzaj rozliczenia) i decyzje
+// dni są zapamiętywane w tej przeglądarce, żeby nie ustawiać ich co miesiąc.
+const PAMIEC = "generator-godzin:konfiguracja";
+function zapamietaj() {
+  try {
+    localStorage.setItem(
+      PAMIEC,
+      plikKonfiguracji(stan.konfiguracja, stan.decyzje),
+    );
+  } catch {}
+}
+try {
+  const t = localStorage.getItem(PAMIEC);
+  if (t) {
+    const k = czytajPlikKonfiguracji(t);
+    stan.konfiguracja = k.konfiguracja;
+    stan.decyzje = k.decyzje;
+    if (Object.keys(k.konfiguracja).length)
+      stan.konfZrodla.push("zapamiętana w tej przeglądarce");
+  }
+} catch {}
+
 function planInfo() {
   $("plan-info").innerHTML =
     stan.plany
@@ -3937,6 +3974,7 @@ async function wczytaj(files) {
         for (const [kl, d] of Object.entries(k.decyzje))
           stan.decyzje[kl] = { ...stan.decyzje[kl], ...d };
         stan.konfZrodla.push(`plik ${f.name}`);
+        zapamietaj();
         continue;
       }
       const { sheets } = await readWorkbook(buf, DOMParser);
@@ -3964,7 +4002,9 @@ function wczytajPlanowe(sheets, nazwa) {
       .filter((d) => d >= 1 && d <= 5)
       .sort();
   const k = konfiguracjaZArkusza(sheets, { nazwy, dniLekcji });
-  Object.assign(stan.konfiguracja, k.konfiguracja);
+  for (const [kl, v] of Object.entries(k.konfiguracja))
+    stan.konfiguracja[kl] = { ...v, zrodlo: "PLANOWE" };
+  zapamietaj();
   stan.konfZrodla.push(
     `arkusz ${nazwa} (${nazwaMiesiaca(k.miesiac)}, ${Object.keys(k.konfiguracja).length} osób)`,
   );
@@ -3975,13 +4015,174 @@ function wczytajPlanowe(sheets, nazwa) {
     );
 }
 
-function konfInfo() {
+function konfTekst() {
   const n = Object.keys(stan.konfiguracja).length;
-  const dom = stan.rozl?.osoby.filter((o) => o.konf.domyslna).length ?? 0;
   $("konf-info").innerHTML = n
-    ? `Konfiguracja: ${n} osób — ${stan.konfZrodla.map(esc).join("; ") || "wpisana w generatorze"}.${dom ? ` Domyślne (do sprawdzenia): ${dom}.` : ""}`
-    : "Brak wgranej konfiguracji — rozliczenie użyje wartości domyślnych z planu lekcji.";
+    ? `Lista: ${n} sprawdzonych osób — ${[...new Set(stan.konfZrodla)].map(esc).join("; ") || "ustawiona w generatorze"}.`
+    : "Lista jeszcze nie jest ustawiona — rozliczenie użyje wartości domyślnych z planu lekcji (pensum 18).";
 }
+function konfInfo() {
+  konfTekst();
+  rysujListe();
+}
+
+// --- Lista nauczycieli -------------------------------------------------------
+const DNI_LISTY = ["", "pn", "wt", "śr", "cz", "pt"];
+const RODZAJE_ROZL = {
+  tematy: "normalne",
+  srednia: "pensum uśrednione",
+  staly: "stały plan (specjaliści)",
+  pomin: "inne — pomiń w wypłacie",
+};
+const miesiacListy = () =>
+  stan.rozl?.miesiac ?? ($("od").value || new Date().toISOString()).slice(0, 7);
+
+/** Osoby na liście: z planu obowiązującego w miesiącu, z wyniku i z zapamiętanej listy. */
+function osobyListy() {
+  const m = miesiacListy();
+  const plan =
+    stan.plany
+      .filter((p) => p.od <= `${m}-31` && (!p.do || p.do >= `${m}-01`))
+      .at(-1) ?? stan.plany.at(-1);
+  const mapa = new Map();
+  for (const nazwa of Object.keys(plan?.n ?? {}))
+    mapa.set(personKey(nazwa), { nazwa, lekcje: plan.n[nazwa] });
+  for (const n of stan.wynik?.nauczyciele ?? [])
+    if (!mapa.has(n.klucz)) mapa.set(n.klucz, { nazwa: n.nazwa, lekcje: [] });
+  for (const [k, v] of Object.entries(stan.konfiguracja))
+    if (!mapa.has(k) && v.nazwa) mapa.set(k, { nazwa: v.nazwa, lekcje: [] });
+  return [...mapa]
+    .map(([klucz, o]) => ({
+      klucz,
+      ...o,
+      wyswietlana: nazwaWyswietlana(o.nazwa),
+    }))
+    .sort((a, b) => a.wyswietlana.localeCompare(b.wyswietlana, "pl"));
+}
+
+function konfOsoby(o) {
+  return (
+    stan.konfiguracja[o.klucz] ??
+    konfiguracjaDomyslna(o.nazwa, stan.plany, miesiacListy())
+  );
+}
+
+function wierszListy(o) {
+  const k = konfOsoby(o);
+  const spr = Boolean(stan.konfiguracja[o.klucz]);
+  const ind = (l) =>
+    String(l[2])
+      .split(";")
+      .every((u) => u.split("|")[0] === "IND");
+  const wPlanie = o.lekcje.filter((l) => !ind(l));
+  const dniPlanu = [1, 2, 3, 4, 5].filter((d) =>
+    wPlanie.some((l) => l[0] === d),
+  );
+  const godz = new Set(wPlanie.map((l) => `${l[0]}|${l[1]}`)).size;
+  const n = k.dniPracy.length;
+  return `<tr data-k="${esc(o.klucz)}" class="${spr ? "" : "nies"}">
+    <td>${esc(o.wyswietlana)}${k.zrodlo === "PLANOWE" ? ' <span class="tag" title="z arkusza PLANOWE">P</span>' : ""}</td>
+    <td class="hint">${dniPlanu.length ? `${dniPlanu.map((d) => DNI_LISTY[d]).join(" ")} · ${godz} h` : "brak w planie"}</td>
+    <td style="white-space:nowrap">${[1, 2, 3, 4, 5].map((d) => `<label title="${DNI_LISTY[d]}"><input type="checkbox" data-f="dzien" data-d="${d}"${k.dniPracy.includes(d) ? " checked" : ""}>${DNI_LISTY[d]}</label>`).join(" ")}<br><button class="btn mini" data-f="piec">5 dni</button> <button class="btn mini" data-f="zplanu"${dniPlanu.length ? "" : " disabled"}>jak w planie</button></td>
+    <td class="dzielnik" title="pensum maleje o tyle za każdy dzień odliczany">1/${n}</td>
+    <td><input class="s" type="number" step="0.01" min="0" data-f="pensum" value="${k.pensum}"></td>
+    <td><input class="s" type="number" step="0.01" min="0" data-f="maks" value="${k.maks}"></td>
+    <td><select data-f="tryb">${Object.entries(RODZAJE_ROZL)
+      .map(
+        ([v, t]) =>
+          `<option value="${v}"${v === k.tryb ? " selected" : ""}>${t}</option>`,
+      )
+      .join("")}</select></td>
+    <td style="text-align:center"><input type="checkbox" data-f="spr" title="sprawdzone — zapamiętaj"${spr ? " checked" : ""}></td>
+  </tr>`;
+}
+
+function rysujListe() {
+  const osoby = osobyListy();
+  const nies = osoby.filter((o) => !stan.konfiguracja[o.klucz]);
+  $("konf-brak").classList.toggle("hidden", !nies.length);
+  $("konf-brak").innerHTML = nies.length
+    ? `<b>Do sprawdzenia: ${nies.length} ${nies.length === 1 ? "osoba" : "osób"}</b> (wiersze na żółto) — ustaw dni pracy, pensum i przydział albo zaznacz „sprawdzone”, jeśli wartości z planu są dobre.`
+    : "";
+  const lista = $("konf-tylko").checked ? nies : osoby;
+  $("konf-lista").innerHTML =
+    `<thead><tr><th>Nauczyciel</th><th>W planie</th><th>Dni pracy</th><th title="o ile maleje pensum za dzień odliczany">Dzień</th><th>Pensum</th><th>Przydział<br>ponadwym.</th><th>Rozliczenie</th><th>Spraw-<br>dzone</th></tr></thead><tbody>` +
+    lista.map(wierszListy).join("") +
+    "</tbody>";
+}
+
+function zmianaListy(tr, pole, el) {
+  const klucz = tr.dataset.k;
+  const o = osobyListy().find((x) => x.klucz === klucz);
+  if (!o) return;
+  if (pole === "spr" && !el.checked) {
+    delete stan.konfiguracja[klucz];
+  } else {
+    const k = { ...konfOsoby(o), nazwa: o.nazwa };
+    delete k.domyslna;
+    if (k.uwagi?.startsWith("domyślne")) delete k.uwagi;
+    const dniPlanu = [
+      ...new Set(o.lekcje.map((l) => l[0]).filter((d) => d >= 1 && d <= 5)),
+    ].sort();
+    if (pole === "dzien") {
+      const dni = [...tr.querySelectorAll('[data-f="dzien"]')]
+        .filter((x) => x.checked)
+        .map((x) => Number(x.dataset.d));
+      if (!dni.length) {
+        el.checked = true;
+        return;
+      }
+      k.dniPracy = dni;
+    }
+    if (pole === "piec") k.dniPracy = [1, 2, 3, 4, 5];
+    if (pole === "zplanu" && dniPlanu.length) k.dniPracy = dniPlanu;
+    if (pole === "pensum" || pole === "maks")
+      k[pole] = Number(String(el.value).replace(",", ".")) || 0;
+    if (pole === "tryb") k.tryb = el.value;
+    stan.konfiguracja[klucz] = k;
+  }
+  stan.konfZrodla = [...new Set([...stan.konfZrodla, "ustawiona na liście"])];
+  zapamietaj();
+  const nowy = document.createElement("tbody");
+  nowy.innerHTML = wierszListy(o);
+  tr.replaceWith(nowy.firstElementChild);
+  przeliczRozliczenie(false);
+  konfTekst();
+  if (stan.wynik) rysuj();
+  // Licznik niesprawdzonych bez przerysowania tabeli (zachowuje miejsce kursora).
+  const nies = osobyListy().filter((x) => !stan.konfiguracja[x.klucz]).length;
+  $("konf-brak").classList.toggle("hidden", !nies);
+  if (nies)
+    $("konf-brak").querySelector("b").textContent =
+      `Do sprawdzenia: ${nies} ${nies === 1 ? "osoba" : "osób"}`;
+}
+$("konf-lista").addEventListener("change", (e) => {
+  const el = e.target.closest("[data-f]");
+  const tr = e.target.closest("tr[data-k]");
+  if (el && tr) zmianaListy(tr, el.dataset.f, el);
+});
+$("konf-lista").addEventListener("click", (e) => {
+  const el = e.target.closest("button[data-f]");
+  const tr = e.target.closest("tr[data-k]");
+  if (el && tr) zmianaListy(tr, el.dataset.f, el);
+});
+$("konf-tylko").addEventListener("change", rysujListe);
+$("konf-wyczysc").addEventListener("click", () => {
+  if (
+    !confirm(
+      "Usunąć zapamiętaną listę nauczycieli (pensum, przydział, dni pracy) i decyzje dni z tej przeglądarki?",
+    )
+  )
+    return;
+  stan.konfiguracja = {};
+  stan.decyzje = {};
+  stan.konfZrodla = [];
+  try {
+    localStorage.removeItem(PAMIEC);
+  } catch {}
+  przeliczRozliczenie();
+  if (stan.wynik) rysuj();
+});
 $("konf-zapisz").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
@@ -4106,7 +4307,7 @@ function przelicz() {
   rysuj();
 }
 
-function przeliczRozliczenie() {
+function przeliczRozliczenie(lista = true) {
   stan.rozl = stan.wynik
     ? rozliczOkres({
         wynik: stan.wynik,
@@ -4116,7 +4317,7 @@ function przeliczRozliczenie() {
         plany: stan.plany,
       })
     : null;
-  konfInfo();
+  if (lista) konfInfo();
 }
 
 function rysuj() {
@@ -4130,6 +4331,15 @@ function rysuj() {
   const wyplata = stan.widok === "wyplata";
   $("legenda").classList.toggle("hidden", wyplata);
   $("pule-filtr").classList.toggle("hidden", !wyplata || !stan.rozl);
+  if (wyplata && stan.rozl) {
+    const dom = stan.rozl.osoby.filter((o) => o.konf.domyslna).length;
+    const pom = stan.rozl.pominieci;
+    if (dom || pom.length)
+      $("ostrzezenia").insertAdjacentHTML(
+        "beforeend",
+        `<div class="warn">${dom ? `<b>${dom} ${dom === 1 ? "osoba ma" : "osób ma"} niesprawdzone dni pracy i pensum</b> (znacznik „D”, wartości domyślne z planu) — uzupełnij listę nauczycieli w sekcji 4.` : ""}${dom && pom.length ? "<br>" : ""}${pom.length ? `Inne rozliczenie (pominięte tutaj): ${pom.map(esc).join(", ")}.` : ""}</div>`,
+      );
+  }
   if (wyplata) {
     $("tytul").textContent = stan.rozl
       ? `Do wypłaty — ${nazwaMiesiaca(stan.rozl.miesiac)}`
@@ -4577,6 +4787,7 @@ $("dlg-b").addEventListener("change", (e) => {
     const dec = (stan.decyzje[stan.karta] ??= {});
     if (sel.value === "auto") delete dec[d];
     else dec[d] = { odliczenie: sel.value, uwaga: "decyzja w generatorze" };
+    zapamietaj();
     odswiezPoZmianie();
   }
   if (e.target.id === "kf-tryb")
@@ -4614,6 +4825,7 @@ $("dlg-b").addEventListener("click", (e) => {
   stan.konfZrodla = [
     ...new Set([...stan.konfZrodla, "poprawki w generatorze"]),
   ];
+  zapamietaj();
   odswiezPoZmianie();
 });
 

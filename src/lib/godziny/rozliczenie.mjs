@@ -45,8 +45,9 @@ export const POWODY_ODLICZENIA = {
  *  dniPracy — dni tygodnia (1 = pn … 5 = pt), na które rozkłada się pensum:
  *             5 dni, 4 przy czterodniowym tygodniu, u dyrekcji dni z lekcjami,
  *  maks     — przydzielone godziny ponadwymiarowe w tygodniu (górny limit),
- *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione)
- *             albo "staly" (stały tygodniowy plan, np. specjaliści),
+ *  tryb     — "tematy" (godziny z matrycy), "srednia" (pensum uśrednione),
+ *             "staly" (stały tygodniowy plan, np. specjaliści) albo "pomin"
+ *             (rozliczana inaczej — poza widokiem do wypłaty),
  *  dzienne  — przy trybie "srednia" i "staly": godziny w danym dniu tygodnia,
  *  od, do   — okres zatrudnienia (opcjonalnie).
  */
@@ -244,8 +245,14 @@ export function rozliczOkres({
   if (!miesiac) return null;
   const wolne = kalendarz.wolne ?? {};
   const osoby = [];
+  const pominieci = [];
   for (const n of wynik.nauczyciele) {
     const zapisana = konfiguracja[n.klucz];
+    // „Inne rozliczenie” (np. dyrekcja, osoby rozliczane osobno) — poza widokiem do wypłaty.
+    if (zapisana?.tryb === "pomin") {
+      pominieci.push(n.wyswietlana);
+      continue;
+    }
     const konf = zapisana ?? konfiguracjaDomyslna(n.nazwa, plany, miesiac);
     const dec = decyzje[n.klucz] ?? {};
     const realizacja = {};
@@ -412,7 +419,7 @@ export function rozliczOkres({
       s.razem = r2(s.razem + x.razem);
     }
   }
-  return { miesiac, osoby, sumy };
+  return { miesiac, osoby, sumy, pominieci };
 }
 
 /** Wiersz rachunku tygodnia do wyświetlenia: „18 − 1 × 18/5 = 14,4”. */

@@ -431,6 +431,26 @@ test("Decisions override the diary; default configuration comes from the plan", 
   );
   assert.deepEqual(cztery.dniPracy, [2, 3, 4, 5]);
   assert.equal(cztery.maks, 6);
+  // „Inne rozliczenie” — osoba poza widokiem do wypłaty.
+  const pom = rozliczOkres({
+    wynik,
+    konfiguracja: { [KLUCZ]: { ...KONF[KLUCZ], tryb: "pomin" } },
+    kalendarz: KAL,
+    plany: [PLAN],
+  });
+  assert.equal(pom.osoby.length, 0);
+  assert.deepEqual(pom.pominieci, ["Kot Ewa"]);
+  // Trzy dni pracy → pensum maleje o 1/3 za dzień.
+  const trzy = rozliczOkres({
+    wynik,
+    konfiguracja: {
+      [KLUCZ]: { ...KONF[KLUCZ], dniPracy: [1, 2, 3] },
+    },
+    kalendarz: KAL,
+    plany: [PLAN],
+  }).osoby[0];
+  // tydzień 16–20.11: L4 we wtorek → 18 − 6 = 12.
+  assert.equal(trzy.tygodnie[2].pensum, 12);
   // Okres inny niż pełny miesiąc — brak rozliczenia.
   assert.equal(
     rozliczOkres({
