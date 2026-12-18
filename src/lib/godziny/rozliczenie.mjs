@@ -324,6 +324,43 @@ function pulePlanu(plany, nazwa, miesiac) {
 }
 
 const NIEOBECNE = new Set(["nieobecnosc", "doskonalenie"]);
+
+/**
+ * Rodzaje okresów nieobecności wpisywanych ręcznie (bez szczegółowego powodu —
+ * zwolnienie lekarskie, urlop itd. to „usprawiedliwiona nieobecność”).
+ * Każdy dzień okresu staje się decyzją dnia (decyzja dnia ma pierwszeństwo).
+ */
+export const RODZAJE_NIEOBECNOSCI = {
+  nieobecnosc:
+    "usprawiedliwiona nieobecność (L4, urlop, opieka…) — odlicz dzień",
+  doskonalenie: "doskonalenie zawodowe z polecenia dyrektora — odlicz dzień",
+  bezZajec: "dzień bez zaplanowanych zajęć — odlicz dzień",
+  bezOdliczenia:
+    "nieobecność bez obniżenia pensum (prywatna) — godziny 0, pensum bez zmian",
+};
+
+/** Okresy nieobecności → {data: {okres, decyzja}} dla dni roboczych miesiąca. */
+export function dniOkresow(okresy = [], miesiac) {
+  const out = {};
+  const od0 = `${miesiac}-01`,
+    do0 = ostatniDzien(miesiac);
+  for (const o of okresy) {
+    if (!o?.od || !o?.do || !RODZAJE_NIEOBECNOSCI[o.rodzaj]) continue;
+    const od = o.od > od0 ? o.od : od0;
+    const doD = o.do < do0 ? o.do : do0;
+    if (od > doD) continue;
+    const uwaga = `okres nieobecności ${plPl(o.od)}–${plPl(o.do)}, wpisany ręcznie`;
+    for (const d of dniRobocze(od, doD))
+      out[d] = {
+        okres: o,
+        decyzja:
+          o.rodzaj === "bezOdliczenia"
+            ? { odliczenie: null, godziny: 0, uwaga }
+            : { odliczenie: o.rodzaj, uwaga },
+      };
+  }
+  return out;
+}
 const sumaWag = (w) => Object.values(w).reduce((s, x) => s + x, 0);
 
 /**
@@ -353,12 +390,14 @@ export function odliczenieZDziennika(c) {
  *  decyzje      — {klucz: {data: {odliczenie: klucz | "", uwaga?}}}: "" znosi
  *                 odliczenie wyliczone z dziennika,
  *  kalendarz    — {wolne: {data: opis}, czesciowo: {data: opis}},
- *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin).
+ *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin),
+ *  nieobecnosci — {klucz: [{od, do, rodzaj}]} okresy wpisane ręcznie.
  */
 export function rozliczOkres({
   wynik,
   konfiguracja = {},
   decyzje = {},
+  nieobecnosci = {},
   kalendarz = {},
   plany = [],
 }) {
@@ -450,6 +489,8 @@ export function rozliczOkres({
           });
       }
     }
+    // Okresy wpisane ręcznie: każdy dzień okresu to decyzja (decyzja dnia ma pierwszeństwo).
+    const zOkresow = dniOkresow(nieobecnosci[n.klucz], miesiac);
     const decyzjeSilnika = {};
     for (const d of dni) {
       const reczna = dec[d];
@@ -458,6 +499,8 @@ export function rozliczOkres({
           odliczenie: reczna.odliczenie || null,
           uwaga: reczna.uwaga ?? "decyzja w generatorze",
         };
+      else if (zOkresow[d] && !wolne[d])
+        decyzjeSilnika[d] = zOkresow[d].decyzja;
       else if (auto[d])
         decyzjeSilnika[d] = {
           odliczenie: auto[d].odliczenie,
@@ -478,6 +521,12 @@ export function rozliczOkres({
         .map((x) => x.data),
     );
     const liczone = dni.filter((d) => !odliczone.has(d));
+    // Dni okresów bez odliczenia (godziny 0) nie są podstawą podziału na pule.
+    const zerowane = new Set(
+      Object.keys(zOkresow).filter(
+        (d) => !(d in dec) && zOkresow[d].decyzja.godziny === 0,
+      ),
+    );
 
     // Doraźne zastępstwa (art. 35 ust. 2a, 3d): tylko zrealizowane, z dni nieodliczonych, z pulą oddziału.
     const dorazneLista = liczone.flatMap((d) =>
@@ -491,7 +540,8 @@ export function rozliczOkres({
     let podstawa = {};
     let zrodloPul = "godziny liczone w miesiącu";
     if (konf.tryb === "tematy")
-      for (const d of liczone) dodajPule(podstawa, n.komorki[d].pule);
+      for (const d of liczone)
+        if (!zerowane.has(d)) dodajPule(podstawa, n.komorki[d].pule);
     if (!sumaWag(podstawa)) {
       podstawa = { ...(konf.rozdzialy ?? {}) };
       zrodloPul = "podział z arkusza PLANOWE";
@@ -525,6 +575,14 @@ export function rozliczOkres({
     );
     const uwagi = [];
     if (konf.domyslna) uwagi.push(konf.uwagi);
+    // Kontrola: w okresie nieobecności nauczyciel prowadził doraźne zastępstwa.
+    const praca = Object.keys(zOkresow).filter(
+      (d) => !(d in dec) && n.komorki[d]?.dorazne,
+    );
+    if (praca.length)
+      uwagi.push(
+        `w okresie nieobecności dziennik pokazuje doraźne zastępstwa prowadzone przez tę osobę (${praca.map((d) => plPl(d).slice(0, 5)).join(", ")}) — sprawdź daty okresu`,
+      );
     const okresy = pm.map((p) => {
       const kp = konfiguracjaWPlanie(konf, { nazwa: n.nazwa, plany, plan: p });
       return {
@@ -565,7 +623,10 @@ export function rozliczOkres({
       podstawaPul: podstawa,
       zrodloPul,
       odliczeniaAuto: auto,
-      doDecyzji: doDecyzji.filter((x) => !(x.data in dec)),
+      okresyNieobecnosci: (nieobecnosci[n.klucz] ?? []).filter(
+        (o) => o.od <= ostatniDzien(miesiac) && o.do >= `${miesiac}-01`,
+      ),
+      doDecyzji: doDecyzji.filter((x) => !(x.data in dec) && !zOkresow[x.data]),
       decyzje: dec,
       uwagi,
     });

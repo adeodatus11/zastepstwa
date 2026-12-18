@@ -3025,6 +3025,43 @@ function pulePlanu(plany, nazwa, miesiac) {
 }
 
 const NIEOBECNE = new Set(["nieobecnosc", "doskonalenie"]);
+
+/**
+ * Rodzaje okresów nieobecności wpisywanych ręcznie (bez szczegółowego powodu —
+ * zwolnienie lekarskie, urlop itd. to „usprawiedliwiona nieobecność”).
+ * Każdy dzień okresu staje się decyzją dnia (decyzja dnia ma pierwszeństwo).
+ */
+const RODZAJE_NIEOBECNOSCI = {
+  nieobecnosc:
+    "usprawiedliwiona nieobecność (L4, urlop, opieka…) — odlicz dzień",
+  doskonalenie: "doskonalenie zawodowe z polecenia dyrektora — odlicz dzień",
+  bezZajec: "dzień bez zaplanowanych zajęć — odlicz dzień",
+  bezOdliczenia:
+    "nieobecność bez obniżenia pensum (prywatna) — godziny 0, pensum bez zmian",
+};
+
+/** Okresy nieobecności → {data: {okres, decyzja}} dla dni roboczych miesiąca. */
+function dniOkresow(okresy = [], miesiac) {
+  const out = {};
+  const od0 = `${miesiac}-01`,
+    do0 = ostatniDzien(miesiac);
+  for (const o of okresy) {
+    if (!o?.od || !o?.do || !RODZAJE_NIEOBECNOSCI[o.rodzaj]) continue;
+    const od = o.od > od0 ? o.od : od0;
+    const doD = o.do < do0 ? o.do : do0;
+    if (od > doD) continue;
+    const uwaga = `okres nieobecności ${plPl(o.od)}–${plPl(o.do)}, wpisany ręcznie`;
+    for (const d of dniRobocze(od, doD))
+      out[d] = {
+        okres: o,
+        decyzja:
+          o.rodzaj === "bezOdliczenia"
+            ? { odliczenie: null, godziny: 0, uwaga }
+            : { odliczenie: o.rodzaj, uwaga },
+      };
+  }
+  return out;
+}
 const sumaWag = (w) => Object.values(w).reduce((s, x) => s + x, 0);
 
 /**
@@ -3054,12 +3091,14 @@ function odliczenieZDziennika(c) {
  *  decyzje      — {klucz: {data: {odliczenie: klucz | "", uwaga?}}}: "" znosi
  *                 odliczenie wyliczone z dziennika,
  *  kalendarz    — {wolne: {data: opis}, czesciowo: {data: opis}},
- *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin).
+ *  plany        — plany lekcji (konfiguracja domyślna i pule bez godzin),
+ *  nieobecnosci — {klucz: [{od, do, rodzaj}]} okresy wpisane ręcznie.
  */
 function rozliczOkres({
   wynik,
   konfiguracja = {},
   decyzje = {},
+  nieobecnosci = {},
   kalendarz = {},
   plany = [],
 }) {
@@ -3151,6 +3190,8 @@ function rozliczOkres({
           });
       }
     }
+    // Okresy wpisane ręcznie: każdy dzień okresu to decyzja (decyzja dnia ma pierwszeństwo).
+    const zOkresow = dniOkresow(nieobecnosci[n.klucz], miesiac);
     const decyzjeSilnika = {};
     for (const d of dni) {
       const reczna = dec[d];
@@ -3159,6 +3200,8 @@ function rozliczOkres({
           odliczenie: reczna.odliczenie || null,
           uwaga: reczna.uwaga ?? "decyzja w generatorze",
         };
+      else if (zOkresow[d] && !wolne[d])
+        decyzjeSilnika[d] = zOkresow[d].decyzja;
       else if (auto[d])
         decyzjeSilnika[d] = {
           odliczenie: auto[d].odliczenie,
@@ -3179,6 +3222,12 @@ function rozliczOkres({
         .map((x) => x.data),
     );
     const liczone = dni.filter((d) => !odliczone.has(d));
+    // Dni okresów bez odliczenia (godziny 0) nie są podstawą podziału na pule.
+    const zerowane = new Set(
+      Object.keys(zOkresow).filter(
+        (d) => !(d in dec) && zOkresow[d].decyzja.godziny === 0,
+      ),
+    );
 
     // Doraźne zastępstwa (art. 35 ust. 2a, 3d): tylko zrealizowane, z dni nieodliczonych, z pulą oddziału.
     const dorazneLista = liczone.flatMap((d) =>
@@ -3192,7 +3241,8 @@ function rozliczOkres({
     let podstawa = {};
     let zrodloPul = "godziny liczone w miesiącu";
     if (konf.tryb === "tematy")
-      for (const d of liczone) dodajPule(podstawa, n.komorki[d].pule);
+      for (const d of liczone)
+        if (!zerowane.has(d)) dodajPule(podstawa, n.komorki[d].pule);
     if (!sumaWag(podstawa)) {
       podstawa = { ...(konf.rozdzialy ?? {}) };
       zrodloPul = "podział z arkusza PLANOWE";
@@ -3226,6 +3276,14 @@ function rozliczOkres({
     );
     const uwagi = [];
     if (konf.domyslna) uwagi.push(konf.uwagi);
+    // Kontrola: w okresie nieobecności nauczyciel prowadził doraźne zastępstwa.
+    const praca = Object.keys(zOkresow).filter(
+      (d) => !(d in dec) && n.komorki[d]?.dorazne,
+    );
+    if (praca.length)
+      uwagi.push(
+        `w okresie nieobecności dziennik pokazuje doraźne zastępstwa prowadzone przez tę osobę (${praca.map((d) => plPl(d).slice(0, 5)).join(", ")}) — sprawdź daty okresu`,
+      );
     const okresy = pm.map((p) => {
       const kp = konfiguracjaWPlanie(konf, { nazwa: n.nazwa, plany, plan: p });
       return {
@@ -3266,7 +3324,10 @@ function rozliczOkres({
       podstawaPul: podstawa,
       zrodloPul,
       odliczeniaAuto: auto,
-      doDecyzji: doDecyzji.filter((x) => !(x.data in dec)),
+      okresyNieobecnosci: (nieobecnosci[n.klucz] ?? []).filter(
+        (o) => o.od <= ostatniDzien(miesiac) && o.do >= `${miesiac}-01`,
+      ),
+      doDecyzji: doDecyzji.filter((x) => !(x.data in dec) && !zOkresow[x.data]),
       decyzje: dec,
       uwagi,
     });
@@ -3319,13 +3380,13 @@ function opisTygodnia(t, konf) {
   };
 }
 
-return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, planyMiesiaca, planWDniu, planTygodnia, profilWPlanie, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, odliczenieZDziennika, rozliczOkres, opisTygodnia };
+return { r2, godzinyDoWyplaty, POWODY_ODLICZENIA, pensumNaDzien, rozliczTydzien, tygodnieMiesiaca, ostatniDzien, rozliczMiesiac, rachunekTygodnia, pelnyMiesiac, planyMiesiaca, planWDniu, planTygodnia, profilWPlanie, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, RODZAJE_NIEOBECNOSCI, dniOkresow, odliczenieZDziennika, rozliczOkres, opisTygodnia };
 })();
 // src/lib/godziny/eksport.mjs
 const __m10 = (() => {
 const { writeZip } = __m0;
 const { LICZONE, STATUSY, poniedzialek } = __m8;
-const { POWODY_ODLICZENIA } = __m9;
+const { POWODY_ODLICZENIA, RODZAJE_NIEOBECNOSCI } = __m9;
 const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Zapis wyniku do XLSX bez bibliotek: arkusze z tablic (tekst albo liczba),
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
@@ -3765,6 +3826,7 @@ function arkuszeRozliczenia(rozl) {
       "Godziny dzienne (pn–pt)",
       "Zatrudnienie od",
       "Zatrudnienie do",
+      "Okresy nieobecności (wpisane)",
       "Uwagi",
     ],
     ...rozl.osoby.map((o) => [
@@ -3778,6 +3840,12 @@ function arkuszeRozliczenia(rozl) {
         : "",
       o.konf.od ? pl(o.konf.od) : "",
       o.konf.do ? pl(o.konf.do) : "",
+      (o.okresyNieobecnosci ?? [])
+        .map(
+          (x) =>
+            `${pl(x.od)}–${pl(x.do)}: ${RODZAJE_NIEOBECNOSCI[x.rodzaj] ?? x.rodzaj}`,
+        )
+        .join("; "),
       o.konf.uwagi ?? "",
     ]),
   ];
@@ -3805,7 +3873,7 @@ function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Konfiguracja",
       wiersze: konfiguracja,
-      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 40] },
+      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 50, 40] },
     },
   ];
 }
@@ -4072,13 +4140,15 @@ function konfiguracjaZArkusza(
 
 /** Plik konfiguracji (JSON na komputerze użytkownika). */
 const WERSJA_PLIKU = 1;
-function plikKonfiguracji(konfiguracja, decyzje) {
+function plikKonfiguracji(konfiguracja, decyzje, nieobecnosci = {}) {
   return JSON.stringify(
     {
       rodzaj: "rozliczenie-konfiguracja",
       wersja: WERSJA_PLIKU,
       konfiguracja,
       decyzje,
+      // Okresy nieobecności: tylko daty i rodzaj (bez powodu, np. L4).
+      nieobecnosci,
     },
     null,
     1,
@@ -4088,7 +4158,11 @@ function czytajPlikKonfiguracji(tekst) {
   const j = JSON.parse(tekst);
   if (j?.rodzaj !== "rozliczenie-konfiguracja")
     throw Error("to nie jest plik konfiguracji rozliczenia.");
-  return { konfiguracja: j.konfiguracja ?? {}, decyzje: j.decyzje ?? {} };
+  return {
+    konfiguracja: j.konfiguracja ?? {},
+    decyzje: j.decyzje ?? {},
+    nieobecnosci: j.nieobecnosci ?? {},
+  };
 }
 
 return { nazwaZNaglowka, czytajArkusz, konfiguracjaZArkusza, WERSJA_PLIKU, plikKonfiguracji, czytajPlikKonfiguracji };
@@ -4101,7 +4175,7 @@ const { czytajSkoroszyt, RODZAJE } = __m5;
 const { policz, poniedzialek, dodajDni, LICZONE, STATUSY, nazwaWyswietlana } = __m8;
 const { personKey } = __m4;
 const { arkuszeRaportu, arkuszeRozliczenia, nazwaMiesiaca, zapiszXlsx, WIDOKI } = __m10;
-const { rozliczOkres, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, planyMiesiaca, profilWPlanie, opisTygodnia, POWODY_ODLICZENIA, pelnyMiesiac, r2 } = __m9;
+const { rozliczOkres, konfiguracjaDomyslna, konfiguracjaWPlanie, ostrzezenieZmianyPlanu, planyMiesiaca, profilWPlanie, opisTygodnia, POWODY_ODLICZENIA, RODZAJE_NIEOBECNOSCI, pelnyMiesiac, r2 } = __m9;
 const { konfiguracjaZArkusza, plikKonfiguracji, czytajPlikKonfiguracji } = __m11;
 const { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } = __m7;
 // Interfejs generatora godzin (public/raport/generator-godzin.html). Wszystko
@@ -4154,6 +4228,8 @@ const stan = {
   // Rozliczenie miesiąca: konfiguracja z PLANOWE / pliku JSON i decyzje dni.
   konfiguracja: {},
   decyzje: {},
+  // Okresy nieobecności wpisane ręcznie: {klucz: [{od, do, rodzaj}]}.
+  nieobecnosci: {},
   konfZrodla: [],
   rozl: null,
   pula: "",
@@ -4174,7 +4250,7 @@ function zapamietaj() {
   try {
     localStorage.setItem(
       PAMIEC,
-      plikKonfiguracji(stan.konfiguracja, stan.decyzje),
+      plikKonfiguracji(stan.konfiguracja, stan.decyzje, stan.nieobecnosci),
     );
   } catch {}
 }
@@ -4184,6 +4260,7 @@ try {
     const k = czytajPlikKonfiguracji(t);
     stan.konfiguracja = k.konfiguracja;
     stan.decyzje = k.decyzje;
+    stan.nieobecnosci = k.nieobecnosci;
     if (Object.keys(k.konfiguracja).length)
       stan.konfZrodla.push("zapamiętana w tej przeglądarce");
   }
@@ -4221,6 +4298,14 @@ async function wczytaj(files) {
         Object.assign(stan.konfiguracja, k.konfiguracja);
         for (const [kl, d] of Object.entries(k.decyzje))
           stan.decyzje[kl] = { ...stan.decyzje[kl], ...d };
+        for (const [kl, lista] of Object.entries(k.nieobecnosci)) {
+          const ma = stan.nieobecnosci[kl] ?? [];
+          const id = (x) => `${x.od}|${x.do}|${x.rodzaj}`;
+          stan.nieobecnosci[kl] = [
+            ...ma,
+            ...lista.filter((x) => !ma.some((y) => id(y) === id(x))),
+          ];
+        }
         stan.konfZrodla.push(`plik ${f.name}`);
         zapamietaj();
         continue;
@@ -4484,12 +4569,13 @@ $("konf-tylko").addEventListener("change", rysujListe);
 $("konf-wyczysc").addEventListener("click", () => {
   if (
     !confirm(
-      "Usunąć zapamiętaną listę nauczycieli (pensum, przydział, dni pracy) i decyzje dni z tej przeglądarki?",
+      "Usunąć zapamiętaną listę nauczycieli (pensum, przydział, dni pracy), decyzje dni i okresy nieobecności z tej przeglądarki?",
     )
   )
     return;
   stan.konfiguracja = {};
   stan.decyzje = {};
+  stan.nieobecnosci = {};
   stan.konfZrodla = [];
   try {
     localStorage.removeItem(PAMIEC);
@@ -4500,9 +4586,12 @@ $("konf-wyczysc").addEventListener("click", () => {
 $("konf-zapisz").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([plikKonfiguracji(stan.konfiguracja, stan.decyzje)], {
-      type: "application/json",
-    }),
+    new Blob(
+      [plikKonfiguracji(stan.konfiguracja, stan.decyzje, stan.nieobecnosci)],
+      {
+        type: "application/json",
+      },
+    ),
   );
   a.download = `rozliczenie-konfiguracja-${stan.rozl?.miesiac ?? new Date().toISOString().slice(0, 10)}.json`;
   a.click();
@@ -4629,6 +4718,7 @@ function przeliczRozliczenie(lista = true) {
         wynik: stan.wynik,
         konfiguracja: stan.konfiguracja,
         decyzje: stan.decyzje,
+        nieobecnosci: stan.nieobecnosci,
         kalendarz,
         plany: stan.plany,
       })
@@ -5061,6 +5151,34 @@ function kartaHtml(o, { druk = false } = {}) {
             .join(" / ")}</td></tr>`,
       )
       .join("")}</table>`;
+  // Okresy nieobecności wpisane ręcznie.
+  const wszystkie = (stan.nieobecnosci[o.klucz] ?? [])
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => a.od.localeCompare(b.od));
+  if (druk) {
+    if (o.okresyNieobecnosci.length)
+      h += `<h4>Okresy nieobecności (wpisane)</h4><ul>${o.okresyNieobecnosci.map((x) => `<li>${pl(x.od)}–${pl(x.do)}: ${esc(RODZAJE_NIEOBECNOSCI[x.rodzaj])}</li>`).join("")}</ul>`;
+  } else {
+    const m = R.miesiac;
+    h += `<h4>Okresy nieobecności</h4><p class="hint" style="margin-top:0">Wpisz zwolnienie lekarskie, urlop albo inną nieobecność, której nie widać w dzienniku. Każdy dzień roboczy okresu liczy się jak decyzja dnia: dzień odliczony (pensum maleje o 1/5 albo 1/4, godziny tego dnia 0) albo — przy nieobecności prywatnej — godziny 0 bez obniżenia pensum. Zapisywany jest tylko rodzaj, bez szczegółowego powodu.</p>`;
+    if (wszystkie.length)
+      h += `<table class="d"><tr><th>Od</th><th>Do</th><th>Rodzaj</th><th></th></tr>${wszystkie
+        .map(
+          (x) =>
+            `<tr${x.do < `${m}-01` || x.od > `${m}-31` ? ' class="hint"' : ""}><td>${pl(x.od)}</td><td>${pl(x.do)}</td><td>${esc(RODZAJE_NIEOBECNOSCI[x.rodzaj] ?? x.rodzaj)}</td><td><button class="btn mini" data-usun-okres="${x.i}" title="Usuń okres">✕</button></td></tr>`,
+        )
+        .join("")}</table>`;
+    h += `<div class="konf" id="okres-form" style="margin-top:6px">
+      <label>Od<input type="date" id="okr-od" value="${m}-01"></label>
+      <label>Do<input type="date" id="okr-do" value="${m}-01"></label>
+      <label>Rodzaj<select id="okr-rodzaj">${Object.entries(
+        RODZAJE_NIEOBECNOSCI,
+      )
+        .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`)
+        .join("")}</select></label>
+      <button class="btn pri" id="okr-dodaj">Dodaj okres</button>
+    </div>`;
+  }
   // Dni odliczane z dziennika i do decyzji.
   const dni = [
     ...new Set([
@@ -5134,9 +5252,32 @@ $("dlg-b").addEventListener("change", (e) => {
   }
   if (e.target.id === "kf-tryb")
     $("kf-dzienne").classList.toggle("hidden", e.target.value === "tematy");
+  if (e.target.id === "okr-od" && $("okr-do").value < e.target.value)
+    $("okr-do").value = e.target.value;
 });
 $("dlg-b").addEventListener("click", (e) => {
   if (e.target.id === "do-karty") return kartaRozliczenia(e.target.dataset.k);
+  if (e.target.id === "okr-dodaj" && stan.karta) {
+    const od = $("okr-od").value,
+      doD = $("okr-do").value;
+    if (!od || !doD) return alert("Wpisz datę początku i końca okresu.");
+    if (od > doD) return alert("Data końca jest przed datą początku.");
+    (stan.nieobecnosci[stan.karta] ??= []).push({
+      od,
+      do: doD,
+      rodzaj: $("okr-rodzaj").value,
+    });
+    zapamietaj();
+    return odswiezPoZmianie();
+  }
+  const usun = e.target.closest("[data-usun-okres]");
+  if (usun && stan.karta) {
+    const lista = stan.nieobecnosci[stan.karta] ?? [];
+    lista.splice(Number(usun.dataset.usunOkres), 1);
+    if (!lista.length) delete stan.nieobecnosci[stan.karta];
+    zapamietaj();
+    return odswiezPoZmianie();
+  }
   if (e.target.id !== "kf-ok" || !stan.karta) return;
   const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
   const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;

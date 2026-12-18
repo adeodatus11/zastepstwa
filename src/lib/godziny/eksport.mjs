@@ -2,7 +2,7 @@
 // pogrubiony i zamrożony pierwszy wiersz (i pierwsza kolumna w matrycach).
 import { writeZip } from "../update/zip.mjs";
 import { LICZONE, STATUSY, poniedzialek } from "./silnik.mjs";
-import { POWODY_ODLICZENIA } from "./rozliczenie.mjs";
+import { POWODY_ODLICZENIA, RODZAJE_NIEOBECNOSCI } from "./rozliczenie.mjs";
 import { PULE, NAZWY_PUL, NIEPRZYPISANE, etykietaPuli } from "./pule.mjs";
 
 const esc = (s) =>
@@ -436,6 +436,7 @@ export function arkuszeRozliczenia(rozl) {
       "Godziny dzienne (pn–pt)",
       "Zatrudnienie od",
       "Zatrudnienie do",
+      "Okresy nieobecności (wpisane)",
       "Uwagi",
     ],
     ...rozl.osoby.map((o) => [
@@ -449,6 +450,12 @@ export function arkuszeRozliczenia(rozl) {
         : "",
       o.konf.od ? pl(o.konf.od) : "",
       o.konf.do ? pl(o.konf.do) : "",
+      (o.okresyNieobecnosci ?? [])
+        .map(
+          (x) =>
+            `${pl(x.od)}–${pl(x.do)}: ${RODZAJE_NIEOBECNOSCI[x.rodzaj] ?? x.rodzaj}`,
+        )
+        .join("; "),
       o.konf.uwagi ?? "",
     ]),
   ];
@@ -476,7 +483,7 @@ export function arkuszeRozliczenia(rozl) {
     {
       nazwa: "Konfiguracja",
       wiersze: konfiguracja,
-      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 40] },
+      opcje: { szerokosci: [30, 8, 22, 30, 8, 20, 12, 12, 50, 40] },
     },
   ];
 }

@@ -850,3 +850,43 @@ test("Hours generator list: working days and assignment set per lesson plan when
   );
   expect(errors).toEqual([]);
 });
+
+test("Hours generator teacher card: absence periods entered by hand change the settlement and are remembered", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const otworz = async () => {
+    await page.goto("/raport/generator-godzin.html");
+    await page.setInputFiles("#inp", [
+      "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    ]);
+    await expect(page.locator("#wynik")).toBeVisible();
+    await page.getByRole("button", { name: "Do wypłaty" }).click();
+    await page.getByRole("button", { name: "wrzesień 2026" }).click();
+    await page.locator("#matryca td.nm[data-k]").first().click();
+    await expect(page.locator("#dlg")).toBeVisible();
+  };
+  await otworz();
+  const przed = await page.locator("#dlg-b .sum-grid b").first().textContent();
+  await page.locator("#okr-od").fill("2026-09-14");
+  await page.locator("#okr-od").dispatchEvent("change");
+  await page.locator("#okr-do").fill("2026-09-18");
+  await page.locator("#okr-rodzaj").selectOption("nieobecnosc");
+  await page.locator("#okr-dodaj").click();
+  await expect(page.locator("#dlg-b")).toContainText(
+    "okres nieobecności 14.09.2026–18.09.2026",
+  );
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(1);
+  // Cały tydzień 14–18.09 odliczony: pensum tygodnia 0.
+  await expect(
+    page.locator("#dlg-b table.d tr", { hasText: "14.09–18.09" }).first(),
+  ).toContainText("= 0");
+  // Po odświeżeniu okres jest zapamiętany.
+  await otworz();
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(1);
+  await page.locator("[data-usun-okres]").click();
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(0);
+  await expect(page.locator("#dlg-b .sum-grid b").first()).toHaveText(przed!);
+  expect(errors).toEqual([]);
+});

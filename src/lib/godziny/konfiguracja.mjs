@@ -261,13 +261,15 @@ export function konfiguracjaZArkusza(
 
 /** Plik konfiguracji (JSON na komputerze użytkownika). */
 export const WERSJA_PLIKU = 1;
-export function plikKonfiguracji(konfiguracja, decyzje) {
+export function plikKonfiguracji(konfiguracja, decyzje, nieobecnosci = {}) {
   return JSON.stringify(
     {
       rodzaj: "rozliczenie-konfiguracja",
       wersja: WERSJA_PLIKU,
       konfiguracja,
       decyzje,
+      // Okresy nieobecności: tylko daty i rodzaj (bez powodu, np. L4).
+      nieobecnosci,
     },
     null,
     1,
@@ -277,5 +279,9 @@ export function czytajPlikKonfiguracji(tekst) {
   const j = JSON.parse(tekst);
   if (j?.rodzaj !== "rozliczenie-konfiguracja")
     throw Error("to nie jest plik konfiguracji rozliczenia.");
-  return { konfiguracja: j.konfiguracja ?? {}, decyzje: j.decyzje ?? {} };
+  return {
+    konfiguracja: j.konfiguracja ?? {},
+    decyzje: j.decyzje ?? {},
+    nieobecnosci: j.nieobecnosci ?? {},
+  };
 }

@@ -29,6 +29,7 @@ import {
   profilWPlanie,
   opisTygodnia,
   POWODY_ODLICZENIA,
+  RODZAJE_NIEOBECNOSCI,
   pelnyMiesiac,
   r2,
 } from "./rozliczenie.mjs";
@@ -76,6 +77,8 @@ const stan = {
   // Rozliczenie miesiąca: konfiguracja z PLANOWE / pliku JSON i decyzje dni.
   konfiguracja: {},
   decyzje: {},
+  // Okresy nieobecności wpisane ręcznie: {klucz: [{od, do, rodzaj}]}.
+  nieobecnosci: {},
   konfZrodla: [],
   rozl: null,
   pula: "",
@@ -96,7 +99,7 @@ function zapamietaj() {
   try {
     localStorage.setItem(
       PAMIEC,
-      plikKonfiguracji(stan.konfiguracja, stan.decyzje),
+      plikKonfiguracji(stan.konfiguracja, stan.decyzje, stan.nieobecnosci),
     );
   } catch {}
 }
@@ -106,6 +109,7 @@ try {
     const k = czytajPlikKonfiguracji(t);
     stan.konfiguracja = k.konfiguracja;
     stan.decyzje = k.decyzje;
+    stan.nieobecnosci = k.nieobecnosci;
     if (Object.keys(k.konfiguracja).length)
       stan.konfZrodla.push("zapamiętana w tej przeglądarce");
   }
@@ -143,6 +147,14 @@ async function wczytaj(files) {
         Object.assign(stan.konfiguracja, k.konfiguracja);
         for (const [kl, d] of Object.entries(k.decyzje))
           stan.decyzje[kl] = { ...stan.decyzje[kl], ...d };
+        for (const [kl, lista] of Object.entries(k.nieobecnosci)) {
+          const ma = stan.nieobecnosci[kl] ?? [];
+          const id = (x) => `${x.od}|${x.do}|${x.rodzaj}`;
+          stan.nieobecnosci[kl] = [
+            ...ma,
+            ...lista.filter((x) => !ma.some((y) => id(y) === id(x))),
+          ];
+        }
         stan.konfZrodla.push(`plik ${f.name}`);
         zapamietaj();
         continue;
@@ -406,12 +418,13 @@ $("konf-tylko").addEventListener("change", rysujListe);
 $("konf-wyczysc").addEventListener("click", () => {
   if (
     !confirm(
-      "Usunąć zapamiętaną listę nauczycieli (pensum, przydział, dni pracy) i decyzje dni z tej przeglądarki?",
+      "Usunąć zapamiętaną listę nauczycieli (pensum, przydział, dni pracy), decyzje dni i okresy nieobecności z tej przeglądarki?",
     )
   )
     return;
   stan.konfiguracja = {};
   stan.decyzje = {};
+  stan.nieobecnosci = {};
   stan.konfZrodla = [];
   try {
     localStorage.removeItem(PAMIEC);
@@ -422,9 +435,12 @@ $("konf-wyczysc").addEventListener("click", () => {
 $("konf-zapisz").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([plikKonfiguracji(stan.konfiguracja, stan.decyzje)], {
-      type: "application/json",
-    }),
+    new Blob(
+      [plikKonfiguracji(stan.konfiguracja, stan.decyzje, stan.nieobecnosci)],
+      {
+        type: "application/json",
+      },
+    ),
   );
   a.download = `rozliczenie-konfiguracja-${stan.rozl?.miesiac ?? new Date().toISOString().slice(0, 10)}.json`;
   a.click();
@@ -551,6 +567,7 @@ function przeliczRozliczenie(lista = true) {
         wynik: stan.wynik,
         konfiguracja: stan.konfiguracja,
         decyzje: stan.decyzje,
+        nieobecnosci: stan.nieobecnosci,
         kalendarz,
         plany: stan.plany,
       })
@@ -983,6 +1000,34 @@ function kartaHtml(o, { druk = false } = {}) {
             .join(" / ")}</td></tr>`,
       )
       .join("")}</table>`;
+  // Okresy nieobecności wpisane ręcznie.
+  const wszystkie = (stan.nieobecnosci[o.klucz] ?? [])
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => a.od.localeCompare(b.od));
+  if (druk) {
+    if (o.okresyNieobecnosci.length)
+      h += `<h4>Okresy nieobecności (wpisane)</h4><ul>${o.okresyNieobecnosci.map((x) => `<li>${pl(x.od)}–${pl(x.do)}: ${esc(RODZAJE_NIEOBECNOSCI[x.rodzaj])}</li>`).join("")}</ul>`;
+  } else {
+    const m = R.miesiac;
+    h += `<h4>Okresy nieobecności</h4><p class="hint" style="margin-top:0">Wpisz zwolnienie lekarskie, urlop albo inną nieobecność, której nie widać w dzienniku. Każdy dzień roboczy okresu liczy się jak decyzja dnia: dzień odliczony (pensum maleje o 1/5 albo 1/4, godziny tego dnia 0) albo — przy nieobecności prywatnej — godziny 0 bez obniżenia pensum. Zapisywany jest tylko rodzaj, bez szczegółowego powodu.</p>`;
+    if (wszystkie.length)
+      h += `<table class="d"><tr><th>Od</th><th>Do</th><th>Rodzaj</th><th></th></tr>${wszystkie
+        .map(
+          (x) =>
+            `<tr${x.do < `${m}-01` || x.od > `${m}-31` ? ' class="hint"' : ""}><td>${pl(x.od)}</td><td>${pl(x.do)}</td><td>${esc(RODZAJE_NIEOBECNOSCI[x.rodzaj] ?? x.rodzaj)}</td><td><button class="btn mini" data-usun-okres="${x.i}" title="Usuń okres">✕</button></td></tr>`,
+        )
+        .join("")}</table>`;
+    h += `<div class="konf" id="okres-form" style="margin-top:6px">
+      <label>Od<input type="date" id="okr-od" value="${m}-01"></label>
+      <label>Do<input type="date" id="okr-do" value="${m}-01"></label>
+      <label>Rodzaj<select id="okr-rodzaj">${Object.entries(
+        RODZAJE_NIEOBECNOSCI,
+      )
+        .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`)
+        .join("")}</select></label>
+      <button class="btn pri" id="okr-dodaj">Dodaj okres</button>
+    </div>`;
+  }
   // Dni odliczane z dziennika i do decyzji.
   const dni = [
     ...new Set([
@@ -1056,9 +1101,32 @@ $("dlg-b").addEventListener("change", (e) => {
   }
   if (e.target.id === "kf-tryb")
     $("kf-dzienne").classList.toggle("hidden", e.target.value === "tematy");
+  if (e.target.id === "okr-od" && $("okr-do").value < e.target.value)
+    $("okr-do").value = e.target.value;
 });
 $("dlg-b").addEventListener("click", (e) => {
   if (e.target.id === "do-karty") return kartaRozliczenia(e.target.dataset.k);
+  if (e.target.id === "okr-dodaj" && stan.karta) {
+    const od = $("okr-od").value,
+      doD = $("okr-do").value;
+    if (!od || !doD) return alert("Wpisz datę początku i końca okresu.");
+    if (od > doD) return alert("Data końca jest przed datą początku.");
+    (stan.nieobecnosci[stan.karta] ??= []).push({
+      od,
+      do: doD,
+      rodzaj: $("okr-rodzaj").value,
+    });
+    zapamietaj();
+    return odswiezPoZmianie();
+  }
+  const usun = e.target.closest("[data-usun-okres]");
+  if (usun && stan.karta) {
+    const lista = stan.nieobecnosci[stan.karta] ?? [];
+    lista.splice(Number(usun.dataset.usunOkres), 1);
+    if (!lista.length) delete stan.nieobecnosci[stan.karta];
+    zapamietaj();
+    return odswiezPoZmianie();
+  }
   if (e.target.id !== "kf-ok" || !stan.karta) return;
   const o = stan.rozl.osoby.find((x) => x.klucz === stan.karta);
   const num = (id) => Number(String($(id).value).replace(",", ".")) || 0;

@@ -787,3 +787,61 @@ test("PLANOWE with two plans in the month: assignment and working days per plan"
     "2026-12-14": { maks: 2, dniPracy: [1, 2, 3, 4] },
   });
 });
+
+test("Absence periods entered by hand: deducted days, private absence, day decisions win, holidays stay", () => {
+  const nieobecnosci = {
+    [KLUCZ]: [
+      // L4 2–4.11, którego nie ma w dzienniku; prywatnie piątek 6.11.
+      { od: "2026-10-28", do: "2026-11-04", rodzaj: "nieobecnosc" },
+      { od: "2026-11-06", do: "2026-11-06", rodzaj: "bezOdliczenia" },
+      // Urlop 9–13.11: 11.11 zostaje dniem ustawowo wolnym.
+      { od: "2026-11-09", do: "2026-11-13", rodzaj: "nieobecnosc" },
+    ],
+  };
+  const r = rozliczOkres({
+    wynik: wynikListopad(),
+    konfiguracja: KONF,
+    kalendarz: KAL,
+    nieobecnosci,
+  });
+  const o = r.osoby.find((x) => x.klucz === KLUCZ);
+  const [t1, t2] = o.tygodnie;
+  assert.deepEqual(
+    t1.dni.map((d) => d.odliczenie),
+    ["nieobecnosc", "nieobecnosc", "nieobecnosc", null, null],
+  );
+  assert.match(t1.dni[0].uwaga, /okres nieobecności 28\.10\.2026–04\.11\.2026/);
+  // 18 − 3 × 3,6 = 7,2; zrealizowane tylko czwartek (4), piątek 0 → 4 − 7,2 < 0.
+  assert.equal(t1.pensum, 7.2);
+  assert.equal(t1.suma, 4);
+  assert.equal(t1.doRozliczenia, 0);
+  assert.deepEqual(
+    t2.dni.map((d) => d.odliczenie),
+    ["nieobecnosc", "nieobecnosc", "wolne", "nieobecnosc", "nieobecnosc"],
+  );
+  assert.equal(t2.pensum, 0);
+  // Częściowa nieobecność 4.11 przestaje być „do decyzji”.
+  assert.ok(!o.doDecyzji.some((x) => x.data === "2026-11-04"));
+  assert.equal(o.okresyNieobecnosci.length, 3);
+  // Decyzja dnia ma pierwszeństwo przed okresem.
+  const r2_ = rozliczOkres({
+    wynik: wynikListopad(),
+    konfiguracja: KONF,
+    kalendarz: KAL,
+    nieobecnosci,
+    decyzje: { [KLUCZ]: { "2026-11-03": { odliczenie: "" } } },
+  });
+  const t = r2_.osoby.find((x) => x.klucz === KLUCZ).tygodnie[0];
+  assert.equal(t.dni[1].odliczenie, null);
+  assert.equal(t.pensum, 10.8);
+  assert.equal(t.suma, 9);
+  // Plik konfiguracji przenosi okresy.
+  const wczytany = czytajPlikKonfiguracji(
+    plikKonfiguracji({}, {}, nieobecnosci),
+  );
+  assert.deepEqual(wczytany.nieobecnosci, nieobecnosci);
+  assert.deepEqual(
+    czytajPlikKonfiguracji(plikKonfiguracji({}, {})).nieobecnosci,
+    {},
+  );
+});
