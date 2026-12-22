@@ -9,9 +9,9 @@ Klasyfikacja śródroczna podsumowuje postępy ucznia i pomaga zaplanować dalsz
 
 1. **Klasyfikacja śródroczna to podsumowanie, nie zaliczenie.** Nie jest procedurą promocyjną ani egzaminem kończącym półrocze.
 2. **Oceny śródroczne wystawiamy do 7 stycznia 2027 r.** W pierwszym półroczu nie ma ocen przewidywanych — statut przewiduje je tylko przed klasyfikacją roczną.
-3. **Ocena wynika ze wszystkich ocen bieżących z półrocza.** Punktem wyjścia jest średnia ważona. Możesz ją podnieść lub obniżyć o jeden stopień, jeśli nie oddaje tego, co uczeń naprawdę umie.
+3. **Ocena pokazuje, co uczeń naprawdę umie.** Ustalasz ją na podstawie poziomu i postępów ucznia względem wymagań edukacyjnych, a nie wyliczasz jej mechanicznie z ocen cząstkowych ani z jednego testu z całego półrocza.
 4. **Uczeń, który chodzi na lekcje, musi być sklasyfikowany.** „Nieklasyfikowany” wpisujemy tylko wtedy, gdy opuścił ponad połowę zajęć i z tego powodu brak podstaw do oceny.
-5. **Zadbaj teraz o wymaganą liczbę ocen.** Co najmniej trzy oceny z różnych form sprawdzania i nie mniej niż 2/3 ocen możliwych do uzyskania w półroczu. Jeśli komuś brakuje ocen, uzupełnij je jeszcze w grudniu lub do 7 stycznia.
+5. **Liczba ocen nie decyduje o klasyfikacji.** Wiele ocen nie musi wystarczyć, a mniej może wystarczyć, jeśli wiesz, co uczeń umie. Oceniaj systematycznie i różnorodnie przez całe półrocze.
 6. **Uczeń i rodzic mają wiedzieć, co dalej.** Co uczeń robi dobrze, co wymaga poprawy i jak ma się dalej uczyć. Na prośbę ucznia uzasadniamy każdą ocenę.
 7. **Ocena niedostateczna na półrocze nie oznacza egzaminu poprawkowego.** Uczeń uczy się dalej, a szkoła pomaga mu uzupełnić braki, przede wszystkim przez konsultacje.
 
@@ -37,13 +37,9 @@ Klasyfikacja śródroczna to okresowe podsumowanie osiągnięć edukacyjnych i z
 
 Ocenę z przedmiotu ustala nauczyciel prowadzący zajęcia, a z zajęć praktycznych i praktyk — nauczyciel lub instruktor praktycznej nauki zawodu, opiekun praktyk albo kierownik szkolenia praktycznego (§ 100 ust. 3–4 statutu).
 
-W naszej szkole ocena śródroczna:
+Nauczyciel ustala ocenę na podstawie **rozpoznania poziomu i postępów ucznia w opanowaniu wymagań edukacyjnych** (art. 44b ust. 3 ustawy o systemie oświaty). Ocena nie jest mechanicznym wyliczeniem z ocen cząstkowych ani wynikiem jednego testu obejmującego całe półrocze. Bierzesz pod uwagę to, co wiesz o uczniu z całego półrocza: prace pisemne, odpowiedzi, pracę na lekcji, postępy.
 
-- wynika ze **wszystkich ocen bieżących** otrzymanych przez ucznia w półroczu (§ 97 ust. 4);
-- ma **punkt wyjścia w średniej ważonej** — statut podaje progi dla każdej oceny (§ 98 ust. 4a);
-- może zostać przez nauczyciela **podniesiona lub obniżona o jeden stopień** na podstawie jego spostrzeżeń (§ 98 ust. 4b).
-
-Kurator przypomina, że ocena ma odzwierciedlać poziom i postępy ucznia w opanowaniu wymagań edukacyjnych (art. 44b ust. 3 ustawy). Średnia jest narzędziem, a nie wyrokiem — jeśli nie oddaje tego, co uczeń naprawdę umie, skorzystaj z możliwości korekty o jeden stopień.
+Ocenianie ma też pomagać uczniowi w dalszej nauce (art. 44b ust. 3 i 5 ustawy, § 12 rozporządzenia w sprawie oceniania), dlatego ocena śródroczna powinna mówić uczniowi, gdzie jest i nad czym ma pracować.
 
 **Ocena zachowania.** Ustala ją wychowawca po zasięgnięciu opinii nauczycieli, nauczycieli praktycznej nauki zawodu, uczniów klasy i samego ucznia (§ 100 ust. 3 statutu, art. 44h ust. 1 ustawy). Bierze się przy tym pod uwagę obszary wskazane w rozporządzeniu w sprawie oceniania i indywidualne uwarunkowania ucznia.
 
@@ -59,9 +55,9 @@ Informowanie o postępach nie zaczyna się w dniu klasyfikacji. Uczeń i rodzic 
 
 **Kiedy można nie klasyfikować.** Tylko wtedy, gdy nieobecność ucznia na zajęciach przekracza połowę czasu przeznaczonego na te zajęcia w półroczu i z tego powodu brak podstaw do ustalenia oceny (art. 44k ust. 1 ustawy, § 102 ust. 1 statutu). Samo przekroczenie połowy nieobecności nie oznacza automatycznie nieklasyfikowania — jeśli mimo to da się rzetelnie ustalić ocenę, ustalamy ją.
 
-**Wymagana liczba ocen.** Statut wymaga, by uczeń otrzymał oceny bieżące z co najmniej trzech różnych form sprawdzania wiedzy i umiejętności (§ 97 ust. 2). Podstawą ustalenia oceny śródrocznej jest co najmniej 2/3 liczby ocen możliwych do uzyskania w półroczu, nie mniej niż trzy (§ 102 ust. 2).
+**Liczba ocen.** O tym, czy są podstawy do klasyfikowania ucznia, nie przesądza liczba jego ocen bieżących. Nawet wiele ocen nie musi wystarczać, jeśli nie pozwalają rozpoznać, co uczeń opanował. Z drugiej strony mniejsza liczba ocen nie wyklucza klasyfikowania, jeśli nauczyciel ma wystarczające informacje o osiągnięciach ucznia. Za mała liczba ocen nie jest samodzielną przesłanką nieklasyfikowania.
 
-**Co to oznacza w praktyce:** uczeń, który chodzi na lekcje, powinien mieć wymaganą liczbę ocen i zostać sklasyfikowany. Jeśli komuś brakuje ocen, uzupełnij je teraz — w grudniu i do 7 stycznia — zamiast zostawiać to na ostatnią chwilę. Kurator podkreśla przy tym, że oceny mają rzeczywiście pokazywać, co uczeń umie: liczy się rozpoznanie osiągnięć, a nie samo zebranie stopni w dzienniku.
+**Co to oznacza w praktyce:** uczeń, który chodzi na lekcje, powinien zostać sklasyfikowany. Oceniaj systematycznie i różnymi formami przez całe półrocze (§ 97 ust. 1 statutu), żeby mieć pełny obraz ucznia, a nie zbierać stopnie w ostatnim tygodniu przed terminem.
 
 **Wpis w dokumentacji.** Zamiast oceny wpisujemy „nieklasyfikowany” albo „nieklasyfikowana” (§ 102 ust. 6 statutu, § 10 rozporządzenia w sprawie oceniania).
 
@@ -110,4 +106,4 @@ Dobre zakończenie półrocza to rzetelnie ustalone i wpisane oceny, uczniowie i
 - Komunikat Wielkopolskiego Kuratora Oświaty dr. Igora Marka Bykowskiego „Klasyfikowanie – informacja od WKO” w sprawie klasyfikacji śródrocznej — [PDF na stronie Kuratorium Oświaty w Poznaniu](https://ko.poznan.pl/wp-content/uploads/2026/01/komunikat_wko_-klasyfikacja_srodroczna.pdf). Komunikat opiera się na przepisach ogólnopolskich; nasza szkoła podlega Dolnośląskiemu Kuratorowi Oświaty.
 - Statut Zespołu Szkół Zawodowych nr 5 we Wrocławiu, tekst jednolity obowiązujący od 16 października 2025 r.
 - Ustawa o systemie oświaty (art. 44b, 44e–44h, 44k), ustawa Prawo oświatowe (art. 69–70), Karta Nauczyciela (art. 6, 42).
-- Rozporządzenia: w sprawie oceniania (§ 10, § 11, § 14), dokumentacji przebiegu nauczania (§ 8, § 11, § 18), pomocy psychologiczno-pedagogicznej (§ 20) i kształcenia specjalnego (§ 6).
+- Rozporządzenia: w sprawie oceniania (§ 10, § 11, § 12, § 14), dokumentacji przebiegu nauczania (§ 8, § 11, § 18), pomocy psychologiczno-pedagogicznej (§ 20) i kształcenia specjalnego (§ 6).
