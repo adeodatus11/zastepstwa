@@ -3,107 +3,97 @@ title: "Klasyfikacja śródroczna — najważniejsze zasady"
 date: "2026-12-22"
 ---
 
-Klasyfikacja śródroczna podsumowuje postępy ucznia i pomaga zaplanować dalszą pracę. Nie jest „zaliczeniem półrocza”. Na górze 7 zasad w skrócie, niżej całe opracowanie dla tych, którzy chcą wiedzieć więcej.
+Klasyfikacja śródroczna podsumowuje postępy ucznia i pomaga zaplanować dalszą pracę. Nie jest „zaliczeniem półrocza”. Poniżej 7 zasad w skrócie na podstawie komunikatu kuratora oświaty, a niżej całe opracowanie dla tych, którzy chcą wiedzieć więcej.
 
 ## W skrócie
 
-1. **Klasyfikacja śródroczna to podsumowanie, nie zaliczenie.** Nie jest procedurą promocyjną ani egzaminem kończącym półrocze.
-2. **Oceny śródroczne wystawiamy do 7 stycznia 2027 r.** W pierwszym półroczu nie ma ocen przewidywanych — statut przewiduje je tylko przed klasyfikacją roczną.
-3. **Ocena pokazuje, co uczeń naprawdę umie.** Ustalasz ją na podstawie poziomu i postępów ucznia względem wymagań edukacyjnych, a nie wyliczasz jej mechanicznie z ocen cząstkowych ani z jednego testu z całego półrocza.
-4. **Uczeń, który chodzi na lekcje, musi być sklasyfikowany.** „Nieklasyfikowany” wpisujemy tylko wtedy, gdy opuścił ponad połowę zajęć i z tego powodu brak podstaw do oceny.
-5. **Liczba ocen nie decyduje o klasyfikacji.** Wiele ocen nie musi wystarczyć, a mniej może wystarczyć, jeśli wiesz, co uczeń umie. Oceniaj systematycznie i różnorodnie przez całe półrocze.
-6. **Uczeń i rodzic mają wiedzieć, co dalej.** Co uczeń robi dobrze, co wymaga poprawy i jak ma się dalej uczyć. Na prośbę ucznia uzasadniamy każdą ocenę.
-7. **Ocena niedostateczna na półrocze nie oznacza egzaminu poprawkowego.** Uczeń uczy się dalej, a szkoła pomaga mu uzupełnić braki, przede wszystkim przez konsultacje.
+1. **Klasyfikacja śródroczna to podsumowanie, nie zaliczenie.** Nie kończy roku, nie jest procedurą promocyjną ani egzaminem.
+2. **Ocena pokazuje, co uczeń naprawdę umie.** Średnia ważona z dziennika to tylko punkt wyjścia. Ocenę ustalasz na podstawie poziomu i postępów ucznia i możesz ją zmienić o jeden stopień.
+3. **Nie ma ocen przewidywanych na półrocze.** Ten obowiązek dotyczy tylko ocen rocznych. Oceny śródroczne wystawiamy do 7 stycznia 2027 r.
+4. **„Nieklasyfikowany” tylko z powodu nieobecności.** Gdy uczeń opuścił ponad połowę zajęć i dlatego nie da się ustalić oceny. Nic innego nie jest podstawą do nieklasyfikowania.
+5. **Liczba ocen nie decyduje o klasyfikacji.** Wiele ocen nie musi wystarczyć, a mniej może wystarczyć, jeśli wiesz, co uczeń umie.
+6. **Uczeń i rodzic mają wiedzieć, co dalej.** Co uczeń opanował, co musi uzupełnić i jakie wsparcie dostanie.
+7. **Po półroczu nie ma egzaminów ani „zaliczeń”.** Ocena niedostateczna nie oznacza poprawki, a nieklasyfikowanie — egzaminu klasyfikacyjnego. Szkoła pomaga uczniowi uzupełnić braki.
 
-## Całość — poradnik dla nauczyciela
+## Całość — omówienie komunikatu kuratora
 
-Zbliża się koniec pierwszego półrocza. Poniżej zebraliśmy w jednym miejscu, co mówią przepisy i nasz statut o klasyfikacji śródrocznej: jak ustalić ocenę, kiedy można nie klasyfikować ucznia, co przekazać uczniom i rodzicom i jakie dokumenty są naprawdę wymagane. Punktem wyjścia jest komunikat Wielkopolskiego Kuratora Oświaty, który porządkuje te zasady na podstawie przepisów ogólnopolskich.
-
-### Terminy
-
-- **do 7 stycznia 2027 r.** — wystawienie ocen śródrocznych (technikum, branżowa szkoła I stopnia, semestr I branżowej szkoły II stopnia);
-- **13 stycznia 2027 r.** — rada pedagogiczna (godzinę podamy osobno);
-- **15 stycznia 2027 r.** — koniec pierwszego półrocza.
-
-Uczniowie-młodociani pracownicy dostarczają ocenę z zajęć praktycznych od pracodawcy najpóźniej na trzy tygodnie przed klasyfikacyjnym zebraniem rady pedagogicznej (§ 100 ust. 5 statutu).
+Wielkopolski Kurator Oświaty wydał komunikat, który przypomina, czym jest klasyfikacja śródroczna i jakie obowiązki naprawdę wynikają z przepisów. Komunikat opiera się na przepisach ogólnopolskich, więc dotyczy także naszej szkoły. Poniżej jego najważniejsze treści.
 
 ### 1. Czym jest klasyfikacja śródroczna
 
-Klasyfikacja śródroczna to okresowe podsumowanie osiągnięć edukacyjnych i zachowania ucznia oraz ustalenie ocen klasyfikacyjnych (art. 44f ust. 2 ustawy o systemie oświaty, § 100 ust. 2 statutu). Służy temu, żeby uczeń i rodzice wiedzieli, gdzie uczeń jest, a nauczyciel — jak planować dalszą pracę.
+Klasyfikacja śródroczna polega na okresowym podsumowaniu osiągnięć edukacyjnych i zachowania ucznia oraz ustaleniu ocen klasyfikacyjnych (art. 44f ust. 2 ustawy o systemie oświaty). Służy temu, żeby uczeń i rodzice dostali informację o postępach, a nauczyciel mógł zaplanować dalszą pracę.
 
-**Czym nie jest:** nie jest zakończeniem roku, procedurą promocyjną ani „zaliczeniem półrocza”. Uczeń po klasyfikacji śródrocznej po prostu uczy się dalej.
+Nie jest zakończeniem roku szkolnego, procedurą promocyjną ani odrębnym „zaliczeniem półrocza”.
 
-### 2. Jak ustalić ocenę śródroczną
+### 2. Jak ustalić ocenę
 
-Ocenę z przedmiotu ustala nauczyciel prowadzący zajęcia, a z zajęć praktycznych i praktyk — nauczyciel lub instruktor praktycznej nauki zawodu, opiekun praktyk albo kierownik szkolenia praktycznego (§ 100 ust. 3–4 statutu).
+Oceny z przedmiotów ustalają nauczyciele prowadzący zajęcia, a ocenę zachowania — wychowawca po zasięgnięciu opinii nauczycieli, uczniów oddziału i samego ucznia (art. 44h ust. 1).
 
-Nauczyciel ustala ocenę na podstawie **rozpoznania poziomu i postępów ucznia w opanowaniu wymagań edukacyjnych** (art. 44b ust. 3 ustawy o systemie oświaty). Ocena nie jest mechanicznym wyliczeniem z ocen cząstkowych ani wynikiem jednego testu obejmującego całe półrocze. Bierzesz pod uwagę to, co wiesz o uczniu z całego półrocza: prace pisemne, odpowiedzi, pracę na lekcji, postępy.
+Nauczyciel ustala ocenę na podstawie **rozpoznania poziomu i postępów ucznia w opanowaniu wymagań edukacyjnych** (art. 44b ust. 3). Kurator podkreśla, że ocena nie jest automatycznym wynikiem średniej, tabeli wag ani jednego testu obejmującego całe półrocze. Ocenianie ma też pomagać uczniowi w dalszej nauce (art. 44b ust. 5, § 12 rozporządzenia w sprawie oceniania).
 
-Ocenianie ma też pomagać uczniowi w dalszej nauce (art. 44b ust. 3 i 5 ustawy, § 12 rozporządzenia w sprawie oceniania), dlatego ocena śródroczna powinna mówić uczniowi, gdzie jest i nad czym ma pracować.
+W naszym statucie punktem wyjścia jest średnia ważona, a nauczyciel może na podstawie swoich spostrzeżeń podnieść lub obniżyć ocenę o jeden stopień. W świetle komunikatu warto z tej możliwości korzystać świadomie: ocena ma odpowiadać temu, co uczeń naprawdę umie.
 
-**Ocena zachowania.** Ustala ją wychowawca po zasięgnięciu opinii nauczycieli, nauczycieli praktycznej nauki zawodu, uczniów klasy i samego ucznia (§ 100 ust. 3 statutu, art. 44h ust. 1 ustawy). Bierze się przy tym pod uwagę obszary wskazane w rozporządzeniu w sprawie oceniania i indywidualne uwarunkowania ucznia.
+Przy ocenie zachowania bierze się pod uwagę obszary wskazane w § 11 ust. 1 rozporządzenia w sprawie oceniania (w brzmieniu od 1 września 2026 r.) oraz indywidualne uwarunkowania ucznia (§ 11 ust. 3).
 
 ### 3. Informowanie ucznia i rodziców
 
-Oceny są jawne dla ucznia i jego rodziców (art. 44e ust. 2 ustawy). Na prośbę ucznia nauczyciel uzasadnia każdą ocenę bieżącą (§ 96 ust. 1 statutu), a uzasadniając oceny, wskazuje, **co uczeń robi dobrze, co i jak wymaga poprawy oraz jak powinien dalej się uczyć** (§ 96 ust. 2). Uzasadnienie ma być życzliwe i uwzględniać wysiłek ucznia (§ 96 ust. 3).
+Oceny są jawne dla ucznia i jego rodziców, a nauczyciel uzasadnia ocenę w sposób określony w statucie (art. 44e ust. 2 i 3). Informowanie o osiągnięciach, trudnościach i dalszych możliwościach nie zaczyna się w dniu klasyfikacji — to część bieżącego oceniania i współpracy z rodzicami.
 
-**Oceny przewidywane.** Ustawa (art. 44g ust. 1) i nasz statut (§ 100 ust. 7) przewidują informowanie o przewidywanych ocenach tylko przed **klasyfikacją roczną**. W pierwszym półroczu ocen przewidywanych nie wystawiamy — od razu wystawiamy oceny śródroczne.
+**Oceny przewidywane** (art. 44g ust. 1) dotyczą tylko ocen **rocznych**. Przepisy nie przewidują „przewidywanych ocen śródrocznych” ani jednego terminu ich przekazywania. Szkoła może informować o postępach i zagrożeniach na bieżąco, ale nie może zamieniać klasyfikacji śródrocznej w osobną procedurę egzaminacyjną.
 
-Informowanie o postępach nie zaczyna się w dniu klasyfikacji. Uczeń i rodzic powinni na bieżąco wiedzieć, jak idzie nauka — dziennik elektroniczny, rozmowy i zebrania z rodzicami służą właśnie temu.
+Informacja dla ucznia i rodziców powinna przede wszystkim mówić: **co uczeń opanował, co wymaga uzupełnienia i jakie wsparcie zapewni szkoła.**
 
-### 4. Liczba ocen i nieklasyfikowanie
+### 4. Nieklasyfikowanie i liczba ocen
 
-**Kiedy można nie klasyfikować.** Tylko wtedy, gdy nieobecność ucznia na zajęciach przekracza połowę czasu przeznaczonego na te zajęcia w półroczu i z tego powodu brak podstaw do ustalenia oceny (art. 44k ust. 1 ustawy, § 102 ust. 1 statutu). Samo przekroczenie połowy nieobecności nie oznacza automatycznie nieklasyfikowania — jeśli mimo to da się rzetelnie ustalić ocenę, ustalamy ją.
+Ucznia można nie klasyfikować tylko wtedy, gdy brak podstaw do ustalenia oceny **z powodu nieobecności przekraczającej połowę czasu** przeznaczonego na zajęcia w półroczu (art. 44k ust. 1). Samo przekroczenie progu nieobecności nie oznacza automatycznie nieklasyfikowania — jeśli są podstawy do ustalenia oceny, ustala się ją.
 
-**Liczba ocen.** O tym, czy są podstawy do klasyfikowania ucznia, nie przesądza liczba jego ocen bieżących. Nawet wiele ocen nie musi wystarczać, jeśli nie pozwalają rozpoznać, co uczeń opanował. Z drugiej strony mniejsza liczba ocen nie wyklucza klasyfikowania, jeśli nauczyciel ma wystarczające informacje o osiągnięciach ucznia. Za mała liczba ocen nie jest samodzielną przesłanką nieklasyfikowania.
+Kurator wyraźnie podkreśla, że **o podstawach do klasyfikowania nie przesądza liczba ocen bieżących**:
 
-**Co to oznacza w praktyce:** uczeń, który chodzi na lekcje, powinien zostać sklasyfikowany. Oceniaj systematycznie i różnymi formami przez całe półrocze (§ 97 ust. 1 statutu), żeby mieć pełny obraz ucznia, a nie zbierać stopnie w ostatnim tygodniu przed terminem.
+- nawet wiele ocen nie musi wystarczać, jeśli nie pozwalają rozpoznać, co uczeń opanował;
+- mniejsza liczba ocen nie wyklucza klasyfikowania, jeśli nauczyciel ma wystarczające informacje o osiągnięciach ucznia;
+- niewystarczająca liczba ocen nie jest odrębną przesłanką nieklasyfikowania.
 
-**Wpis w dokumentacji.** Zamiast oceny wpisujemy „nieklasyfikowany” albo „nieklasyfikowana” (§ 102 ust. 6 statutu, § 10 rozporządzenia w sprawie oceniania).
+Podstawą klasyfikowania jest możliwość rzetelnego ustalenia, w jakim stopniu uczeń spełnia wymagania edukacyjne, a nie zgromadzenie określonej liczby stopni w dzienniku. Dlatego warto oceniać systematycznie i różnymi formami przez całe półrocze. W dokumentacji, w razie nieklasyfikowania, wpisuje się „nieklasyfikowany” albo „nieklasyfikowana” (§ 10 rozporządzenia w sprawie oceniania).
 
-### 5. Po klasyfikacji — ocena niedostateczna i braki
+### 5. Co po klasyfikacji
 
-- Ocena śródroczna ustalona przez nauczyciela jest ostateczna (§ 100 ust. 10 statutu).
+- Uczeń nieklasyfikowany śródrocznie **nie zdaje z tego powodu egzaminu klasyfikacyjnego** po pierwszym półroczu i normalnie kontynuuje naukę.
 - Śródroczna ocena niedostateczna **nie oznacza „niezaliczenia semestru”** i nie uruchamia egzaminu poprawkowego.
-- Nieklasyfikowanie śródroczne nie zamyka uczniowi drogi do nauki w drugim półroczu ani do pozytywnej oceny rocznej.
-- Jeśli wyniki ucznia mogą utrudnić mu dalszą naukę, szkoła stwarza mu szansę uzupełnienia braków **poprzez konsultacje** z poszczególnych przedmiotów (§ 100 ust. 11 statutu, § 14 rozporządzenia w sprawie oceniania). Sposób wsparcia dobieramy do potrzeb ucznia — przepisy nie wymagają osobnego pisemnego „programu naprawczego” dla każdego.
+- Szkoła nie może tworzyć obowiązkowego „egzaminu z frekwencji” ani uzależniać dalszej nauki od „zaliczenia półrocza”.
+- Jeśli wyniki ucznia mogą utrudnić mu dalszą naukę, szkoła umożliwia mu uzupełnienie braków (§ 14 rozporządzenia w sprawie oceniania) — u nas przede wszystkim przez konsultacje. Sposób wsparcia dobiera się do potrzeb ucznia; przepisy nie wymagają pisania osobnego „programu naprawczego” dla każdego.
 
-### 6. Dokumentacja w dzienniku
+### 6. Dokumentacja
 
-Nauczyciel rzetelnie prowadzi dokumentację swoich zajęć: frekwencję, tematy, oceny bieżące i klasyfikacyjne (§ 8 ust. 3 rozporządzenia w sprawie dokumentacji przebiegu nauczania). Koniec półrocza to dobry moment, żeby sprawdzić, czy wpisy są **kompletne i poprawne** — brakujące tematy, frekwencja, oceny.
+Nauczyciel rzetelnie prowadzi dokumentację swoich zajęć: frekwencję, tematy, oceny bieżące i klasyfikacyjne (§ 8 ust. 3 rozporządzenia w sprawie dokumentacji przebiegu nauczania). Koniec półrocza to dobry moment, by sprawdzić kompletność i poprawność wpisów — ale nie powód do tworzenia nowych, dodatkowych sprawozdań.
 
-Osobne zasady dotyczą dzienników zajęć innych, w tym zajęć z pomocy psychologiczno-pedagogicznej (program, przebieg zajęć, ocena postępów, wnioski — § 11 rozporządzenia), oraz dzienników specjalistów (§ 18).
+Osobne zasady dotyczą dzienników zajęć z pomocy psychologiczno-pedagogicznej (program, przebieg zajęć, ocena postępów, wnioski — § 11) i dzienników specjalistów (§ 18). To obowiązki określone prawem, a nie podstawa do żądania od każdego nauczyciela dodatkowego sprawozdania półrocznego.
 
 ### 7. Pomoc psychologiczno-pedagogiczna, WOPFU i IPET
 
-**Pomoc psychologiczno-pedagogiczna.** Nauczyciele i specjaliści, którzy jej udzielają, oceniają jej efektywność i formułują wnioski do dalszej pracy z uczniem (§ 20 ust. 9 rozporządzenia w sprawie pomocy psychologiczno-pedagogicznej). Chodzi o realną ocenę, czy pomoc działa, i odpowiednią zmianę działań.
+**Pomoc psychologiczno-pedagogiczna.** Nauczyciele i specjaliści, którzy jej udzielają, oceniają jej efektywność i formułują wnioski do dalszej pracy (§ 20 ust. 9 rozporządzenia w sprawie pomocy psychologiczno-pedagogicznej). Chodzi o rzeczywiste rezultaty pomocy, a nie o powszechne półroczne sprawozdanie każdego pedagoga, psychologa czy wychowawcy.
 
-**Uczniowie z orzeczeniem.** Zespół nauczycieli i specjalistów co najmniej dwa razy w roku dokonuje wielospecjalistycznej oceny funkcjonowania ucznia (WOPFU), ocenia efektywność IPET i w razie potrzeby go modyfikuje (§ 6 ust. 7 i 9 rozporządzenia w sprawie kształcenia specjalnego). O każdym spotkaniu zespołu **pisemnie zawiadamiamy rodziców** albo pełnoletniego ucznia (§ 6 ust. 11). Wnioski z WOPFU mają służyć bieżącej pracy, a nie tylko zebraniu rady.
+**Uczniowie z orzeczeniem.** Zespół nauczycieli i specjalistów co najmniej dwa razy w roku dokonuje wielospecjalistycznej oceny funkcjonowania ucznia (WOPFU), ocenia efektywność IPET i w razie potrzeby go modyfikuje (§ 6 ust. 7 i 9 rozporządzenia w sprawie kształcenia specjalnego). O każdym spotkaniu zespołu trzeba **pisemnie zawiadomić rodziców** albo pełnoletniego ucznia (§ 6 ust. 11). Przepisy nie wyznaczają jednej daty na koniec stycznia — wnioski mają służyć bieżącej pracy, a nie tylko zebraniu rady.
 
-### 8. Rada pedagogiczna i dodatkowe zestawienia
+### 8. Rada pedagogiczna i sprawozdania
 
-Nauczyciel jako członek rady pedagogicznej uczestniczy w jej pracach i przedstawia informacje potrzebne do wykonania jej zadań, w tym do zatwierdzenia wyników klasyfikacji (art. 69–70 ustawy Prawo oświatowe).
+Nauczyciel jako członek rady pedagogicznej uczestniczy w jej pracach i przedstawia informacje potrzebne do jej zadań (art. 69–70 ustawy Prawo oświatowe). Z przepisów nie wynika obowiązek pisania przez każdego nauczyciela odrębnego sprawozdania półrocznego. Dwa razy w roku wnioski z nadzoru pedagogicznego przedstawia radzie dyrektor (art. 69 ust. 7).
 
-Przepisy ogólnopolskie nie nakładają na każdego nauczyciela obowiązku pisania na koniec półrocza osobnych sprawozdań, np. z realizacji podstawy programowej czy procentowej realizacji programu. Dyrektor może jednak polecić przygotowanie konkretnej analizy lub informacji, jeśli służy ona zadaniom szkoły (art. 6 i art. 42 ust. 2 Karty Nauczyciela) — takie polecenia wykonujemy. W ZSZ5 staramy się, żeby zestawienia przygotowywane na koniec półrocza miały jasny cel i nie powielały danych, które są już w dzienniku.
+Przepisy ogólnopolskie nie nakładają na każdego nauczyciela obowiązku przygotowania na koniec półrocza m.in. sprawozdania z realizacji podstawy programowej, osobnej analizy ocen i frekwencji, sprawozdania z pracy wychowawczej czy papierowego duplikatu danych z dziennika elektronicznego.
 
-### 9. Branżowa szkoła II stopnia (1B, 4B)
+Dyrektor może jednak polecić przygotowanie konkretnej analizy lub informacji (art. 6 i art. 42 ust. 2 Karty Nauczyciela). Takie polecenie powinno mieć jasny cel, wiązać się z zadaniami szkoły i uwzględniać czas pracy nauczyciela.
 
-U słuchaczy obowiązuje **klasyfikacja semestralna**, czyli inne zasady niż opisane wyżej:
+### 9. Kogo to dotyczy
 
-- klasyfikacja polega na przeprowadzeniu egzaminów semestralnych i ustaleniu ocen z każdego obowiązkowego przedmiotu (§ 100 ust. 2a statutu);
-- do egzaminu dopuszcza się słuchacza, który uczęszczał na co najmniej połowę zajęć i otrzymał z nich oceny pozytywne (§ 97 ust. 6);
-- na miesiąc przed egzaminem nauczyciel informuje słuchacza, czy spełnia warunki dopuszczenia (§ 97 ust. 8, § 100 ust. 7 pkt 4);
-- semestralną ocenę niedostateczną można zmienić w wyniku egzaminu poprawkowego (§ 100 ust. 9).
+Komunikat dotyczy klasyfikacji śródrocznej w szkołach dla młodzieży — u nas technikum i branżowej szkoły I stopnia. W **branżowej szkole II stopnia (1B, 4B)** obowiązuje klasyfikacja semestralna z egzaminami semestralnymi, której nie należy mylić z opisaną wyżej.
 
 ### Podsumowanie
 
-Dobre zakończenie półrocza to rzetelnie ustalone i wpisane oceny, uczniowie i rodzice, którzy wiedzą, co dalej, oraz plan wsparcia dla tych, którzy mają braki. Liczy się rzetelność oceniania i pomoc uczniom — nie liczba formularzy.
+Kurator podkreśla, że dobre zakończenie półrocza to przede wszystkim rzetelnie ustalone i udokumentowane oceny, przekazanie uczniom i rodzicom informacji o postępach oraz zaplanowanie wsparcia dla tych, którzy mają braki. Organizacja pracy w tym okresie ma wspierać nauczycieli i ograniczać dokumentację, która nie wynika z prawa ani z realnych potrzeb.
 
 ---
 
 **Źródła opracowania**
 
-- Komunikat Wielkopolskiego Kuratora Oświaty dr. Igora Marka Bykowskiego „Klasyfikowanie – informacja od WKO” w sprawie klasyfikacji śródrocznej — [PDF na stronie Kuratorium Oświaty w Poznaniu](https://ko.poznan.pl/wp-content/uploads/2026/01/komunikat_wko_-klasyfikacja_srodroczna.pdf). Komunikat opiera się na przepisach ogólnopolskich; nasza szkoła podlega Dolnośląskiemu Kuratorowi Oświaty.
-- Statut Zespołu Szkół Zawodowych nr 5 we Wrocławiu, tekst jednolity obowiązujący od 16 października 2025 r.
-- Ustawa o systemie oświaty (art. 44b, 44e–44h, 44k), ustawa Prawo oświatowe (art. 69–70), Karta Nauczyciela (art. 6, 42).
-- Rozporządzenia: w sprawie oceniania (§ 10, § 11, § 12, § 14), dokumentacji przebiegu nauczania (§ 8, § 11, § 18), pomocy psychologiczno-pedagogicznej (§ 20) i kształcenia specjalnego (§ 6).
+- Komunikat Wielkopolskiego Kuratora Oświaty dr. Igora Marka Bykowskiego „Klasyfikowanie – informacja od WKO” w sprawie klasyfikacji śródrocznej — [PDF na stronie Kuratorium Oświaty w Poznaniu](https://ko.poznan.pl/wp-content/uploads/2026/01/komunikat_wko_-klasyfikacja_srodroczna.pdf).
+- Przepisy przywołane w komunikacie: ustawa o systemie oświaty (art. 44b, 44e–44h, 44k), ustawa Prawo oświatowe (art. 69–70), Karta Nauczyciela (art. 6, 42), rozporządzenia w sprawie oceniania, dokumentacji przebiegu nauczania, pomocy psychologiczno-pedagogicznej i kształcenia specjalnego.
+- Statut Zespołu Szkół Zawodowych nr 5 we Wrocławiu — w drobnych odniesieniach do zasad naszej szkoły.
