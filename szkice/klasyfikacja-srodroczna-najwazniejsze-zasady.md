@@ -43,4 +43,4 @@ Ocena efektywności pomocy psychologiczno-pedagogicznej oraz WOPFU (co najmniej 
 
 ---
 
-*Podstawa: Statut Zespołu Szkół Zawodowych nr 5 we Wrocławiu (tekst jednolity od 16 października 2025 r.), ustawa o systemie oświaty oraz komunikat Wielkopolskiego Kuratora Oświaty w sprawie klasyfikacji śródrocznej.*
+*Podstawa: Statut Zespołu Szkół Zawodowych nr 5 we Wrocławiu (tekst jednolity od 16 października 2025 r.), ustawa o systemie oświaty oraz [komunikat Wielkopolskiego Kuratora Oświaty w sprawie klasyfikacji śródrocznej](https://ko.poznan.pl/wp-content/uploads/2026/01/komunikat_wko_-klasyfikacja_srodroczna.pdf).*
