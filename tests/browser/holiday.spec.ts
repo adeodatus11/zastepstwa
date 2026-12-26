@@ -5,10 +5,36 @@ test("Świąteczna kartka na pulpicie", async ({ page }) => {
   await page.goto("/");
   const card = page.locator("#holiday");
   await expect(card).toBeVisible();
-  for (const ball of await card.locator(".bauble").all()) await ball.click();
-  await expect(card.locator(".again")).toBeVisible();
+  await card.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+  const ice = card.locator(".ice");
+  const rect = (await ice.boundingBox())!;
+  await page.mouse.move(rect.x + 4, rect.y + rect.height / 2);
+  await page.mouse.move(rect.x + rect.width - 4, rect.y + rect.height / 2, {
+    steps: 10,
+  });
+  await expect(ice.locator("canvas")).toBeHidden();
+  const lights = () =>
+    card
+      .locator(".house")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("aria-pressed") === "true"),
+      );
+  const start = await lights();
+  await card.getByLabel("Dom 2", { exact: true }).click();
+  expect(await lights()).toEqual(start.map((v, i) => (i < 3 ? !v : v)));
+  await card.getByLabel("Dom 2", { exact: true }).click();
+  expect(await lights()).toEqual(start);
+  const target = await ice
+    .locator("span")
+    .evaluateAll((nodes) => nodes.map((n) => n.classList.contains("on")));
+  for (let i = 0; i < 4 && !(await card.locator(".hint").isHidden()); i++) {
+    await card.locator(".hint").click();
+    await card.locator(".mark").click();
+  }
+  expect(await lights()).toEqual(target);
+  await expect(card).toHaveClass(/won/);
   await card.locator(".again").click();
-  await expect(card.locator("[aria-pressed=true]")).toHaveCount(0);
+  await expect(ice.locator("canvas")).toBeVisible();
   await card.getByLabel("Zamknij życzenia").click();
   await expect(card).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
