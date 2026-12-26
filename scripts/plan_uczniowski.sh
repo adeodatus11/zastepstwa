@@ -7,9 +7,12 @@ set -euo pipefail
 PLAN_DIR=${PLAN_DIR:-plan}
 src() { node -p "require('./publication.json').sources.$1"; }
 
+# Zmiany sprzed początku aktualnego planu (publication.json → validFrom) pomijamy:
+# plan uczniowski pokazuje tylko aktualny plan bazowy.
 python3 "$PLAN_DIR/scripts/build_student_changes.py" \
   "$(src substitutions)" "$(src transfers)" \
-  --plan-xml "$(src xml)" --output "$PLAN_DIR/student-changes.json"
+  --plan-xml "$(src xml)" --plan-from "$(node -p "require('./publication.json').validFrom")" \
+  --output "$PLAN_DIR/student-changes.json"
 
 python3 - "$PLAN_DIR/student-changes.json" <<'PY'
 import json, re, sys

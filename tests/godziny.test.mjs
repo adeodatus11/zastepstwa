@@ -399,8 +399,10 @@ test("Built generator is up to date and passes the /raport generator check", () 
   assert.ok(entry, "wpis w src/content/generatory.json");
   assert.equal(checkGenerator(html, entry.plik, entry.bloki), true);
   const plany = JSON.parse(/id="plany">(.*?)<\/script>/s.exec(html)[1]);
-  assert.equal(plany[0].od, config.validFrom);
-  assert.equal(plany[0].do, config.validTo);
+  assert.equal(plany.at(-1).od, config.validFrom);
+  assert.equal(plany.at(-1).do, config.validTo);
+  for (const [i, p] of plany.entries())
+    if (i) assert.ok(plany[i - 1].do < p.od, "plany bez nakładania się");
   const kal = JSON.parse(/id="kalendarz">(.*?)<\/script>/s.exec(html)[1]);
   assert.ok(kal.wolne["2026-11-11"] && kal.wolne["2026-12-28"]);
   assert.ok(!kal.wolne["2026-12-27"], "bez weekendów");

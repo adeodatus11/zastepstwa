@@ -14,6 +14,7 @@
 //    (konferencja, szkolenie) osobno; pozostałe nieobecności nie liczą się.
 import { guessPerson, personKey } from "../update/checks.mjs";
 import { PRAKTYKI } from "./praktyki.mjs";
+import { pulaLekcji, dodajPule } from "./pule.mjs";
 
 export const STATUSY = {
   odbyta: "odbyta",
@@ -22,6 +23,7 @@ export const STATUSY = {
   doskonalenie: "nieobecność — doskonalenie zawodowe (płatne jak urlop)",
   nieobecnosc: "nieobecność — nie liczy się",
   praktyki: "praktyki zawodowe — lekcja nie odbywa się",
+  ind: "zajęcia indywidualne (IND) — rozliczane osobno, poza generatorem",
 };
 export const LICZONE = new Set(["odbyta", "oddzial", "zadanie"]);
 const POWOD_ZADANIE =
@@ -275,7 +277,11 @@ export function policz({
       doZliczenia: 0,
       dorazne: 0,
       bezplatne: 0,
+      ind: 0,
       calyDzien: false,
+      // Godziny liczone w podziale na pule (rozdziały) i doraźne z pulą — do rozliczenia miesiąca.
+      pule: {},
+      dorazneLekcje: [],
     };
     const zastDnia = zast.get(`${klucz}|${data}`) ?? [];
     if (c.wolne) {
@@ -299,7 +305,9 @@ export function policz({
         przedmiot: l[3],
         zrodlo: "plan",
       }));
-    c.plan = new Set(bazowe.map((l) => l.nr)).size;
+    const jestInd = (l) =>
+      l.units.length > 0 && l.units.every((u) => u.oddzial === "IND");
+    c.plan = new Set(bazowe.filter((l) => !jestInd(l)).map((l) => l.nr)).size;
     const lekcje = [...bazowe];
     const p = przen.get(`${klucz}|${data}`);
     // Przeniesienie liczy się nauczycielowi, gdy lekcja źródłowa jest w jego planie
@@ -349,7 +357,13 @@ export function policz({
     const nieobDnia = nieob.get(`${klucz}|${data}`) ?? [];
     const znaneZestawienie = ov.obejmuje(data);
     const sloty = new Map(); // nr → status
+    const slotLekcja = new Map(); // nr → lekcja, która ustaliła status
     for (const l of lekcje.sort((a, b) => a.nr - b.nr)) {
+      if (jestInd(l)) {
+        c.ind++;
+        c.lekcje.push({ ...l, status: "ind", powod: "", opis: l.opis ?? "" });
+        continue;
+      }
       let status,
         powod = "";
       const pr = praktykiLekcji(data, l.units, praktyki);
@@ -380,8 +394,10 @@ export function policz({
         !was ||
         (LICZONE.has(status) && !LICZONE.has(was)) ||
         (status === "odbyta" && was !== "odbyta")
-      )
+      ) {
         sloty.set(l.nr, status);
+        slotLekcja.set(l.nr, l);
+      }
     }
     c.lekcje.sort((a, b) => a.nr - b.nr);
     for (const s of sloty.values()) c[s === "odbyta" ? "odbyte" : s]++;
@@ -428,7 +444,8 @@ export function policz({
               : "Bezpłatne";
         let liczona = zDziennika,
           uwaga = "";
-        if (slot === "praktyki") {
+        if (wiersze.every((z) => z.oddzial === "IND")) liczona = "IND";
+        else if (slot === "praktyki") {
           liczona = PLATNE;
           if (!ma(PLATNE))
             uwaga = `w tym czasie klasa zastępcy jest na praktykach — powinno być „${PLATNE}”`;
@@ -458,11 +475,29 @@ export function policz({
             .join("; ");
         return { nr, wiersze, slot, formy, liczona, uwaga };
       });
+    const pulaZast = (z) =>
+      pulaLekcji(
+        z.wiersze.map((w) => w.oddzial).filter((o) => o && o !== "IND"),
+        z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+      );
     for (const z of pozycje) {
       let skutek;
-      if (z.liczona === PLATNE) {
+      if (z.liczona === "IND") {
+        c.ind++;
+        skutek =
+          "zajęcia indywidualne — rozliczane osobno, nie liczą się tutaj";
+      } else if (z.liczona === PLATNE) {
         c.dorazne++;
         skutek = "doraźne (+1)";
+        c.dorazneLekcje.push({
+          nr: z.nr,
+          oddzial: [...new Set(z.wiersze.map((w) => w.oddzial))].join(", "),
+          przedmiot: z.wiersze.find((w) => w.przedmiot)?.przedmiot ?? "",
+          zaKogo: [
+            ...new Set(z.wiersze.map((w) => w.zaKogo).filter(Boolean)),
+          ].join(", "),
+          pule: pulaZast(z),
+        });
       } else if (z.liczona === DO_ZLICZENIA && z.slot === "oddzial")
         skutek = "w czasie odwołanej lekcji — godzina już liczona";
       else if (z.liczona === DO_ZLICZENIA && !z.slot && pula.size) {
@@ -476,6 +511,7 @@ export function policz({
       ) {
         c.doliczone++;
         liczone.add(z.nr);
+        dodajPule(c.pule, pulaZast(z));
         skutek =
           z.liczona === PENSUM
             ? "w ramach pensum — do zliczenia (+1)"
@@ -512,6 +548,17 @@ export function policz({
       if (z.uwaga) c.uwagi.push(`lekcja ${z.nr}: ${z.uwaga}`);
     }
     c.doZliczenia = liczone.size;
+    for (const [nr, s] of sloty)
+      if (LICZONE.has(s)) {
+        const l = slotLekcja.get(nr);
+        dodajPule(
+          c.pule,
+          pulaLekcji(
+            l.units.map((u) => u.oddzial),
+            l.przedmiot,
+          ),
+        );
+      }
     return c;
   }
 
@@ -560,7 +607,7 @@ export function policz({
     )
   )
     ostrzezenia.push(
-      "Zajęcia indywidualne (IND) i inne zajęcia spoza planu lekcji nie są w matrycy planu; zastępstwa za nie liczą się według formy płatności.",
+      "Zajęcia indywidualne (IND) nie są liczone w matrycy ani w rozliczeniu — rozlicza je osobno kadra (także zastępstwa za IND).",
     );
 
   return {
@@ -585,6 +632,7 @@ const POLA = [
   "doZliczenia",
   "dorazne",
   "bezplatne",
+  "ind",
 ];
 function sumuj(list) {
   const s = Object.fromEntries(POLA.map((k) => [k, 0]));

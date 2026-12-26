@@ -1,6 +1,6 @@
 ---
-title: "Plan lekcji i dyżury"
-date: "2026-09-07"
+title: "Nowy plan lekcji i dyżury od 14 grudnia"
+date: "2026-12-14"
 ---
 
-Plan obowiązuje od 7 września do 11 grudnia 2026 r. W jednym widoku sprawdzisz lekcje, zastępstwa, przeniesienia i dyżury. Możesz przełączyć widok na plan bazowy.
+Od poniedziałku 14 grudnia 2026 r. obowiązuje nowy plan lekcji i nowy grafik dyżurów. W jednym widoku sprawdzisz lekcje, zastępstwa, przeniesienia i dyżury. Możesz przełączyć widok na plan bazowy.

@@ -2,9 +2,10 @@
   {
     "plik": "generator-raportu.html",
     "tytul": "Generator raportu rytmiki oceniania i frekwencji",
-    "opis": "Z eksportów dziennika Vulcan (ZestawienieFrekwencjiXls.xlsx i ZestawienieOcenXls.xlsx) liczy rytmikę oceniania i frekwencję: raport dla nauczycieli i wychowawców, wersję do druku, analizę nauczycieli bez ocen oraz zaszyfrowaną wersję na tę stronę. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "opis": "Z eksportów dziennika Vulcan (ZestawienieFrekwencjiXls.xlsx i ZestawienieOcenXls.xlsx) liczy rytmikę oceniania i frekwencję: raport dla nauczycieli i wychowawców, wersję do druku, analizę nauczycieli bez ocen oraz zaszyfrowaną wersję na tę stronę. Osobny dział frekwencji z własnym progiem: listy dla wychowawców, karty rozmów, sygnały ostrzegawcze, obowiązek nauki, zestawienie na radę i wyróżnienia. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
     "bloki": [
       "plan-domyslny",
+      "szablon-frek",
       "szablon",
       "szablon-druk",
       "szablon-zero",
@@ -14,7 +15,13 @@
   {
     "plik": "generator-godzin.html",
     "tytul": "Generator raportu godzin nauczycieli",
-    "opis": "Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zastępstwach, przeniesieniach, nieobecnościach, wycieczkach i praktykach oraz ile ma doraźnych zastępstw. Z eksportów dziennika Vulcan (ZbiorczeZestawienieZmian, InformacjeOZastepstwach, InformacjeOPrzeniesieniach); wynik do pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "opis": "Matryca godzin za wybrany okres: ile godzin lekcyjnych każdy nauczyciel ma w każdym dniu według planu, ile z nich się liczy po zastępstwach, przeniesieniach, nieobecnościach, wycieczkach i praktykach oraz ile ma doraźnych zastępstw. Za pełny miesiąc rozlicza godziny do wypłaty według art. 35 Karty Nauczyciela (ponadwymiarowe tydzień po tygodniu, doraźne) w podziale na pule: Technikum, BS I, BS II; pensum i przydział z arkusza PLANOWE. Z eksportów dziennika Vulcan (ZbiorczeZestawienieZmian, InformacjeOZastepstwach, InformacjeOPrzeniesieniach); wynik do pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
+    "bloki": ["plany", "kalendarz"]
+  },
+  {
+    "plik": "generator-zastepstw.html",
+    "tytul": "Generator raportu kontroli zastępstw",
+    "opis": "Za wybrany okres sprawdza, czy nauczyciel nie ma jednego dnia różnych powodów nieobecności (tylko lekcje, bez dyżurów) i czy formy płatności zgadzają się z zasadami szkoły. Z jednego pliku z dziennika Vulcan (ZbiorczeZestawienieZmian); wynik do druku albo pobrania jako XLSX. Działa wyłącznie w przeglądarce — pliki z dziennika nigdzie nie są wysyłane.",
     "bloki": ["plany", "kalendarz"]
   }
 ]

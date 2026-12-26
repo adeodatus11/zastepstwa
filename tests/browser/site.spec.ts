@@ -68,7 +68,7 @@ test("Mobile selection, day/week, changes, saved teacher, preserved URL and relo
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -107,10 +107,10 @@ test("Future invalid period, weekend, empty search and keyboard menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/plan.html?date=2027-01-01");
+  await page.goto("/plan.html?date=2027-02-01");
   await expect(page.locator("#validity")).toContainText("poza okresem");
   await expect(page.locator(".lesson")).toHaveCount(0);
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator(".lesson")).toHaveCount(0);
   await page.locator("#selector-summary").click();
@@ -159,7 +159,7 @@ test("Read failure retains last snapshot and recovery works", async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -299,7 +299,7 @@ test("TV after the last substitution shows the next day with a title", async ({
 test("Text zoom 200% remains inside viewport, print retains schedule", async ({
   page,
 }) => {
-  await page.goto("/plan.html?date=2026-09-07");
+  await page.goto("/plan.html?date=2026-12-14");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -337,7 +337,7 @@ test("Calendar search, confirmation filter, paginated list and same-day meeting"
 test("Old plan entrypoints retain their semantics after another selection", async ({
   page,
 }) => {
-  await page.goto("/plan.html?type=teacher&date=2026-09-07&mode=base");
+  await page.goto("/plan.html?type=teacher&date=2026-12-14&mode=base");
   await expect(page.locator("#data-status[data-loaded]")).toContainText(
     "Dane opublikowane",
   );
@@ -395,7 +395,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=changes",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=changes",
   );
   await expect(page.locator(".day-heading")).toHaveCount(5);
   await expect(page.locator(".break-chip")).not.toHaveCount(0);
@@ -409,7 +409,14 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
   expect(await rows.count()).toBeGreaterThan(0);
   for (const row of await rows.all())
     await expect(row.locator("th, td")).toHaveCount(7);
-  const duty = changes.dutyChanges.find((d: any) => d.substituteTeacherName);
+  // Eksport bywa szerszy niż plan (np. od 01.09, a plan od 14.12) — zmianę
+  // dyżuru bierzemy z okresu planu, tak jak przy zastępstwach wyżej.
+  const duty = changes.dutyChanges.find(
+    (d: any) =>
+      d.substituteTeacherName &&
+      d.date >= manifest.validFrom &&
+      d.date <= manifest.validTo,
+  );
   await page.locator("#date").fill(duty.date);
   await page.locator("#duty-changes").click();
   for (const value of [
@@ -429,7 +436,7 @@ test("Timetable aligns lesson slots and duty replacements retain source details"
     "aria-pressed",
     "true",
   );
-  await page.locator("#date").fill("2026-09-12");
+  await page.locator("#date").fill("2026-12-19");
   await page.locator("#date").press("Tab");
   await expect(page.locator("#schedule")).toContainText(
     "Brak zastępstw dyżurów",
@@ -512,7 +519,7 @@ test("Plan links open class, room and teacher plans; print heading names the pla
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
-    "/plan.html?type=teacher&date=2026-09-07&view=week&mode=base",
+    "/plan.html?type=teacher&date=2026-12-14&view=week&mode=base",
   );
   await expect(page.locator(".timetable")).toBeVisible();
   const teacher = (await page.locator("#selection-title").textContent())!;
@@ -669,5 +676,217 @@ test("Hours generator builds the matrix locally from diary exports", async ({
   expect(download.suggestedFilename()).toBe(
     "godziny-nauczycieli-2026-09-28-2026-10-04.xlsx",
   );
+  expect(errors).toEqual([]);
+});
+
+test("Hours generator settles a month: pay view, pools, teacher card, config file", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  await page.setInputFiles("#inp", [
+    "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    "tests/fixtures/InformacjeOPrzeniesieniach.xlsx",
+  ]);
+  await expect(page.locator("#wynik")).toBeVisible();
+  // Okres tygodniowy: widok „Do wypłaty” prosi o pełny miesiąc.
+  await page.getByRole("button", { name: "Do wypłaty" }).click();
+  await expect(page.locator("#widok-opis")).toContainText("pełny miesiąc");
+  await page.getByRole("button", { name: "wrzesień 2026" }).click();
+  await expect(page.locator("#tytul")).toHaveText("Do wypłaty — wrzesień 2026");
+  await expect(page.locator("#matryca thead")).toContainText("do wypłaty");
+  await expect(page.locator("#pule-filtr")).toBeVisible();
+  expect(await page.locator("#matryca tbody tr").count()).toBeGreaterThan(30);
+  await expect(page.locator("#konf-info")).toContainText("nie jest ustawiona");
+  // Filtr puli.
+  await page.locator("#pule-filtr button", { hasText: "Technikum" }).click();
+  await expect(page.locator("#matryca thead")).toContainText("Technikum");
+  // Karta nauczyciela: rachunek tygodni, poprawka pensum.
+  await page.locator("#matryca td.nm[data-k]").first().click();
+  await expect(page.locator("#dlg")).toBeVisible();
+  await expect(page.locator("#dlg-b")).toContainText("art. 35 ust. 3f");
+  await expect(page.locator("#dlg-druk")).toBeVisible();
+  await page.locator("#kf-pensum").fill("20");
+  await page.locator("#kf-ok").click();
+  await expect(page.locator("#kf-pensum")).toHaveValue("20");
+  await expect(page.locator("#dlg-b")).toContainText(
+    "poprawione w generatorze",
+  );
+  await page.locator("#dlg-x").click();
+  await expect(page.locator("#konf-info")).toContainText("1 sprawdzonych osób");
+  // Plik konfiguracji: zapis i ponowne wczytanie.
+  const [konf] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#konf-zapisz").click(),
+  ]);
+  expect(konf.suggestedFilename()).toBe(
+    "rozliczenie-konfiguracja-2026-09.json",
+  );
+  const json = JSON.parse(
+    fs.readFileSync((await konf.path()) as string, "utf8"),
+  );
+  expect(json.rodzaj).toBe("rozliczenie-konfiguracja");
+  expect(Object.values(json.konfiguracja)[0]).toMatchObject({ pensum: 20 });
+  await page.setInputFiles("#inp", {
+    name: "rozliczenie-konfiguracja.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(json)),
+  });
+  await expect(page.locator("#konf-info")).toContainText(
+    "plik rozliczenie-konfiguracja.json",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#dl-xlsx").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("rozliczenie-godzin-2026-09.xlsx");
+  expect(errors).toEqual([]);
+});
+
+test("Hours generator remembers each teacher's working days in the browser", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  // Lista z planu jest od razu, wszystkie wiersze do sprawdzenia.
+  const wiersze = page.locator("#konf-lista tbody tr");
+  expect(await wiersze.count()).toBeGreaterThan(30);
+  await expect(page.locator("#konf-brak")).toContainText("Do sprawdzenia");
+  const pierwszy = wiersze.first();
+  const klucz = await pierwszy.getAttribute("data-k");
+  await pierwszy.locator('[data-f="piec"]').click();
+  let w = page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  await w.locator('[data-f="dzien"][data-d="1"]').uncheck();
+  await expect(w.locator(".dzielnik")).toHaveText("1/4");
+  await expect(w).not.toHaveClass(/nies/);
+  await expect(w.locator('[data-f="spr"]')).toBeChecked();
+  // Drugi nauczyciel: inne rozliczenie.
+  const drugi = page.locator("#konf-lista tbody tr.nies").first();
+  const klucz2 = await drugi.getAttribute("data-k");
+  await drugi.locator('[data-f="tryb"]').selectOption("pomin");
+  // Po ponownym otwarciu strony lista jest zapamiętana.
+  await page.reload();
+  w = page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  await expect(w.locator(".dzielnik")).toHaveText("1/4");
+  await expect(w.locator('[data-f="dzien"][data-d="1"]')).not.toBeChecked();
+  await expect(
+    page.locator(`#konf-lista tr[data-k="${klucz2}"] [data-f="tryb"]`),
+  ).toHaveValue("pomin");
+  await expect(page.locator("#konf-info")).toContainText(
+    "zapamiętana w tej przeglądarce",
+  );
+  // Odznaczenie „sprawdzone” wraca do wartości domyślnych.
+  await w.locator('[data-f="spr"]').uncheck();
+  await expect(page.locator(`#konf-lista tr[data-k="${klucz}"]`)).toHaveClass(
+    /nies/,
+  );
+  await page.locator("#konf-tylko").check();
+  expect(await page.locator("#konf-lista tbody tr:not(.nies)").count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("Hours generator list: working days and assignment set per lesson plan when the plan changes mid-month", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/raport/generator-godzin.html");
+  const plany = await page.evaluate(() =>
+    JSON.parse(document.getElementById("plany")!.textContent!),
+  );
+  // Miesiąc, w którym zaczyna się drugi wbudowany plan.
+  const drugi = plany.at(-1);
+  test.skip(
+    plany.length < 2 || drugi.od.slice(8) === "01",
+    "brak zmiany planu w miesiącu",
+  );
+  const miesiac = drugi.od.slice(0, 7);
+  await page.locator("#od").fill(`${miesiac}-01`);
+  await page.locator("#od").dispatchEvent("change");
+  const przyciski = page.locator("#konf-plany [data-plan]");
+  await expect(przyciski).toHaveCount(2);
+  const wPlanie = async () =>
+    Object.fromEntries(
+      await page
+        .locator("#konf-lista tbody tr")
+        .evaluateAll((tr) =>
+          tr.map((t) => [t.getAttribute("data-k"), t.children[1].textContent]),
+        ),
+    );
+  await przyciski.nth(0).click();
+  const a = await wPlanie();
+  await przyciski.nth(1).click();
+  const b = await wPlanie();
+  const klucz = Object.keys(a).find(
+    (k) => b[k] && a[k] !== b[k] && !/brak/.test(a[k]) && !/brak/.test(b[k]),
+  );
+  expect(klucz).toBeTruthy();
+  const wiersz = () => page.locator(`#konf-lista tr[data-k="${klucz}"]`);
+  // Ustawione dla starego planu…
+  await przyciski.nth(0).click();
+  await wiersz().locator('[data-f="piec"]').click();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  // …dla nowego planu jest przeniesione, ale do sprawdzenia.
+  await przyciski.nth(1).click();
+  await expect(wiersz()).toHaveClass(/nies/);
+  await expect(wiersz().locator(".tag")).toContainText("!");
+  await wiersz().locator('[data-f="spr"]').check();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  // Oba plany zapamiętane osobno.
+  await page.reload();
+  await page.locator("#od").fill(`${miesiac}-01`);
+  await page.locator("#od").dispatchEvent("change");
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  await przyciski.nth(0).click();
+  await expect(wiersz()).not.toHaveClass(/nies/);
+  await expect(wiersz().locator(".dzielnik")).toHaveText("1/5");
+  const zapis = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("generator-godzin:konfiguracja")!),
+  );
+  expect(Object.keys(zapis.konfiguracja[klucz!].wgPlanu).sort()).toEqual(
+    plany.slice(-2).map((p: { od: string }) => p.od),
+  );
+  expect(errors).toEqual([]);
+});
+
+test("Hours generator teacher card: absence periods entered by hand change the settlement and are remembered", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const otworz = async () => {
+    await page.goto("/raport/generator-godzin.html");
+    await page.setInputFiles("#inp", [
+      "tests/fixtures/InformacjeOZastepstwach.xlsx",
+    ]);
+    await expect(page.locator("#wynik")).toBeVisible();
+    await page.getByRole("button", { name: "Do wypłaty" }).click();
+    await page.getByRole("button", { name: "wrzesień 2026" }).click();
+    await page.locator("#matryca td.nm[data-k]").first().click();
+    await expect(page.locator("#dlg")).toBeVisible();
+  };
+  await otworz();
+  const przed = await page.locator("#dlg-b .sum-grid b").first().textContent();
+  await page.locator("#okr-od").fill("2026-09-14");
+  await page.locator("#okr-od").dispatchEvent("change");
+  await page.locator("#okr-do").fill("2026-09-18");
+  await page.locator("#okr-rodzaj").selectOption("nieobecnosc");
+  await page.locator("#okr-dodaj").click();
+  await expect(page.locator("#dlg-b")).toContainText(
+    "okres nieobecności 14.09.2026–18.09.2026",
+  );
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(1);
+  // Cały tydzień 14–18.09 odliczony: pensum tygodnia 0.
+  await expect(
+    page.locator("#dlg-b table.d tr", { hasText: "14.09–18.09" }).first(),
+  ).toContainText("= 0");
+  // Po odświeżeniu okres jest zapamiętany.
+  await otworz();
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(1);
+  await page.locator("[data-usun-okres]").click();
+  await expect(page.locator("[data-usun-okres]")).toHaveCount(0);
+  await expect(page.locator("#dlg-b .sum-grid b").first()).toHaveText(przed!);
   expect(errors).toEqual([]);
 });

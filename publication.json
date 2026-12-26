@@ -1,16 +1,23 @@
 {
   "schemaVersion": 1,
-  "validFrom": "2026-09-07",
-  "validTo": "2026-12-11",
+  "validFrom": "2026-12-14",
+  "validTo": "2027-01-31",
   "timezone": "Europe/Warsaw",
   "sources": {
-    "xml": "dyzury-2026-09-07-korekta.xml",
+    "xml": "dyzury-2026-12-14.xml",
     "substitutions": "InformacjeOZastepstwach.xlsx",
     "transfers": "InformacjeOPrzeniesieniach.xlsx",
     "supervision": "grafik-dyzurow-nadzoru-2026-2027.xlsx",
     "calendar": "kalendarz_dzienny_role_2026_2027.xlsx",
-    "legacyPlan": "plan-lekcji-2026-09-07.html"
+    "legacyPlan": "plan-lekcji-2026-12-14.html"
   },
+  "previousPlans": [
+    {
+      "validFrom": "2026-09-07",
+      "validTo": "2026-12-11",
+      "xml": "dyzury-2026-09-07-korekta.xml"
+    }
+  ],
   "schoolYear": "2026/2027",
   "calendarFrom": "2026-09-01",
   "calendarTo": "2027-08-31",
@@ -36,6 +43,105 @@
     "2026-11-11": {
       "title": "Narodowe Święto Niepodległości — dzień wolny",
       "note": "Dzień ustawowo wolny od pracy. W szkole nie odbywają się zajęcia.",
+      "dayOff": true
+    },
+    "2026-12-23": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-24": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-25": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-28": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-29": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-30": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2026-12-31": {
+      "title": "Zimowa przerwa świąteczna (23.12.2026–31.12.2026) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-01": {
+      "title": "Nowy Rok — dzień wolny",
+      "note": "Dzień ustawowo wolny od pracy. W szkole nie odbywają się zajęcia.",
+      "dayOff": true
+    },
+    "2027-01-06": {
+      "title": "Trzech Króli — dzień wolny",
+      "note": "Dzień ustawowo wolny od pracy. W szkole nie odbywają się zajęcia.",
+      "dayOff": true
+    },
+    "2027-01-08": {
+      "title": "Egzamin zawodowy — dzień wolny od zajęć dydaktycznych dla klas technikum i branżowej szkoły I stopnia",
+      "note": "Klasy 1–5 technikum i klasy 1–3 branżowej szkoły I stopnia nie mają w tym dniu zajęć. Klasy branżowej szkoły II stopnia — zajęcia według planu."
+    },
+    "2027-01-18": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-19": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-20": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-21": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-22": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-25": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-26": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-27": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-28": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
+      "dayOff": true
+    },
+    "2027-01-29": {
+      "title": "Ferie zimowe (18.01.2027–31.01.2027) — dzień wolny od zajęć",
+      "note": "W szkole nie odbywają się zajęcia dydaktyczne.",
       "dayOff": true
     }
   },

@@ -171,7 +171,7 @@ export function guessPerson(raw, names) {
   return best;
 }
 
-const isMessage = (v) => {
+export const isMessage = (v) => {
   const s = lower(v);
   return (
     !s ||
@@ -508,8 +508,19 @@ export function overviewFacts(overview, who = personKey) {
   return { absent, merges };
 }
 
-/** Reguły szkoły: złączenie grup (sala i płatność) i zajęcia biblioteczne. */
-export function schoolRules(subs, moves, plan, overview) {
+/**
+ * Reguły szkoły: złączenie grup (sala i płatność) i zajęcia biblioteczne.
+ * `rooms: false` pomija kontrole sal, a `onFree(wiersz)` dostaje zastępstwa osoby,
+ * która nie ma wtedy żadnej lekcji w planie (kontrola płatności, /raport).
+ * Uwagi o płatnościach mają też pola `rows` (wiersze eksportu) i `want` (forma).
+ */
+export function schoolRules(
+  subs,
+  moves,
+  plan,
+  overview,
+  { rooms = true, onFree } = {},
+) {
   const out = [];
   // Klucz osoby: dokładny, a gdy nikogo takiego nie ma w planie — zgadnięty.
   const planNames = [...new Set(plan.lessons.flatMap((l) => l.teacherNames))];
@@ -789,6 +800,8 @@ export function schoolRules(subs, moves, plan, overview) {
           level: "warn",
           group: "Zajęcia biblioteczne",
           text: `${where(r)}, zastępca ${sub}: forma płatności „${pay}”, powinno być „Bezpłatne”.`,
+          rows: [r],
+          want: "Bezpłatne",
         });
       continue;
     }
@@ -797,6 +810,8 @@ export function schoolRules(subs, moves, plan, overview) {
         level: "warn",
         group: "Zajęcia biblioteczne",
         text: `${where(r)}, zastępca ${sub}: forma płatności „${pay}”, powinno być „Bezpłatne”.`,
+        rows: [r],
+        want: "Bezpłatne",
       });
     if (isMessage(sub) && !lower(r["Uwagi"]).includes("złączenie grup"))
       continue;
@@ -856,6 +871,8 @@ export function schoolRules(subs, moves, plan, overview) {
           level: "warn",
           group: "Złączenie grup",
           text: `${at}: ${sub} ma jednocześnie ${same.length} zastępstwa (${list.join(", ")}). ${charged.length ? "Płatna może być tylko jedna grupa" : "Żadna grupa nie jest płatna — jedna powinna być płatna"}, pozostałe „Bezpłatne”.`,
+          rows: same,
+          want: null,
         });
       if (
         want &&
@@ -866,7 +883,10 @@ export function schoolRules(subs, moves, plan, overview) {
           level: "warn",
           group: awayGroup,
           text: `${where(charged[0])}: ${awayText(`${sub} ma wtedy lekcję z`)} — zastępstwo powinno być „${want}”, jest „${charged[0]["Forma płatności"]}”.`,
+          rows: [charged[0]],
+          want,
         });
+      if (!want && charged.length === 1) onFree?.(charged[0]);
       continue;
     }
     for (const r of same) {
@@ -879,7 +899,10 @@ export function schoolRules(subs, moves, plan, overview) {
             level: "warn",
             group: awayGroup,
             text: `${where(r)}: ${awayText(`${sub} ma wtedy według planu lekcję z`)}. Zastępstwo powinno być „${want}”, jest „${pay}”.`,
+            rows: [r],
+            want,
           });
+        if (!want) onFree?.(r);
         continue;
       }
       const mine = classNames(r["Oddział"].split("|")[0]);
@@ -894,8 +917,10 @@ export function schoolRules(subs, moves, plan, overview) {
           level: "warn",
           group: "Złączenie grup",
           text: `${where(r)}: ${label} — złączenie powinno być „Bezpłatne”, jest „${pay}”.`,
+          rows: [r],
+          want: "Bezpłatne",
         });
-      if (host && !isPE(r["Przedmiot"]) && !isPE(host.subject)) {
+      if (rooms && host && !isPE(r["Przedmiot"]) && !isPE(host.subject)) {
         const expected = moved.has(slot)
           ? new Set([moved.get(slot)])
           : roomCodes(host);
@@ -908,7 +933,7 @@ export function schoolRules(subs, moves, plan, overview) {
       }
     }
   }
-  out.push(...roomClashes());
+  if (rooms) out.push(...roomClashes());
   // Ten sam nauczyciel tego samego dnia nieobecny z różnych powodów.
   for (const r of table(overview, MIXED))
     out.push({
