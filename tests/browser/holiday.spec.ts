@@ -1,0 +1,22 @@
+import { test, expect } from "@playwright/test";
+test("Świąteczna kartka na pulpicie", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-26T12:00:00Z"));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const card = page.locator("#holiday");
+  await expect(card).toBeVisible();
+  for (const ball of await card.locator(".bauble").all()) await ball.click();
+  await expect(card.locator(".again")).toBeVisible();
+  await card.locator(".again").click();
+  await expect(card.locator("[aria-pressed=true]")).toHaveCount(0);
+  await card.getByLabel("Zamknij życzenia").click();
+  await expect(card).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await page.clock.setFixedTime(new Date("2027-01-06T23:00:00Z"));
+  await page.reload();
+  await expect(card).toBeHidden();
+});

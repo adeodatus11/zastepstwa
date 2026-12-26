@@ -1,0 +1,461 @@
+---
+const baubles = [
+  [200, 117],
+  [153, 185],
+  [247, 185],
+];
+---
+
+<dialog id="holiday" aria-labelledby="wishes" aria-describedby="greeting">
+  <form method="dialog">
+    <button aria-label="Zamknij życzenia">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"
+        ><path
+          d="M4 4L16 16M4 16L16 4"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"></path></svg
+      >
+    </button>
+  </form>
+  <div class="letter">
+    <p class="school">Szkoła Mistrzów</p>
+    <h2 id="wishes">Wesołych Świąt<br /><em>i szczęśliwego 2027 roku!</em></h2>
+    <p id="greeting">
+      Niech w te Święta czas płynie bez dzwonków, a w nowym roku w planie
+      każdego dnia znajdzie się chwila dla siebie.
+    </p>
+  </div>
+  <div class="landscape">
+    <svg viewBox="0 0 400 270" aria-hidden="true">
+      <defs>
+        <linearGradient id="fir" x2="0" y2="1">
+          <stop stop-color="#35b69b"></stop><stop
+            offset="1"
+            stop-color="#064345"></stop>
+        </linearGradient>
+        <g id="pine">
+          <path
+            d="M0 0L-15 35L-9 33L-23 61L-15 59L-30 87Q0 94 30 87L15 59L23 61L9 33L15 35Z"
+          ></path>
+          <path
+            fill="#d1eff6"
+            d="M0 0L-12 28L-2 23L3 27L6 22L12 28ZM-12 39L-21 58L-8 51L1 55L14 49L20 56L13 40Q0 49 -12 39"
+          ></path>
+        </g>
+        <g id="cottage">
+          <path fill="#a34c3d" d="M0 25L25 3L50 25V55H0Z"></path>
+          <path fill="#552f37" d="M50 25H90V55H50ZM62 0H71V22H62Z"></path>
+          <path fill="#517393" d="M25 3H70L96 26H50Z"></path>
+          <path
+            stroke="#f1fbff"
+            stroke-width="7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            fill="none"
+            d="M-4 26L25 2H71L96 26H50L25 2"></path>
+          <path
+            fill="#ffda83"
+            d="M11 31H21V44H11ZM29 31H39V44H29ZM60 32H68V44H60ZM75 32H83V44H75Z"
+          ></path>
+          <circle fill="#ffda83" cx="25" cy="21" r="4"></circle>
+        </g>
+      </defs>
+      <path fill="#fff3c6" d="M63 16a24 24 0 1 0 27 35A26 26 0 0 1 63 16"
+      ></path>
+      {
+        Array.from({ length: 36 }, (_, i) => (
+          <circle
+            cx={(i * 127 + 11) % 400}
+            cy={(i * 47) % 144}
+            r={i % 3 === 0 ? 1.6 : 0.8}
+            fill="#fff7db"
+          />
+        ))
+      }
+      <path
+        fill="#39678a"
+        d="M0 118L26 94L57 121L101 71L174 144L283 105L338 60L400 114V260H0Z"
+      ></path>
+      <path
+        fill="#9ecde0"
+        d="M68 108L101 71L134 104L110 94L104 103L98 89ZM294 96L338 60L382 98L346 83L333 95L330 80Z"
+      ></path>
+      <g fill="#17465a"
+        >{
+          Array.from({ length: 18 }, (_, i) => (
+            <use
+              href="#pine"
+              transform={`translate(${i * 24} ${110 + ((i * 29) % 40)}) scale(.72)`}
+            />
+          ))
+        }</g
+      >
+      <path fill="#a8d7e9" d="M0 167Q90 204 400 150V270H0Z"></path>
+      <use href="#cottage" transform="translate(292 134) scale(.8)"></use>
+      <use href="#cottage" transform="translate(31 161) scale(.67)"></use>
+      <path fill="#e1f4ff" d="M0 204Q110 194 176 211Q330 163 400 177V270H0Z"
+      ></path>
+      <path fill="#b9ddf1" d="M0 210Q160 190 400 250V270H0Z"></path>
+      <path fill="#f3fbff" d="M0 259Q270 193 400 209V270H0Z"></path>
+      <g fill="#12505b"
+        ><use href="#pine" transform="translate(6 119) scale(1.35)"></use><use
+          href="#pine"
+          transform="translate(388 104) scale(1.5)"></use><use
+          href="#pine"
+          transform="translate(352 173) scale(.77)"></use></g
+      >
+      <ellipse cx="200" cy="242" rx="98" ry="10" fill="#94bfd6"></ellipse>
+      <path fill="#704436" d="M189 209H211V241H189Z"></path>
+      {
+        [2, 1, 0].map((i) => (
+          <g
+            transform={`translate(200 ${36 + i * 47}) scale(${1 + i * 0.36} 1)`}
+          >
+            <path
+              fill="url(#fir)"
+              d="M0 0Q-16 56 -60 87Q-47 95 -32 91Q-24 104 0 97Q24 104 32 91Q47 95 60 87Q16 56 0 0"
+            />
+            <path
+              fill="#dcf7ee"
+              d="M-60 87Q-44 76 -32 60Q-34 75 -43 80Q-21 86 -12 77Q-17 86 -23 88Q0 95 18 83L15 89Q34 89 39 76L47 82L42 71L60 87Q47 95 32 91Q24 104 0 97Q-24 104 -32 91Q-47 95 -60 87"
+            />
+          </g>
+        ))
+      }
+      <g class="lights">
+        <path
+          d="M200 14L207 31L226 33L212 46L216 65L200 55L184 65L188 46L174 33L193 31Z"
+        ></path>
+        {
+          [0, 1, 2].map((row) =>
+            Array.from({ length: 7 }, (_, i) => (
+              <circle
+                r="3"
+                cx={200 + (i - 3) * (10 + row * 7)}
+                cy={109 + row * 48 - (i - 3) ** 2 * 1.6}
+              />
+            )),
+          )
+        }
+      </g>
+    </svg>
+    {
+      baubles.map(([x, y], i) => (
+        <button
+          class="bauble"
+          style={`left:${x / 4}%;top:${y / 2.7}%`}
+          aria-label={`Zapal bombkę ${i + 1}`}
+          aria-pressed="false"
+        />
+      ))
+    }
+  </div>
+  <div class="controls">
+    <p aria-live="polite">Zapal trzy bombki na choince</p>
+    <button class="again" hidden>Jeszcze raz</button>
+  </div>
+  <div class="effects" aria-hidden="true"></div>
+</dialog>
+<script>
+  const card = document.querySelector<HTMLDialogElement>("#holiday");
+  const now = Date.now();
+  // Zimowa przerwa, do końca 6 stycznia czasu polskiego.
+  if (
+    card &&
+    now >= Date.parse("2026-12-24T00:00:00+01:00") &&
+    now < Date.parse("2027-01-07T00:00:00+01:00")
+  ) {
+    const balls = card.querySelectorAll<HTMLButtonElement>(".bauble");
+    const status = card.querySelector(".controls p")!;
+    const again = card.querySelector<HTMLButtonElement>(".again")!;
+    const effects = card.querySelector<HTMLElement>(".effects")!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const prompt = status.textContent;
+    let count = 0;
+    function burst(x: number, y: number, delay: number) {
+      if (motion.matches) return;
+      for (let i = 0; i < 32; i++) {
+        const dot = document.createElement("i");
+        const angle = (i * Math.PI) / 16;
+        const radius = i % 2 ? 48 : 78;
+        dot.style.cssText = `left:${x}%;top:${y}%;background:${["#ffbe64", "#fff4a8", "#84ffee", "#ff8c88"][i % 4]}`;
+        effects.append(dot);
+        dot.animate(
+          [
+            { transform: "scale(.3)" },
+            { opacity: 1, offset: 0.55 },
+            {
+              transform: `translate(${radius * Math.cos(angle)}px,${radius * Math.sin(angle) + 20}px) scale(.4)`,
+              opacity: 0,
+            },
+          ],
+          { duration: 1150, delay, easing: "ease-out", fill: "backwards" },
+        ).onfinish = () => dot.remove();
+      }
+    }
+    balls.forEach(
+      (ball) =>
+        (ball.onclick = () => {
+          if (ball.getAttribute("aria-pressed") === "true") return;
+          ball.setAttribute("aria-pressed", "true");
+          count++;
+          status.textContent = `Zapalone bombki: ${count} z 3`;
+          if (count === 3) {
+            card.classList.add("lit");
+            status.textContent = "Szczęśliwego 2027!";
+            again.hidden = false;
+            burst(20, 50, 0);
+            burst(81, 42, 270);
+            burst(49, 36, 600);
+          }
+        }),
+    );
+    again.onclick = () => {
+      count = 0;
+      effects.replaceChildren();
+      balls.forEach((ball) => ball.setAttribute("aria-pressed", "false"));
+      card.classList.remove("lit");
+      status.textContent = prompt;
+      again.hidden = true;
+      balls[0].focus();
+    };
+    card.onclose = () => effects.replaceChildren();
+    card.showModal();
+  }
+</script>
+<style>
+  :global(html:has(#holiday[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    width: min(440px, 94vw);
+    max-width: none;
+    max-height: 94dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(#081d37 24%, #16446a 55%, #5da3b7 85%);
+    box-shadow: 0 25px 95px #03172688;
+    isolation: isolate;
+  }
+  dialog::backdrop {
+    background: #041827ba;
+    backdrop-filter: blur(5px);
+  }
+  form {
+    position: sticky;
+    top: 6px;
+    z-index: 4;
+    height: 0;
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 6px;
+  }
+  form button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: #173853;
+    color: white;
+  }
+  form button:hover {
+    background: #315774;
+  }
+  .letter {
+    padding: 27px 19px 0;
+  }
+  .school {
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    font-size: 12px;
+    color: #ffe1a0;
+    font-weight: 700;
+  }
+  h2 {
+    font:
+      normal clamp(30px, 8.8vw, 42px)/1.04 Georgia,
+      serif;
+    margin: 16px 0 12px;
+  }
+  em {
+    display: inline-block;
+    font-size: 0.68em;
+    color: #ffdd91;
+  }
+  #greeting {
+    max-width: 35ch;
+    margin: auto;
+    font-size: clamp(15px, 4vw, 17px);
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  .landscape {
+    position: relative;
+    margin-top: 8px;
+  }
+  .landscape svg {
+    display: block;
+    width: 100%;
+  }
+  .lights {
+    fill: #ffd575;
+  }
+  .lit .lights {
+    fill: #fffadd;
+    filter: drop-shadow(0 0 5px #ffbd23) drop-shadow(0 0 10px #ffb109);
+  }
+  .bauble,
+  .bauble[aria-pressed] {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    padding: 0;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    background: transparent;
+  }
+  .bauble:before {
+    content: "";
+    width: 64%;
+    height: 64%;
+    border-radius: 50%;
+    border: 2px solid #fff4bf;
+    background: radial-gradient(
+      circle at 30% 25%,
+      #fff 4%,
+      #ff7b71 13%,
+      #d8273c 48%,
+      #830b26
+    );
+    box-shadow: 0 3px 6px #071a34aa;
+  }
+  .bauble[aria-pressed="true"]:before {
+    background: #fffad6;
+    box-shadow:
+      0 0 10px 5px #ffd53c,
+      0 0 30px 9px #ffbf3177;
+  }
+  .controls {
+    background: #f3fbff;
+    color: #113e45;
+    min-height: 68px;
+    padding: 4px 8px 18px;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .again[hidden] {
+    display: none;
+  }
+  .again {
+    padding: 6px 12px;
+    background: #125655;
+    color: white;
+    border: 0;
+    font-size: 16px;
+  }
+  .again:hover {
+    background: #073c42;
+  }
+  button:focus-visible {
+    outline: 3px solid #ffb83d;
+    outline-offset: 1px;
+  }
+  .effects {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .effects :global(i) {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: arrive 0.4s ease-out;
+    }
+    .bauble[aria-pressed="false"]:before {
+      animation: pulse 1.5s ease-in-out infinite alternate;
+    }
+    .bauble:hover:before {
+      scale: 1.12;
+    }
+    .landscape:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle, #fff 1px, transparent 2px),
+        radial-gradient(circle, #fffc 1.6px, transparent 2px);
+      background-size:
+        61px 71px,
+        97px 113px;
+      animation: snow 6s linear infinite;
+    }
+  }
+  @keyframes snow {
+    to {
+      background-position:
+        0 71px,
+        0 113px;
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes pulse {
+    to {
+      box-shadow:
+        0 0 0 6px #ffffff42,
+        0 0 17px #ffce79;
+    }
+  }
+  @media (max-height: 520px) and (min-width: 600px) {
+    dialog[open] {
+      display: grid;
+      width: min(760px, 96vw);
+      grid-template-columns: 45% 55%;
+      background: linear-gradient(#081d37, #154565);
+      align-items: center;
+    }
+    form {
+      position: absolute;
+      right: 0;
+    }
+    .letter {
+      padding: 14px;
+    }
+    h2 {
+      font-size: 30px;
+    }
+    #greeting {
+      font-size: 15px;
+    }
+    .landscape {
+      margin: 0;
+      align-self: end;
+    }
+    .controls {
+      grid-column: 1/-1;
+      padding: 4px;
+      min-height: 52px;
+    }
+  }
+</style>
