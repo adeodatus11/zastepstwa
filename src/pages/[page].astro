@@ -1,4 +1,5 @@
 ---
+import Holiday from "../components/Holiday.astro";
 import Shell from "../layouts/Shell.astro";
 import fs from "node:fs";
 import { validDate } from "../lib/schema.mjs";
@@ -229,6 +230,7 @@ const externalFacilitiesExcludedDays = [
       page === "index" && (
         <>
           <>
+            <Holiday />
             <div class="quick-links">
               <>
                 <a class="quick-link" href="/plan.html">
