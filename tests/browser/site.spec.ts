@@ -890,3 +890,44 @@ test("Hours generator teacher card: absence periods entered by hand change the s
   await expect(page.locator("#dlg-b .sum-grid b").first()).toHaveText(przed!);
   expect(errors).toEqual([]);
 });
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [844, 390],
+  [1440, 900],
+])
+  test(`Christmas surprise at ${width}x${height}: bauble, wishes, game, close`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // Poza sezonem kartka Holiday.astro się nie otwiera.
+    await page.clock.setFixedTime("2027-01-20T08:00:00Z");
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/index.html?swieta");
+    const scene = page.locator("dialog.sw");
+    await page.locator(".sw-open").click();
+    await expect(scene).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.locator(".sw-ball").nth(i).click();
+    await page.locator(".sw-star").click();
+    await expect(scene).toContainText("2027 roku!");
+    await scene.getByRole("button", { name: "Zagraj" }).click();
+    await expect(page.locator(".sw-hud")).toContainText("pkt");
+    await page.keyboard.press("ArrowLeft");
+    await scene.getByRole("button", { name: "Zamknij życzenia" }).click();
+    await expect(scene).toBeHidden();
+    await page.locator(".sw-open").click();
+    await expect(scene).toContainText("Ktoś zgasił choinkę");
+    await page.keyboard.press("Escape");
+    expect(errors).toEqual([]);
+  });
+test("Christmas surprise appears only in season", async ({ page }) => {
+  await page.clock.setFixedTime("2027-01-07T08:00:00Z");
+  await page.goto("/index.html");
+  await expect(page.locator("#data-status[data-loaded]")).toBeVisible();
+  await expect(page.locator(".sw-open")).toHaveCount(0);
+  await page.clock.setFixedTime("2027-01-06T08:00:00Z");
+  await page.goto("/index.html");
+  await expect(page.locator(".sw-open")).toBeVisible();
+});

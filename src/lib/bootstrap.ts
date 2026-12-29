@@ -13,6 +13,19 @@ else if (
 )
   void import("./pages").then((m) => m.init(page || "index"));
 
+// Bombka z grą na pulpicie: 20.12–6.01, potem znika sama.
+// Podgląd poza tym okresem: /?swieta.
+if (page === "index") {
+  const day = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Warsaw",
+  });
+  if (
+    (day >= "2026-12-20" && day <= "2027-01-06") ||
+    new URLSearchParams(location.search).has("swieta")
+  )
+    void import("./swieta").then((m) => m.init(day));
+}
+
 try {
   const saved = new URLSearchParams(
     sessionStorage.getItem("plan-context") || "",
